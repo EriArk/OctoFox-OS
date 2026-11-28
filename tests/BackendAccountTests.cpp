@@ -458,6 +458,58 @@ private slots:
         QVERIFY(!h.pendingOutfit);account.resolveOutfitConflict("outfit.slot.1",false);
         QCOMPARE(account.outfits()["items"].toList()[0].toMap()["saved"].toMap()["name"].toString(),"Other device");
     }
+    void offlineOutfitKeepsEditsAfterSale_data() {
+        QTest::addColumn<bool>("restart");
+        QTest::addColumn<bool>("removedLocally");
+        QTest::addColumn<bool>("remoteRename");
+        QTest::newRow("sale before write reply")<<false<<false<<false;
+        QTest::newRow("keep offline edits after concurrent rename")<<false<<false<<true;
+        QTest::newRow("same piece already removed offline")<<false<<true<<false;
+        QTest::newRow("legacy offline draft with replacement copy after restart")<<true<<false<<false;
+    }
+    void offlineOutfitKeepsEditsAfterSale() {
+        QFETCH(bool,restart);QFETCH(bool,removedLocally);QFETCH(bool,remoteRename);
+        Harness h;h.shopEnabled=true;h.shopValue=inventory();
+        const QString id="outfit.slot.1", part="aaaaaaaa-1111-4111-8111-111111111111";
+        const QJsonObject slot{{"id",id},{"slot_number",1},{"purpose","outfit_slot"},{"kind","permanent_license"},
+            {"revision","1"},{"price",100},{"title","Set"},{"purchase_id",Attempt}};
+        const auto basic=AvatarAssets::defaults();
+        auto worn=AvatarAssets::withGarment(basic,{{"id",part},{"sku","mage.top"},{"colors",QJsonObject{{"trim","sea-glass"}}}});
+        const QJsonObject recipe{{"schema",1},{"packRevision",QString(64,'a')},{"appearance",worn}};
+        QJsonObject saved{{"offer_id",id},{"player_id",Player},{"revision","1"},{"name","Weekend"},{"recipe",recipe}};
+        h.shopValue["outfit_items"]=QJsonArray{slot};h.shopValue["outfits"]=QJsonArray{saved};
+        auto account=std::make_unique<BackendAccount>();account->setServices(h.services());
+        account->configure("sale-offline");account->activate();h.callback();
+        auto draft=recipe;
+        if(removedLocally)worn=basic;
+        if(restart)worn=AvatarAssets::withGarment(worn,{{"id",Attempt},{"sku","mage.top"},{"colors",QJsonObject{{"trim","rose-gold"}}}});
+        worn["bottom"]="golf-shorts";draft["appearance"]=worn;
+        QVERIFY(account->queueOutfit(id,"Golf",draft,"1"));QVERIFY(h.pendingOutfit);
+        auto remote=recipe;remote["appearance"]=basic;
+        saved["recipe"]=remote;saved["revision"]="2";h.shopValue["outfits"]=QJsonArray{saved};h.shopValue["revision"]="2";
+        if(remoteRename){saved["name"]="Another name";h.shopValue["outfits"]=QJsonArray{saved};}
+        auto stale=std::move(h.pendingOutfit);
+        if(restart){
+            stale(0,{});account.reset();
+            auto& bytes=h.commerceDisk.begin().value();
+            auto cache=QJsonDocument::fromJson(bytes).object();
+            auto writes=cache["outfitWrites"].toObject();auto legacy=writes[id].toObject();
+            legacy.remove("base");writes[id]=legacy;cache["outfitWrites"]=writes;
+            bytes=QJsonDocument(cache).toJson();
+            account=std::make_unique<BackendAccount>();account->setServices(h.services());account->configure("sale-offline");
+        }else stale(409,{{"code","garment_not_owned"}});
+        if(remoteRename){
+            QTRY_VERIFY(account->outfits()["items"].toList().first().toMap()["conflict"].toBool());
+            QVERIFY(!h.pendingOutfit);account->resolveOutfitConflict(id,true);
+        }
+        QTRY_VERIFY(bool(h.pendingOutfit));QCOMPARE(h.outfitBody["revision"],QJsonValue("2"));
+        auto repaired=restart?worn:basic;repaired["bottom"]="golf-shorts";draft["appearance"]=repaired;
+        QCOMPARE(h.outfitBody["recipe"].toObject(),draft);QCOMPARE(h.outfitBody["name"],QJsonValue("Golf"));
+        saved["recipe"]=draft;saved["name"]="Golf";saved["revision"]="3";h.shopValue["outfits"]=QJsonArray{saved};
+        auto ack=std::move(h.pendingOutfit);ack(200,h.shopValue);
+        const auto row=account->outfits()["items"].toList().first().toMap();
+        QVERIFY(!row["local"].toBool());QCOMPARE(row["removed"].toMap()[part].toString(),"mage.top");
+    }
     void outfitPurchaseRecoveryAndCachedOwnerIsolation() {
         Harness h;h.shopEnabled=true;h.shopValue=inventory();
         const QJsonObject slot{{"id","outfit.slot.1"},{"slot_number",1},{"purpose","outfit_slot"},{"title","Look slot 1"},
