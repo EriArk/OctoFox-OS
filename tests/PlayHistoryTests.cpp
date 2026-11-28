@@ -51,6 +51,33 @@ class PlayHistoryTests final : public QObject {
         QTRY_VERIFY(done); QVERIFY(ok);
     }
 private slots:
+    void shipPhotoBelongsToProfileAndSurvivesReopen() {
+        QTemporaryDir dir;
+        const QString capture(32,'a'),id="ship-photo-"+capture;
+        {
+            LocalStateStore store(dir.path());store.open();QTRY_VERIFY(store.ready());QTRY_VERIFY(!store.mediaPending());profile(store);
+            QImage image(320,180,QImage::Format_RGB32);image.fill(Qt::black);
+            QPainter painter(&image);painter.fillRect(60,30,200,120,Qt::green);painter.end();
+            QByteArray jpeg;QBuffer buffer(&jpeg);QVERIFY(buffer.open(QIODevice::WriteOnly));QVERIFY(image.save(&buffer,"JPEG"));
+            auto save=[&](QString owner,QByteArray bytes,bool success){
+                bool done=false;QString error;
+                store.saveShipPhoto(owner,capture,bytes,this,[&](QString e){error=e;done=true;});
+                QTRY_VERIFY(done);QCOMPARE(error.isEmpty(),success);
+            };
+            save("other",jpeg,false);save("owner","broken",false);save("owner",jpeg,true);save("owner",jpeg,true);
+            QCOMPARE(store.screenMedia()->size(),1);
+            QCOMPARE(store.screenMedia()->first().toMap()["kind"].toString(),QString("photo"));
+            QCOMPARE(store.screenImage("owner/"+id).size(),image.size());
+            QVERIFY(store.screenImage("other/"+id).isNull());
+            bool done=false;QString error;
+            store.setScreenFavoriteAsync(id,true,this,[&](QString e){error=e;done=true;});
+            QTRY_VERIFY(done);QVERIFY(error.isEmpty());
+        }
+        LocalStateStore reopened(dir.path());reopened.open();QTRY_VERIFY(reopened.ready());QTRY_VERIFY(!reopened.mediaPending());
+        QCOMPARE(reopened.screenMedia()->size(),1);
+        QVERIFY(reopened.screenMedia()->first().toMap()["favorite"].toBool());
+        QCOMPARE(reopened.screenImage("owner/"+id).size(),QSize(320,180));
+    }
     void steamExitPictureSurvivesBookkeepingButRejectsChangedBuild() {
         QTemporaryDir dir;const auto path=dir.filePath("appmanifest_42.acf");
         auto manifest=[&](const QByteArray& build,const QByteArray& played) {

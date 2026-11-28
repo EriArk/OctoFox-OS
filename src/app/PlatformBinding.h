@@ -3,6 +3,7 @@
 #include "platform/sdk/SdkNetwork.h"
 #include "core/navigation/ShellController.h"
 #include "core/navigation/AdventureLaunchController.h"
+#include "core/storage/LocalStateStore.h"
 #include <QUuid>
 #include <QDebug>
 #include <QStandardPaths>
@@ -13,7 +14,7 @@ namespace trainer {
 class PlatformBinding final : public QObject {
 public:
     PlatformBinding(ShellController& shell, AdventureLaunchController& launch,
-                    const QString& endpoint, QObject* parent = nullptr)
+                    const QString& endpoint, LocalStateStore* store=nullptr, QObject* parent = nullptr)
         : QObject(parent), shell_(shell), launch_(launch), host_(*shell.controls()) {
         connect(&shell, &ShellController::changed, this, [this] { sync(); });
         connect(shell.trainer(), &TrainerController::changed, this, [this] { sync(); });
@@ -33,6 +34,9 @@ public:
             qEnvironmentVariable("TRAINEROS_RECORD_HELPER",root+"/secure-channel.py"));
         host_.setNetwork(network_.get());
         host_.setBackend(shell_.backendAccount());
+        if(store)host_.saveShipPhoto=[this,store](QString owner,QString capture,QByteArray jpeg,std::function<void(QString)> done){
+            store->saveShipPhoto(owner,capture,jpeg,this,std::move(done));
+        };
         host_.takeShipLaunchKey=[this](const QString& key){return shell_.apps()->takeShipLaunchKey(key);};
         host_.refreshShipGarments=[this](std::function<void()> done){shell_.outfits()->refreshGarments(std::move(done));};
         host_.shipLooks=[this]{return shell_.outfits()->shipLooks();};

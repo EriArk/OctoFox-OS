@@ -24,7 +24,7 @@
 
 namespace trainer {
 namespace {
-constexpr int SchemaVersion = 18;
+constexpr int SchemaVersion = 19;
 QString failedWrite() { return "Couldn't save changes. Check free space or storage access, then try again."; }
 struct LoadedState {
     QVariantList achievementMoments;
@@ -248,6 +248,8 @@ public:
                     if(!openError.isEmpty())db.rollback();
                 }
             }
+            if(openError.isEmpty() && (!query.exec("PRAGMA user_version") || !query.next()))openError=failedWrite();
+            if(openError.isEmpty() && query.value(0).toInt()<19){query.finish();openError=migratePhotoScreens(db);}
             if (openError.isEmpty()) {
                 ownerId_ = localOwner(db);
                 if (ownerId_.isEmpty()) openError = "Your Trainer ownership needs recovery. Existing data has been kept.";
@@ -518,6 +520,17 @@ public:
         q.prepare("INSERT INTO shell_state(scope,payload,trainer_id) VALUES('preferences',?,?) ON CONFLICT(trainer_id,scope) DO UPDATE SET payload=excluded.payload");
         q.addBindValue(QJsonDocument(payload).toJson(QJsonDocument::Compact));q.addBindValue(ownerId_);
         return q.exec()?QString():failedWrite();
+    }
+    QString shipPhoto(const QString& owner,const QString& capture,const QByteArray& jpeg,QVariantList& screens) {
+        if(owner.isEmpty() || owner!=ownerId_)return "Profile changed";
+        if(!db.transaction())return failedWrite();
+        const ExitMedia media{"ship-photo-"+capture,owner,"ship","art.abysstail.octofox.ship-home",0,QStringLiteral(""),QDateTime::currentDateTimeUtc(),jpeg};
+        auto error=appendScreen(db,media,"Ship Home",false,"photo");
+        if(error.isEmpty())error=pruneScreens(db,owner);
+        if(error.isEmpty() && !db.commit())error=failedWrite();
+        if(!error.isEmpty())db.rollback();
+        else screens=readScreens(db,owner);
+        return error;
     }
     QString screenFavorite(const QString& id,bool favorite,QVariantList& snapshot) {
         const auto error=starScreen(db,ownerId_,id,favorite);
@@ -880,6 +893,14 @@ std::optional<ExitMedia> LocalStateStore::exitMedia(const QString& adventureId) 
     for (const auto& media : exitMedia_) if (media.trainerId == profile_->id && media.domain == record->adventure.domain
         && media.adventureId == adventureId && media.registrationRevision == record->revision) return media;
     return {};
+}
+void LocalStateStore::saveShipPhoto(const QString& owner,const QString& capture,const QByteArray& jpeg,QObject* context,std::function<void(QString)> done) {
+    auto snapshot=std::make_shared<QVariantList>();
+    write([owner,capture,jpeg,snapshot](SqliteWorker& worker){return worker.shipPhoto(owner,capture,jpeg,*snapshot);},
+        [this,owner,snapshot,guard=QPointer<QObject>(context),done](const QString& error){
+            if(error.isEmpty() && profile_ && profile_->id==owner){screens_=*snapshot;emit libraryChanged();}
+            if(guard)done(error);
+        });
 }
 void LocalStateStore::setScreenFavoriteAsync(const QString& id,bool favorite,QObject* context,std::function<void(QString)> done) {
     auto snapshot=std::make_shared<QVariantList>();

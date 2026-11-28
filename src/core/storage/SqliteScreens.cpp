@@ -15,12 +15,13 @@ namespace trainer {
 namespace {
 QString failure(){return "Couldn't save your photos. Check free space or storage access.";}
 QString digest(const QByteArray& bytes){return QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex());}
-QImage decoded(const QByteArray& bytes) {
+QImage decoded(const QByteArray& bytes,bool trimBars) {
     if(bytes.isEmpty() || bytes.size()>524288)return {};
     QBuffer buffer;buffer.setData(bytes);buffer.open(QIODevice::ReadOnly);
     QImageReader reader(&buffer,"JPEG");const auto size=reader.size();
     if(size.width()<1 || size.height()<1 || size.width()>960 || size.height()>540)return {};
-    return frameExitImage(reader.read());
+    const auto image=reader.read();
+    return trimBars?frameExitImage(image):image;
 }
 }
 QString migrateScreens(QSqlDatabase& db) {
@@ -35,8 +36,24 @@ QString migrateScreens(QSqlDatabase& db) {
     if(!error.isEmpty())db.rollback();
     return error;
 }
+QString migratePhotoScreens(QSqlDatabase& db) {
+    if(!db.transaction())return failure();
+    QSqlQuery q(db);
+    const QStringList statements{
+        "ALTER TABLE screens RENAME TO screens_v18",
+        "CREATE TABLE screens(trainer_id TEXT NOT NULL REFERENCES trainer_profile(id) ON DELETE CASCADE,id TEXT NOT NULL,adventure_id TEXT NOT NULL,title TEXT NOT NULL,domain TEXT NOT NULL,registration_revision INTEGER NOT NULL,build_sha256 TEXT NOT NULL,captured_at TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('exit','achievement','photo')),width INTEGER NOT NULL CHECK(width BETWEEN 1 AND 960),height INTEGER NOT NULL CHECK(height BETWEEN 1 AND 540),jpeg BLOB NOT NULL CHECK(length(jpeg) BETWEEN 1 AND 524288),image_sha256 TEXT NOT NULL,favorite INTEGER NOT NULL CHECK(favorite IN(0,1)),PRIMARY KEY(trainer_id,id))",
+        "INSERT INTO screens SELECT * FROM screens_v18",
+        "DROP TABLE screens_v18",
+        "CREATE INDEX screens_order ON screens(trainer_id,favorite,captured_at DESC,id DESC)",
+        "PRAGMA user_version=19"};
+    for(const auto& sql:statements) {
+        if(!q.exec(sql)){db.rollback();return failure();}
+    }
+    if(db.commit())return {};
+    db.rollback();return failure();
+}
 QString appendScreen(QSqlDatabase& db,const ExitMedia& media,const QString& title,bool favorite,const QString& kind) {
-    const auto frame=decoded(media.jpeg);
+    const auto frame=decoded(media.jpeg,kind!="photo");
     if(frame.isNull() || media.sessionId.isEmpty() || !media.capturedAt.isValid())return failure();
     QSqlQuery q(db);
     q.prepare("INSERT INTO screens VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(trainer_id,id) DO NOTHING");
@@ -100,7 +117,7 @@ QVariantList readScreens(QSqlDatabase& db,const QString& owner) {
         rows.append(QVariantMap{{"id",q.value(0)},{"adventure",q.value(1)},{"game",q.value(2)},
             {"capturedAt",at},{"day",at.toLocalTime().toString("dd MMM yyyy")},{"clock",at.toLocalTime().toString("HH:mm")},
             {"ratio",q.value(4).toDouble()/qMax(1,q.value(5).toInt())},{"favorite",q.value(6).toBool()},{"kind",q.value(7)},
-            {"source","image://screens/"+owner+"/"+q.value(0).toString()},{"caption",q.value(2).toString()+(q.value(7)=="achievement"?" · Achievement · ":" · Exit · ")+at.toLocalTime().toString("dd MMM yyyy · HH:mm")}});
+            {"source","image://screens/"+owner+"/"+q.value(0).toString()},{"caption",q.value(2).toString()+(q.value(7)=="achievement"?" · Achievement · ":q.value(7)=="photo"?" · Photo · ":" · Exit · ")+at.toLocalTime().toString("dd MMM yyyy · HH:mm")}});
     }
     return rows;
 }
@@ -111,8 +128,8 @@ QImage readScreenImage(const QString& database,const QString& owner,const QStrin
     {
         auto db=QSqlDatabase::addDatabase("QSQLITE",name);db.setDatabaseName(database);db.setConnectOptions("QSQLITE_OPEN_READONLY;QSQLITE_BUSY_TIMEOUT=1000");
         if(db.open()) {
-            QSqlQuery q(db);q.prepare("SELECT jpeg,image_sha256 FROM screens WHERE trainer_id=? AND id=? AND length(jpeg) BETWEEN 1 AND 524288");q.addBindValue(owner);q.addBindValue(id);
-            if(q.exec() && q.next()){const auto bytes=q.value(0).toByteArray();if(digest(bytes)==q.value(1).toString())image=decoded(bytes);}
+            QSqlQuery q(db);q.prepare("SELECT jpeg,image_sha256,kind FROM screens WHERE trainer_id=? AND id=? AND length(jpeg) BETWEEN 1 AND 524288");q.addBindValue(owner);q.addBindValue(id);
+            if(q.exec() && q.next()){const auto bytes=q.value(0).toByteArray();if(digest(bytes)==q.value(1).toString())image=decoded(bytes,q.value(2)!="photo");}
         }
         db.close();
     }

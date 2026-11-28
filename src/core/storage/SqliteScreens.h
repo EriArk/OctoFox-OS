@@ -4,6 +4,7 @@
 #include <QVariantList>
 
 namespace trainer {
+QString migratePhotoScreens(QSqlDatabase& db);
 QString migrateScreens(QSqlDatabase&);
 QString seedScreens(QSqlDatabase&,const QString& owner,const QString& directory,const QList<ExitMedia>&);
 // Called within the caller's existing transaction/savepoint after clean exit.

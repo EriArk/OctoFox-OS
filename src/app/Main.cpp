@@ -672,7 +672,7 @@ int main(int argc, char* argv[]) {
         // Publish discovery only when the GUI event loop can answer clients,
         // after synchronous QML/startup work has finished.
         if (!smoke) QTimer::singleShot(0, &shell, [&] {
-            platformSdk = std::make_unique<PlatformBinding>(shell, adventureLaunch, PlatformHost::defaultEndpoint());
+            platformSdk = std::make_unique<PlatformBinding>(shell, adventureLaunch, PlatformHost::defaultEndpoint(),store.get());
         });
         const auto storageApply=shell.settings()->storage()->apply;
         if(storageApply)shell.settings()->storage()->apply=[&,storageApply](const QString& root){
