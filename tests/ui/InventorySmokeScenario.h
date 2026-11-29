@@ -132,11 +132,14 @@ inline void startInventorySmoke(QQuickWindow* window,trainer::ShellController& s
         case 21:
             check(inventory->view()["selected"].toMap()["title"]=="Copper loach","Fishing shows the catch on the second page");
             capture("fishing-tab-800");
-            click("inventory-category-5");
-            check(inventory->view()["category"].toInt()==5 && inventory->view()["items"].toList().size()==30,"Touch selects equipment");
+            check(find("inventory-tabs")->width()==find("inventory-grid")->width(),"Tabs stop at the inventory grid");
+            click("inventory-category-2");
+            check(inventory->view()["category"].toInt()==2,"Touch selects a visible category");
+            for(int i=0;i<3;++i)shell.dispatch(Action::NextFace);
+            check(inventory->view()["category"].toInt()==5 && inventory->view()["items"].toList().size()==30,"Equipment remains reachable beyond the visible strip");
             shell.dispatch(Action::NextFace);
             check(inventory->view()["category"].toInt()==6 && inventory->view()["items"].toList().isEmpty(),"Trigger selects empty blueprint tab");
-            click("inventory-category-0");
+            shell.dispatch(Action::NextFace);shell.dispatch(Action::NextFace);
             shell.dispatch(Action::Up);for(int i=0;i<4;++i)shell.dispatch(Action::Right);shell.dispatch(Action::Confirm);
             check(inventory->view()["busy"].toBool(),"Controller refreshes inventory");respond(404,{});break;
         case 22:

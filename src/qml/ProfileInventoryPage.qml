@@ -36,30 +36,83 @@ Item {
         Tool { objectName: "inventory-more"; width: 100; action: 3; label: root.view.loaded + " / " + root.view.total + (root.view.hasMore ? " ↓" : ""); enabled: root.view.hasMore && !root.view.busy; Accessible.name: "Load more items" }
         Tool { objectName: "inventory-refresh"; width: 38; action: 4; label: "↻"; enabled: root.view.connected && !root.view.busy && !root.view.preview; Accessible.name: "Refresh inventory" }
     }
-    Row {
+    Item {
         id: sections
-        y: toolbar.height + 2; width: parent.width; height: 28
-        Text { width: 26; height: parent.height; text: "L2"; color: Theme.muted; verticalAlignment: Text.AlignVCenter; font.bold: true; font.pixelSize: 11 }
-        Repeater {
-            model: root.view.categories
-            delegate: Item {
-                required property int index
-                required property string modelData
-                readonly property bool chosen: index === root.view.category
-                width: (sections.width - 52) / root.view.categories.length; height: sections.height
-                objectName: "inventory-category-" + index
-                Text {
-                    anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                    text: parent.modelData; color: parent.chosen ? root.accent : Theme.muted
-                    font.bold: parent.chosen; font.pixelSize: 12
+        objectName: "inventory-tabs"
+        y: toolbar.height + 2; width: grid.width; height: 28
+
+        component Shoulder: Text {
+            required property int step
+            width: 26; height: parent.height; color: Theme.muted
+            text: step < 0 ? "L2" : "R2"
+            horizontalAlignment: step < 0 ? Text.AlignLeft : Text.AlignRight
+            verticalAlignment: Text.AlignVCenter; font.bold: true; font.pixelSize: 11
+            function advance() {
+                const count = root.view.categories.length
+                root.inventory.selectCategory((root.view.category + step + count) % count)
+            }
+            MouseArea { anchors.fill: parent; onClicked: parent.advance() }
+            Accessible.role: Accessible.Button
+            Accessible.name: step < 0 ? "Previous category" : "Next category"
+            Accessible.onPressAction: advance()
+        }
+        Shoulder { id: prevTab; anchors.left: parent.left; step: -1 }
+        Shoulder { id: nextTab; anchors.right: parent.right; step: 1 }
+        Flickable {
+            id: strip
+            anchors.left: prevTab.right; anchors.right: nextTab.left; height: parent.height
+            contentWidth: tabs.width; contentHeight: height; clip: true
+            boundsBehavior: Flickable.StopAtBounds; flickableDirection: Flickable.HorizontalFlick
+            readonly property int category: root.view.category
+            function reveal() {
+                const item = labels.itemAt(category)
+                if (!item || !width) return
+                const margin = 20
+                const end = item.x + item.width + margin - width
+                contentX = Math.max(0, Math.min(contentWidth - width, Math.max(end, Math.min(contentX, item.x - margin))))
+            }
+            onCategoryChanged: Qt.callLater(reveal)
+            onWidthChanged: Qt.callLater(reveal)
+            onContentWidthChanged: Qt.callLater(reveal)
+            Row {
+                id: tabs; height: parent.height
+                Repeater {
+                    id: labels; model: root.view.categories
+                    delegate: Item {
+                        required property int index
+                        required property string modelData
+                        readonly property bool chosen: index === strip.category
+                        width: Math.ceil(label.implicitWidth) + 24; height: sections.height
+                        objectName: "inventory-category-" + index
+                        Text {
+                            id: label; anchors.centerIn: parent; text: parent.modelData
+                            color: parent.chosen ? root.accent : Theme.muted
+                            font.bold: parent.chosen; font.pixelSize: 13
+                        }
+                        Rectangle { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 10; height: 2; color: root.accent; visible: parent.chosen }
+                        MouseArea { anchors.fill: parent; onClicked: root.inventory.selectCategory(parent.index) }
+                        Accessible.role: Accessible.PageTab; Accessible.name: modelData; Accessible.selected: chosen
+                        Accessible.onPressAction: root.inventory.selectCategory(index)
+                    }
                 }
-                Rectangle { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 5; height: 2; color: root.accent; visible: parent.chosen }
-                MouseArea { anchors.fill: parent; onClicked: root.inventory.selectCategory(parent.index) }
-                Accessible.role: Accessible.PageTab; Accessible.name: modelData; Accessible.selected: chosen
-                Accessible.onPressAction: root.inventory.selectCategory(index)
             }
         }
-        Text { width: 26; height: parent.height; text: "R2"; color: Theme.muted; horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter; font.bold: true; font.pixelSize: 11 }
+        Rectangle {
+            anchors.right: strip.right; width: 20; height: parent.height; visible: !strip.atXEnd
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Qt.alpha(Theme.paper, 0) }
+                GradientStop { position: 1; color: Theme.paper }
+            }
+        }
+        Rectangle {
+            anchors.left: strip.left; width: 16; height: parent.height; visible: !strip.atXBeginning
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.paper }
+                GradientStop { position: 1; color: Qt.alpha(Theme.paper, 0) }
+            }
+        }
     }
     GridView {
         id: grid; objectName: "inventory-grid"
