@@ -389,6 +389,41 @@ private slots:
         inventory.refresh();reply(401,{});QCOMPARE(inventory.view()["state"].toString(),"signed_out");
         inventory.setScope("owner-b","player-b",false);QCOMPARE(inventory.view()["state"].toString(),"offline");
     }
+    void inventoryTabsFindItemsBeyondTheFirstPage() {
+        ProfileInventory inventory;
+        ProfileInventory::Reply reply;
+        QString cursor;
+        inventory.read=[&](QString before,QString,ProfileInventory::Reply done){cursor=before; reply=std::move(done);};
+        inventory.setScope("owner","player");
+        inventory.open();
+        reply(200,inventoryResponse("player",0,60,68));
+        inventory.dispatch(Action::NextFace);
+        QCOMPARE(inventory.view()["category"].toInt(),1);
+        QTRY_VERIFY(!cursor.isEmpty());
+        auto page=inventoryResponse("player",60,8,68);
+        auto rows=page["items"].toArray();
+        const QStringList kinds{"fish","ore","botanical","pigment","food","garment","blueprint","unknown"};
+        for(int i=0;i<rows.size();++i){
+            auto row=rows[i].toObject();
+            row["kind"]=kinds[i];
+            rows[i]=row;
+        }
+        page["items"]=rows;
+        reply(200,page);
+        QCOMPARE(inventory.view()["selected"].toMap()["kind"].toString(),"fish");
+        inventory.dispatch(Action::NextFace);
+        QCOMPARE(inventory.view()["selected"].toMap()["kind"].toString(),"ore");
+        inventory.selectCategory(3);
+        QCOMPARE(inventory.view()["items"].toList().size(),2);
+        inventory.selectCategory(7);
+        QVERIFY(inventory.view()["items"].toList().contains(inventory.view()["selected"]));
+        QCOMPARE(inventory.view()["items"].toList().last().toMap()["kind"].toString(),"unknown");
+        inventory.dispatch(Action::NextFace);
+        QCOMPARE(inventory.view()["items"].toList().size(),68);
+        inventory.selectCategory(4);
+        inventory.setScope("another-owner","another-player");
+        QCOMPARE(inventory.view()["category"].toInt(),0);
+    }
     void inventoryRejectsWrongOwnerMalformedAndDuplicatePages() {
         ProfileInventory inventory;ProfileInventory::Reply reply;
         inventory.read=[&](QString,QString,ProfileInventory::Reply done){reply=std::move(done);};
@@ -417,6 +452,8 @@ private slots:
         auto* inventory=shell.inventory();QVERIFY(inventory->view()["items"].toList().isEmpty());
         QVERIFY(!inventory->view()["transfersAvailable"].toBool());
         ProfileInventoryFixture::populate(*inventory);
+        shell.dispatch(Action::NextFace);QCOMPARE(inventory->view()["category"].toInt(),1);
+        shell.dispatch(Action::PreviousFace);QCOMPARE(inventory->view()["category"].toInt(),0);
         shell.dispatch(Action::Down);shell.dispatch(Action::Right);QCOMPARE(inventory->view()["index"].toInt(),7);
         QCOMPARE(inventory->view()["selected"].toMap()["id"].toString(),"sample-7");
         shell.dispatch(Action::Confirm);QCOMPARE(shell.profileRoute(),"inventory");

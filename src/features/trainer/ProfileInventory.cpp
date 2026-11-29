@@ -7,10 +7,26 @@
 #include <QUuid>
 
 namespace trainer {
+namespace {
+enum Category { All, Fishing, Mining, Resources, Kitchen, Equipment, Blueprints, Other };
+const QStringList categories{"All", "Fishing", "Mining", "Resources", "Kitchen", "Equipment", "Blueprints", "Other"};
+
+Category categoryFor(const QString& kind) {
+    static const QHash<QString, Category> byKind{
+        {"fish", Fishing}, {"ore", Mining},
+        {"botanical", Resources}, {"material", Resources}, {"pigment", Resources},
+        {"ingredient", Kitchen}, {"food", Kitchen},
+        {"garment", Equipment}, {"equipment", Equipment}, {"upgrade", Equipment},
+        {"blueprint", Blueprints}
+    };
+    return byKind.value(kind, Other);
+}
+}
+
 QVariantMap ProfileInventory::view() const {
     return {{"items",visible_},{"index",index_},{"control",control_},{"preview",preview_},
         {"selected",visible_.value(index_).toMap()},{"transfersAvailable",false},
-        {"search",search_},{"filter",QStringList{"All","Stored","On sale"}[filter_]},
+        {"categories",categories},{"category",category_},{"search",search_},{"filter",QStringList{"All","Stored","On sale"}[filter_]},
         {"sort",QStringList{"Recent","Name","Level"}[sort_]},{"total",preview_?items_.size():total_},
         {"loaded",items_.size()},{"state",state_},{"message",message_},{"busy",busy_},
         {"hasMore",!next_.isEmpty()},{"connected",connected_}};
@@ -20,6 +36,7 @@ void ProfileInventory::rebuild() {
     visible_.clear();
     for(const auto& item:items_) {
         const auto row=item.toMap();
+        if(category_!=All && categoryFor(row["kind"].toString())!=category_)continue;
         if(filter_==1&&row["state"]=="listed")continue;
         if(filter_==2&&row["state"]!="listed")continue;
         if(!search_.isEmpty()&&!row["title"].toString().contains(search_,Qt::CaseInsensitive)
@@ -34,13 +51,26 @@ void ProfileInventory::rebuild() {
     index_=0;
     for(int i=0;i<visible_.size();++i)if(visible_[i].toMap()["id"]==selected){index_=i;break;}
     emit changed();
+    // A category may first occur on a later server page. An empty grid should
+    // never require the player to guess that another page contains their catch.
+    if(category_!=All && visible_.isEmpty() && !next_.isEmpty() && state_=="ready")
+        QMetaObject::invokeMethod(this,&ProfileInventory::fillEmptyCategory,Qt::QueuedConnection);
+}
+void ProfileInventory::fillEmptyCategory() {
+    if(open_ && category_!=All && visible_.isEmpty() && state_=="ready")loadMore();
+}
+void ProfileInventory::selectCategory(int index) {
+    if(index<0 || index>=categories.size() || index==category_)return;
+    category_=index;
+    control_=-1;
+    rebuild();
 }
 void ProfileInventory::setScope(QString owner,QString account,bool connected) {
     connected=connected&&!account.isEmpty()&&!owner.isEmpty();
     if(owner_==owner&&account_==account&&connected_==connected)return;
     const bool identityChanged=owner_!=owner||account_!=account;
     owner_=owner;account_=account;items_.clear();visible_.clear();
-    if(identityChanged){search_.clear();filter_=sort_=0;}
+    if(identityChanged){search_.clear();filter_=sort_=category_=0;}
     ++generation_;connected_=connected;busy_=false;next_.clear();revision_.clear();total_=0;
     state_=account.isEmpty()?"signed_out":connected?"idle":"offline";message_.clear();
     index_=0;control_=-1;preview_=searchPending_=false;emit changed();
@@ -62,7 +92,7 @@ void ProfileInventory::fetch(bool more) {
         if(!more||status==401||status==409){self.items_.clear();self.visible_.clear();self.next_.clear();self.revision_.clear();self.total_=0;self.index_=0;}
         self.state_=status==401?"signed_out":status==404?"unavailable":"error";
         self.message_=status==409?"Inventory changed. Refresh to load it again.":
-            status==401?"Connect your TrainerOS account to view your items.":
+            status==401?"Connect your OctoFox OS account to view your items.":
             status==404?"This server has not enabled the inventory yet.":
             more?"Could not load more items. Your loaded items are still shown; try again.":
             "Could not load your inventory. Check the connection and retry.";
@@ -127,6 +157,11 @@ void ProfileInventory::applySearch(QString text) {
 }
 void ProfileInventory::clearSearch() {searchPending_=false;search_.clear();rebuild();}
 void ProfileInventory::dispatch(Action action) {
+    if(action==Action::PreviousFace || action==Action::NextFace) {
+        const int count=static_cast<int>(categories.size());
+        selectCategory((category_+(action==Action::NextFace?1:count-1))%count);
+        return;
+    }
     if(action==Action::Back){emit backRequested();return;}
     if(action==Action::ChangeView){control(0);return;}
     if(action==Action::ScrollUp||action==Action::ScrollDown){emit scrollRequested(action==Action::ScrollUp?-54:54);return;}

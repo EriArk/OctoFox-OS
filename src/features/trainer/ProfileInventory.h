@@ -21,6 +21,7 @@ public:
     void close();
     void dispatch(Action action);
     void applySearch(QString text);
+    Q_INVOKABLE void selectCategory(int index);
     Q_INVOKABLE void activate(int index);
     Q_INVOKABLE void control(int index);
     Q_INVOKABLE void clearSearch();
@@ -35,10 +36,11 @@ private:
     friend class ProfileInventoryFixture;
     void rebuild();
     void fetch(bool more);
+    void fillEmptyCategory();
     bool adopt(const QJsonObject& result,bool more);
     QString owner_,account_,search_,searchOwner_,searchAccount_;
     QVariantList items_,visible_;
-    int index_=0,control_=-1,filter_=0,sort_=0;
+    int index_=0,control_=-1,filter_=0,sort_=0,category_=0;
     bool preview_=false,searchPending_=false;
     bool open_=false,connected_=false,busy_=false;
     quint64 generation_=0;

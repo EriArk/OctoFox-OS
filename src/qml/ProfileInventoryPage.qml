@@ -36,9 +36,34 @@ Item {
         Tool { objectName: "inventory-more"; width: 100; action: 3; label: root.view.loaded + " / " + root.view.total + (root.view.hasMore ? " ↓" : ""); enabled: root.view.hasMore && !root.view.busy; Accessible.name: "Load more items" }
         Tool { objectName: "inventory-refresh"; width: 38; action: 4; label: "↻"; enabled: root.view.connected && !root.view.busy && !root.view.preview; Accessible.name: "Refresh inventory" }
     }
+    Row {
+        id: sections
+        y: toolbar.height + 2; width: parent.width; height: 28
+        Text { width: 26; height: parent.height; text: "L2"; color: Theme.muted; verticalAlignment: Text.AlignVCenter; font.bold: true; font.pixelSize: 11 }
+        Repeater {
+            model: root.view.categories
+            delegate: Item {
+                required property int index
+                required property string modelData
+                readonly property bool chosen: index === root.view.category
+                width: (sections.width - 52) / root.view.categories.length; height: sections.height
+                objectName: "inventory-category-" + index
+                Text {
+                    anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                    text: parent.modelData; color: parent.chosen ? root.accent : Theme.muted
+                    font.bold: parent.chosen; font.pixelSize: 12
+                }
+                Rectangle { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 5; height: 2; color: root.accent; visible: parent.chosen }
+                MouseArea { anchors.fill: parent; onClicked: root.inventory.selectCategory(parent.index) }
+                Accessible.role: Accessible.PageTab; Accessible.name: modelData; Accessible.selected: chosen
+                Accessible.onPressAction: root.inventory.selectCategory(index)
+            }
+        }
+        Text { width: 26; height: parent.height; text: "R2"; color: Theme.muted; horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter; font.bold: true; font.pixelSize: 11 }
+    }
     GridView {
         id: grid; objectName: "inventory-grid"
-        y: 40; width: Math.floor(root.width * .61); height: root.height - y - 42; clip: true
+        y: sections.y + sections.height + 5; width: Math.floor(root.width * .61); height: root.height - y - 42; clip: true
         model: Math.max(30, root.view.items.length)
         cellWidth: (width - 9) / 6; cellHeight: height / 5
         currentIndex: root.view.index
@@ -88,8 +113,8 @@ Item {
         Column {
             id: empty; objectName: "inventory-empty"; visible: !root.selected.id
             width: parent.width - 8; spacing: 12
-            Text { width: parent.width; text: root.view.loaded ? "No matches" : root.view.busy ? "Loading inventory" : root.view.state === "ready" ? "Your inventory is empty" : root.view.state === "signed_out" ? "Your profile inventory" : "Inventory unavailable"; wrapMode: Text.WordWrap; font.family: Theme.displayFamily; font.pixelSize: 22; color: Theme.ink }
-            Text { width: parent.width; text: root.view.loaded ? "Try another name, change the filter or load more items." : root.view.state === "ready" ? "Collectibles from supported games will appear here. You won't need your own bazaar." : root.statusText; textFormat: Text.PlainText; wrapMode: Text.WordWrap; font.pixelSize: 13; color: Theme.muted }
+            Text { width: parent.width; text: root.view.busy ? "Loading inventory" : root.view.loaded ? (root.view.category && !root.view.search && root.view.filter === "All" && !root.view.hasMore ? "No items in " + root.view.categories[root.view.category] : "No matches") : root.view.state === "ready" ? "Your inventory is empty" : root.view.state === "signed_out" ? "Your profile inventory" : "Inventory unavailable"; wrapMode: Text.WordWrap; font.family: Theme.displayFamily; font.pixelSize: 22; color: Theme.ink }
+            Text { width: parent.width; text: root.view.busy || root.view.message ? root.statusText : root.view.loaded ? (root.view.search || root.view.filter !== "All" ? "Try another name or filter." : "Choose another tab to see your items.") : root.view.state === "ready" ? "Collectibles from supported games will appear here. You won't need your own bazaar." : root.statusText; textFormat: Text.PlainText; wrapMode: Text.WordWrap; font.pixelSize: 13; color: Theme.muted }
             CapButton { objectName: "inventory-clear-search"; visible: !!root.view.search; width: 150; height: 30; label: "Clear search"; textSize: 12; onActivated: root.inventory.clearSearch() }
         }
         Flickable {

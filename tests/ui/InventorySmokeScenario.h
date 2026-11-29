@@ -117,13 +117,29 @@ inline void startInventorySmoke(QQuickWindow* window,trainer::ShellController& s
         case 18:
             check(inventory->view()["loaded"].toInt()==60&&inventory->view()["hasMore"].toBool(),"Generic server rows and pagination");
             click("inventory-slot-1");capture("server-equipment-800");click("inventory-more");break;
-        case 19:
-            check(inventory->view()["busy"].toBool(),"Touch loads next page");respond(200,trainer::inventoryResponse("11111111-1111-4111-8111-111111111111",60,1));break;
+        case 19: {
+            check(inventory->view()["busy"].toBool(),"Touch loads next page");
+            auto page=trainer::inventoryResponse("11111111-1111-4111-8111-111111111111",60,1);
+            auto fish=page["items"].toArray().first().toObject();
+            fish["kind"]="fish";fish["adapter_id"]="octofox.fishing";fish["game_id"]="octofox.ship";
+            fish["presentation"]=QJsonObject{{"title","Copper loach"},{"game","OctoFox Ship"},{"subtitle","26 cm"},
+                {"icon","inventory"},{"swatch","#c99366"},{"facts",QJsonArray{QJsonObject{{"label","Caught at"},{"value","Echo Orchard"}}}}};
+            page["items"]=QJsonArray{fish};respond(200,page);break;
+        }
         case 20:
             check(inventory->view()["loaded"].toInt()==61&&!inventory->view()["hasMore"].toBool(),"All server items loaded once");
+            shell.dispatch(Action::NextFace);break;
+        case 21:
+            check(inventory->view()["selected"].toMap()["title"]=="Copper loach","Fishing shows the catch on the second page");
+            capture("fishing-tab-800");
+            click("inventory-category-5");
+            check(inventory->view()["category"].toInt()==5 && inventory->view()["items"].toList().size()==30,"Touch selects equipment");
+            shell.dispatch(Action::NextFace);
+            check(inventory->view()["category"].toInt()==6 && inventory->view()["items"].toList().isEmpty(),"Trigger selects empty blueprint tab");
+            click("inventory-category-0");
             shell.dispatch(Action::Up);for(int i=0;i<4;++i)shell.dispatch(Action::Right);shell.dispatch(Action::Confirm);
             check(inventory->view()["busy"].toBool(),"Controller refreshes inventory");respond(404,{});break;
-        case 21:
+        case 22:
             check(inventory->view()["state"]=="unavailable","Older server has honest unavailable state");capture("server-unavailable-800");
             inventory->close();shell.backendAccount()->configure({});break;
         default:

@@ -2434,7 +2434,8 @@ void ShellController::dispatch(Action action) {
     }
     if (action == Action::PreviousFace || action == Action::NextFace) {
         if(service_=="profile" && !menuOpen_ && !homeMenuOpen_ && !keyboard_.isOpen() && !drawerOpen_ && notice_.isEmpty()) {
-            if(profileRoute_=="outfits"&&!trainer_.editing())outfits_.dispatch(action);
+            if(profileRoute_=="inventory" && profileContentActive())inventory_.dispatch(action);
+            else if(profileRoute_=="outfits"&&!trainer_.editing())outfits_.dispatch(action);
             else if(trainer_.avatarEditing())trainer_.dispatch(Action::Back,true);
             else if(profileRoute_=="summary" && !trainer_.editing())activateProfile(1);
             return;
