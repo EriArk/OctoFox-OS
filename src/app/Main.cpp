@@ -242,6 +242,7 @@ int main(int argc, char* argv[]) {
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addOption({"windowed", "Run in a development window instead of full-screen."});
+    parser.addOption({"desktop-apps", "Enable Apps and Ship Home in an existing Linux desktop session."});
     parser.addOption({"data-dir", "Use an explicit local data folder (development / isolated validation).", "directory"});
     parser.addOption({"roms-dir", "Use a Batocera-compatible ROM folder (default: ~/Emulation/roms).", "directory"});
     parser.addOption({"ephemeral", "Use isolated in-memory sample data; do not open a persistent store."});
@@ -1449,10 +1450,10 @@ int main(int argc, char* argv[]) {
                 if(parser.isSet("windowed"))window->show();else window->showFullScreen();window->requestActivate();
                   if(pendingSystemAction=="power"){pendingSystemAction.clear();shell.systemAction("power");}
             });
-            if(personalLibrary&&!smoke&&platform.dedicatedSession()) {
+            if(personalLibrary && !smoke && (platform.dedicatedSession() || parser.isSet("desktop-apps"))) {
                 auto helper=QCoreApplication::applicationDirPath()+"/../share/traineros/integrations/apps-service.py";
                 if(!QFileInfo::exists(helper))helper="/var/opt/traineros/integrations/apps-service.py";
-                if(QFileInfo::exists(helper))shell.apps()->start("/usr/bin/python3",helper);
+                if(QFileInfo::exists(helper))shell.apps()->start("/usr/bin/python3",helper,!platform.dedicatedSession());
                 shell.backendAccount()->setBrowserOpener([&,accountBrowser](QUrl url){
                     *accountBrowser=shell.apps()->openWebUrl(url);return *accountBrowser;
                 });

@@ -29,7 +29,7 @@ public:
     explicit AppsController(QObject* parent=nullptr);
     ~AppsController() override;
     void configure(const QString& directory,const QString& owner);
-    void start(const QString& python,const QString& helper);
+    void start(const QString& python,const QString& helper, bool desktop = false);
     void accept(const QJsonObject&); // Platform events, also usable by isolated test providers.
     void dispatch(Action,bool quick=false);
     std::function<QString()> launchGuard;
@@ -103,6 +103,7 @@ private:
     int focus_=0,railFocus_=0,menuFocus_=0,controlFocus_=0;
     int favoriteCapacity_=10;
     qint64 processId_=0;
+    bool desktop_=false;
     bool railFocused_=false,hidden_=false,ready_=false,controls_=false;
     bool webPending_=false;
 };

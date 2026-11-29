@@ -23,18 +23,18 @@ QString certificateId(const QSslCertificate& cert) {
 QByteArray makeIdentity() {
     auto* key=EVP_PKEY_Q_keygen(nullptr,nullptr,"RSA",2048);
     auto* cert=X509_new();auto* bio=BIO_new(BIO_s_mem());QByteArray result;
-    if(key&&cert&&bio) {
+    auto* subject=X509_NAME_new();
+    if(key&&cert&&bio&&subject) {
         X509_set_version(cert,2);ASN1_INTEGER_set(X509_get_serialNumber(cert),1);
         X509_gmtime_adj(X509_getm_notBefore(cert),-300);X509_gmtime_adj(X509_getm_notAfter(cert),10L*365*86400);
-        auto* subject=X509_get_subject_name(cert);
-        X509_NAME_add_entry_by_txt(subject,"CN",MBSTRING_ASC,reinterpret_cast<const unsigned char*>("OctoFox OS Local Lobby"),-1,-1,0);
-        X509_set_issuer_name(cert,subject);
-        if(X509_set_pubkey(cert,key)==1&&X509_sign(cert,key,EVP_sha256())>0
+        if(X509_NAME_add_entry_by_txt(subject,"CN",MBSTRING_ASC,reinterpret_cast<const unsigned char*>("OctoFox OS Local Lobby"),-1,-1,0)==1
+           &&X509_set_subject_name(cert,subject)==1 && X509_set_issuer_name(cert,subject)==1
+           &&X509_set_pubkey(cert,key)==1&&X509_sign(cert,key,EVP_sha256())>0
            &&PEM_write_bio_PrivateKey(bio,key,nullptr,nullptr,0,nullptr,nullptr)==1&&PEM_write_bio_X509(bio,cert)==1) {
             char* data=nullptr;const auto size=BIO_get_mem_data(bio,&data);result=QByteArray(data,int(size));
         }
     }
-    BIO_free(bio);X509_free(cert);EVP_PKEY_free(key);return result;
+    X509_NAME_free(subject);BIO_free(bio);X509_free(cert);EVP_PKEY_free(key);return result;
 }
 bool privateAddress(const QHostAddress& ip) {
     return ip.isInSubnet(QHostAddress("10.0.0.0"),8)||ip.isInSubnet(QHostAddress("172.16.0.0"),12)

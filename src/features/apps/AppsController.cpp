@@ -24,7 +24,7 @@ AppsController::AppsController(QObject* parent):QObject(parent) {
     });
     heartbeat_.setInterval(500);
     connect(&heartbeat_,&QTimer::timeout,this,[this,recovery]{
-        if(process_.state()==QProcess::NotRunning){start(python_,helper_);return;}
+        if(process_.state()==QProcess::NotRunning){start(python_,helper_,desktop_);return;}
         if(recovery->healthy.isValid() && recovery->healthy.elapsed()>30000)recovery->attempts=0;
         send({{"command","ping"}});
     });
@@ -79,11 +79,14 @@ void AppsController::configure(const QString& directory,const QString& owner) {
     }
     normalize();emit changed();
 }
-void AppsController::start(const QString& python,const QString& helper) {
+void AppsController::start(const QString& python,const QString& helper, bool desktop) {
     if(process_.state()!=QProcess::NotRunning)return;
     python_=python;helper_=helper;
     buffer_.clear();status_="Loading applications…";
-    process_.start(python,{helper});emit changed();
+    desktop_=desktop;
+    QStringList arguments{helper};
+    if (desktop_) arguments.append("--desktop");
+    process_.start(python,arguments);emit changed();
 }
 void AppsController::failLaunch(const QString& message) {
     status_=message;emit launchFailed(message);emit changed();
@@ -240,7 +243,7 @@ void AppsController::watchInstaller(qint64 pid,const QString& title) {
 void AppsController::finishInstaller() {emit commandRequested({{"command","finish-installer"}});}
 void AppsController::resumeInstaller() {emit commandRequested({{"command","resume-installer"}});}
 void AppsController::refresh(){
-    if(process_.state()==QProcess::NotRunning&&!helper_.isEmpty()){heartbeat_.stop();start(python_,helper_);return;}
+    if(process_.state()==QProcess::NotRunning&&!helper_.isEmpty()){heartbeat_.stop();start(python_,helper_,desktop_);return;}
     emit commandRequested({{"command","refresh"}});
 }
 void AppsController::select(int index,bool rail){const auto list=rail?this->rail():rows();if(index<0||index>=list.size())return;railFocused_=rail;(rail?railFocus_:focus_)=index;emit changed();}

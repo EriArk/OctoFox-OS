@@ -48,7 +48,7 @@ def catalogue(Gio):
         app_id = app.get_id()
         if not app_id or app.get_boolean('Terminal'):
             continue  # A terminal host is a separate integration, not a hidden failed launch.
-        if app_id.startswith(('traineros', 'armada-return-', 'armada-installer')):
+        if app_id == 'org.traineros.TrainerOS.desktop' or app_id.startswith(('traineros', 'armada-return-', 'armada-installer')):
             continue
         icon = app.get_icon()
         icon_name = icon.get_names()[0] if isinstance(icon,Gio.ThemedIcon) and icon.get_names() else (
@@ -161,7 +161,8 @@ class Windows:
 
 
 class Service:
-    def __init__(self, Gio, GLib):
+    def __init__(self, Gio, GLib, desktop=False):
+        self.desktop = desktop
         self.Gio, self.GLib = Gio, GLib
         self.windows = Windows()
         self.apps = catalogue(Gio)
@@ -314,6 +315,8 @@ class Service:
         emit('foreground', id=app_id, pid=pid)
 
     def acquire(self, installer=None):
+        if self.desktop:
+            return  # The desktop compositor owns input and window switching.
         if self.lease is None:
             from apps_input import Lease
             self.lease = Lease(installer)
@@ -409,6 +412,7 @@ class Service:
             context = self.Gio.AppLaunchContext()
             if op == 'launch' and app_id == 'art.abysstail.octofox.ship-home.desktop' and message.get('ship_key'):
                 context.setenv('OCTOFOX_SHIP_LAUNCH', message['ship_key'])
+                if self.desktop: context.setenv('OCTOFOX_DESKTOP_SESSION', '1')
             # Use the session's Xwayland so the existing compositor/window path
             # can manage these apps. No inherited shell rendering overrides.
             context.setenv('QT_QPA_PLATFORM', 'xcb')
@@ -421,7 +425,8 @@ class Service:
                 try: pids.append((pid, identity(pid)))
                 except OSError: pass
             try:
-                app.launch_uris_as_manager(uris, context, self.GLib.SpawnFlags.SEARCH_PATH,
+                flags = self.GLib.SpawnFlags.SEARCH_PATH | self.GLib.SpawnFlags.STDOUT_TO_DEV_NULL
+                app.launch_uris_as_manager(uris, context, flags,
                                            None, None, started, None)
             except Exception:
                 self.release(); raise
@@ -485,10 +490,11 @@ def main():
     from gi.repository import Gio, GLib
     parser = argparse.ArgumentParser()
     parser.add_argument('--catalogue', action='store_true')
+    parser.add_argument('--desktop', action='store_true')
     args = parser.parse_args()
     if args.catalogue:
         emit('catalogue', rows=[v[1] for v in catalogue(Gio).values()]); return
-    Service(Gio, GLib).run()
+    Service(Gio, GLib, args.desktop).run()
 
 
 if __name__ == '__main__':

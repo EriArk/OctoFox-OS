@@ -1152,7 +1152,10 @@ endif()
 install(FILES assets/avatar/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/avatar)
 install(FILES packaging/crates/catalogue.py packaging/crates/catalogue-key.pem packaging/crates/installer.py
     packaging/crates/launch.py packaging/crates/packages.json DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/crates)
-install(FILES packaging/integrations/apps-service.py DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/integrations)
+install(FILES packaging/integrations/apps-service.py packaging/integrations/overlay_support.py
+    packaging/integrations/keyboard_input.py packaging/integrations/game_input.py
+    packaging/integrations/steam_session.py packaging/integrations/steam_library.py
+    packaging/integrations/apps_input.py packaging/integrations/adventure-overlay.py DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/integrations)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(PkgConfig QUIET)
     if(PkgConfig_FOUND)

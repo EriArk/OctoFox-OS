@@ -124,6 +124,10 @@ class Lifecycle(unittest.TestCase):
             self.assertFalse(apps.browser_identity('another.desktop',dict(pid=90,classes=['Navigator','firefox'])))
         with patch.object(apps.Path,'read_text',side_effect=OSError):
             self.assertFalse(apps.browser_identity('org.mozilla.firefox.desktop',dict(pid=90,classes=['Other'])))
+    def test_desktop_apps_leave_controller_with_compositor(self):
+        s=apps.Service.__new__(apps.Service);s.desktop=True;s.lease=None
+        s.acquire();self.assertIsNone(s.lease)
+
     def test_browser_url_rejects_file_plain_http_and_credentials(self):
         s=self.service()
         for uri in ['file:///tmp/app.desktop','http://example.com','https://user:secret@example.com','https:///missing']:
@@ -138,14 +142,14 @@ class Lifecycle(unittest.TestCase):
             class Handler:
                 uris=[]
                 def get_id(self):return 'a'
-                def launch_uris_as_manager(self,uris,*args):self.uris=uris
+                def launch_uris_as_manager(self,uris,context,flags,*args):self.uris=uris;self.flags=flags
             handler=Handler()
             s.apps={'a':(handler,dict(id='a',name='Test',startupClass='test'))}
             s.Gio=types.SimpleNamespace(content_type_guess=lambda *args:('text/plain',False),
                 AppInfo=types.SimpleNamespace(get_default_for_type=lambda *args:handler),AppLaunchContext=Context)
-            s.GLib=types.SimpleNamespace(SpawnFlags=types.SimpleNamespace(SEARCH_PATH=1))
+            s.GLib=types.SimpleNamespace(SpawnFlags=types.SimpleNamespace(SEARCH_PATH=1,STDOUT_TO_DEV_NULL=2))
             s.command({'command':'open-file','url':'file:///tmp/example.txt'})
-            self.assertEqual(handler.uris,['file:///tmp/example.txt'])
+            self.assertEqual(handler.uris,['file:///tmp/example.txt']);self.assertEqual(handler.flags,3)
             self.assertIsNone(s.pending);self.assertEqual(s.current,'a')
             self.assertEqual(s.windows.mapped[-1],([11],True))
             self.assertEqual(set(s.sessions['a']['windows']),{11})
