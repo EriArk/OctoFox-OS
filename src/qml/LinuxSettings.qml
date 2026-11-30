@@ -21,15 +21,56 @@ ScrollView {
         ].filter(row => apps.hasDesktopId(row[0]))
     }
     property string pendingPermission:""
-    onVisibleChanged: { pendingPermission=""; refresh() }
+    onVisibleChanged: { pendingPermission=""; pendingAccount=""; refresh() }
     function refresh() { apps.systemSetting(visible && page!=="system-tools" ? page : "", "read") }
     function apply(op, target, value) { apps.systemSetting(page, op, target, String(value)) }
-    onPageChanged: if (visible) refresh()
+    onPageChanged: { pendingPermission=""; pendingAccount=""; if (visible) refresh() }
+    property string pendingAccount: ""
+    property bool requestedLogin: false
     Connections { target:root.apps; function onChanged() { if(root.visible && root.page!=="system-tools" && root.apps.ready && !root.data.page && !root.apps.linuxSettings.page) retry.start() } }
     Timer { id:retry; interval:400; onTriggered:if(root.visible && !root.data.page) root.refresh() }
     contentWidth: availableWidth
     ColumnLayout {
         width:root.availableWidth; spacing:10
+        Label { visible:!!root.data.busy; text:"Applying change…"; color:Theme.muted }
+        Repeater {
+            model: root.data.users || []
+            ColumnLayout {
+                id: account
+                enabled: !root.data.busy
+                required property var modelData
+                Layout.fillWidth: true
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WrapAnywhere
+                    textFormat: Text.PlainText
+                    color: Theme.ink
+                    text: [account.modelData.login, account.modelData.current ? "Current user" : "",
+                           account.modelData.admin ? "Administrator" : "Standard user",
+                           account.modelData.locked ? "Locked" : ""].filter(Boolean).join(" · ")
+                }
+                RowLayout {
+                    TextField { id: accountName; Layout.fillWidth: true; text: account.modelData.name; maximumLength: 80; placeholderText: "Display name" }
+                    Button { text: "Save name"; enabled: !!accountName.text.trim() && accountName.text.trim() !== account.modelData.name
+                        onClicked: root.apply("name",account.modelData.id,accountName.text.trim()) }
+                }
+                Button {
+                    text: account.modelData.automatic ? "Disable automatic login" : "Enable automatic login"
+                    enabled: !account.modelData.locked || account.modelData.automatic
+                    onClicked: { root.pendingAccount=account.modelData.id; root.requestedLogin=!account.modelData.automatic }
+                }
+                ColumnLayout {
+                    visible: root.pendingAccount === account.modelData.id
+                    Label { Layout.fillWidth:true; wrapMode:Text.WordWrap; color:Theme.ink
+                        text: root.requestedLogin ? "Start a Linux session for this user without entering a password at sign-in?" : "Require sign-in for this user at startup?" }
+                    RowLayout {
+                        Button { text:"Confirm"; onClicked:{ root.pendingAccount=""; root.apply("automatic",account.modelData.id,root.requestedLogin ? "1" : "0") } }
+                        Button { text:"Cancel"; onClicked:root.pendingAccount="" }
+                    }
+                }
+            }
+        }
+        Label { visible:root.page==="linux-users" && !!root.data.users && !root.data.users.length; text:"No local users reported by AccountsService"; color:Theme.muted }
         Repeater {
             model:root.page==="system-tools"?root.systemTools:[]
             Button { required property var modelData; text:modelData[1]; Layout.fillWidth:true; onClicked:root.apps.openDesktopId(modelData[0]) }

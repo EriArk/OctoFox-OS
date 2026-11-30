@@ -1,6 +1,7 @@
 """User-session defaults, audio streams and power profiles for the shared Settings panel."""
 
 import json
+import os
 import shutil
 import subprocess
 
@@ -55,7 +56,90 @@ def portal_permissions():
     ]
 
 
+ACCOUNTS = "org.freedesktop.Accounts"
+ACCOUNT_ROOT = "/org/freedesktop/Accounts"
+
+
+def account_call(gio, path, interface, method, args=None, *, interactive=False):
+    bus = gio.bus_get_sync(gio.BusType.SYSTEM, None)
+    flags = (
+        gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION
+        if interactive
+        else gio.DBusCallFlags.NONE
+    )
+    return bus.call_sync(
+        ACCOUNTS,
+        path,
+        interface,
+        method,
+        args,
+        None,
+        flags,
+        60000 if interactive else 2000,
+        None,
+    ).unpack()
+
+
+def linux_users(gio):
+    from gi.repository import GLib
+
+    (paths,) = account_call(gio, ACCOUNT_ROOT, ACCOUNTS, "ListCachedUsers")
+    rows = []
+    for path in paths:
+        (props,) = account_call(
+            gio,
+            path,
+            "org.freedesktop.DBus.Properties",
+            "GetAll",
+            GLib.Variant("(s)", (ACCOUNTS + ".User",)),
+        )
+        if props["SystemAccount"]:
+            continue
+        rows.append(
+            dict(
+                id=path,
+                login=props["UserName"],
+                name=props["RealName"],
+                current=props["Uid"] == os.getuid(),
+                admin=props["AccountType"] == 1,
+                locked=props["Locked"],
+                automatic=props["AutomaticLogin"],
+            )
+        )
+    return sorted(rows, key=lambda row: (not row["current"], row["login"]))
+
+
+def change_account(gio, op, target, value):
+    from gi.repository import GLib
+
+    users = linux_users(gio)
+    row = next((user for user in users if user["id"] == target), None)
+    if not row:
+        raise ValueError("This Linux account is no longer available.")
+    if op == "name" and 0 < len(value.strip()) <= 80 and value.isprintable():
+        method, field, desired = "SetRealName", "name", value.strip()
+        args = GLib.Variant("(s)", (desired,))
+    elif op == "automatic" and value in ("0", "1"):
+        method, field, desired = "SetAutomaticLogin", "automatic", value == "1"
+        if desired and row["locked"]:
+            raise ValueError("This account is locked.")
+        if desired and any(
+            user["automatic"] and user["id"] != target for user in users
+        ):
+            raise ValueError("Disable automatic login for the other account first.")
+        args = GLib.Variant("(b)", (desired,))
+    else:
+        raise ValueError("Invalid Linux account change.")
+    account_call(gio, target, ACCOUNTS + ".User", method, args, interactive=True)
+    if not any(
+        user["id"] == target and user[field] == desired for user in linux_users(gio)
+    ):
+        raise ValueError("AccountsService did not confirm the change.")
+
+
 def read(page, gio):
+    if page == "linux-users":
+        return dict(users=linux_users(gio))
     if page == "portal-access":
         return {"permissions": portal_permissions()}
     if page == "autostart":
@@ -132,6 +216,8 @@ def read(page, gio):
 
 
 def apply(page, op, target, value, gio):
+    if page == "linux-users":
+        return change_account(gio, op, target, value)
     if page == "portal-access" and op == "revoke":
         table, object_id = json.loads(target)
         if not any(

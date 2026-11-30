@@ -185,6 +185,7 @@ class Service:
         self.settings_changes = deque()
         self.settings_page = ''
         self.settings_previous = None
+        self.settings_action_error = ""
         self.settings_next = 0.
         self.context = GLib.MainContext.default()
         self.monitor = Gio.AppInfoMonitor.get()
@@ -360,7 +361,12 @@ class Service:
         if self.settings_job:
             if not self.settings_job.done(): return
             try: data=self.settings_job.result()
-            except Exception as error: data={'error':str(error)[:200]}
+            except Exception as error:
+                data={'error':str(error)[:200]}
+                if self.settings_job_mutation and self.settings_job_page == self.settings_page:
+                    self.settings_action_error=data['error']
+            if self.settings_action_error and self.settings_job_page == self.settings_page:
+                data['error']=self.settings_action_error
             data['page']=self.settings_job_page
             if self.settings_job_page==self.settings_page and data!=self.settings_previous:
                 emit('linux-settings',state=data)
@@ -372,6 +378,13 @@ class Service:
         def task():
             if mutation:apply(page,*mutation,self.Gio)
             return read(page,self.Gio)
+        self.settings_job_mutation=bool(mutation)
+        if mutation and page==self.settings_page:
+            self.settings_action_error=""
+            pending=dict(self.settings_previous or {},page=page,busy=True)
+            pending.pop('error',None)
+            emit('linux-settings',state=pending)
+            self.settings_previous=pending
         self.settings_job_page=page
         self.settings_next=time.monotonic()+3
         self.settings_job=self.settings_worker.submit(task)
@@ -380,9 +393,10 @@ class Service:
         op, app_id = message.get('command'), message.get('id', '')
         if op=='linux-settings':
             page=message.get('page','')
-            if page not in ('','sound-devices','default-apps','power-profiles','autostart','portal-access'):return
+            if page not in ('','sound-devices','default-apps','power-profiles','autostart','portal-access','linux-users'):return
             if page!=self.settings_page:
                 self.settings_previous=None
+                self.settings_action_error=""
             self.settings_page=page
             self.settings_next=0.
             if page and message.get('op')!='read':
@@ -558,9 +572,10 @@ class WorkspaceService(Service):
     native_workspace = True
 
     def window_backend(self):
-        from desktop_devices import DisplayPreview
+        from desktop_devices import DisplayPreview, DisplayMirror
         from sway_workspace import SwayWorkspace
         self.preview = DisplayPreview()
+        self.mirror = DisplayMirror()
         self.device_page = False
         self.device_refresh = 0.0
         return SwayWorkspace()
@@ -572,6 +587,7 @@ class WorkspaceService(Service):
         self.last_layout = None
 
     def disconnect_windows(self):
+        self.mirror.stop()
         self.windows.disconnect()
 
     def activate(self, app_id):
@@ -593,10 +609,20 @@ class WorkspaceService(Service):
                 target=message.get('target',''); value=message.get('value','')
                 if action=='device-page':
                     self.device_page=value=='open'; self.device_refresh=0
+                elif action=='display-mirror':
+                    if self.preview.active(): raise ValueError('Confirm the current preview first.')
+                    self.mirror.start(target,value,self.windows.outputs); self.device_refresh=0
+                elif action=='display-extend':
+                    self.mirror.stop(forget=True); self.device_refresh=0
                 elif action=='display-preview':
+                    if self.mirror.process and not self.mirror.kept: raise ValueError('Confirm the mirror first.')
                     self.preview.apply(target,json.loads(value)); self.device_refresh=0
                 elif action in ('display-keep','display-revert'):
-                    self.preview.finish(action=='display-keep'); self.device_refresh=0
+                    if self.mirror.process and not self.mirror.kept:
+                        if action=='display-keep': self.mirror.keep()
+                        else: self.mirror.stop()
+                    else: self.preview.finish(action=='display-keep')
+                    self.device_refresh=0
                 elif action=='input':
                     from desktop_devices import set_input
                     opt,val=json.loads(value)
@@ -625,11 +651,12 @@ class WorkspaceService(Service):
     def scan(self):
         from sway_workspace import SHELL_APP
         windows = self.windows.all()
+        if hasattr(self,'mirror'): self.mirror.poll(self.windows.outputs)
         if getattr(self,'device_page',False) and time.monotonic() >= self.device_refresh:
             from desktop_devices import devices,monitors
             self.device_refresh=time.monotonic()+1
             try:
-                state=dict(monitors=monitors(), inputs=devices(), preview=self.preview.active())
+                state=dict(monitors=monitors(), inputs=devices(), mirror=self.mirror.state(), preview=self.preview.active() or (self.mirror.ready and not self.mirror.kept))
                 if state != getattr(self,'device_state',None):
                     self.device_state=state;emit('desktop-devices',devices=state)
             except (OSError,ValueError,subprocess.SubprocessError) as error:emit('workspace-error',message=str(error)[:160])

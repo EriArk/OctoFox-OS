@@ -1,12 +1,23 @@
 """Read Sway devices and preview active-output changes with a separate watchdog."""
 
+import os
 import re
+import shutil
 import select
 import subprocess
 import sys
+import time
 from pathlib import Path
 
-from sway_workspace import ipc, persist_command, quoted, run
+from sway_workspace import (
+    ipc,
+    load_file,
+    persist_command,
+    quoted,
+    run,
+    save_file,
+    views,
+)
 
 TRANSFORMS = (
     "normal",
@@ -32,6 +43,13 @@ def monitors():
             label=o.get("model") or o["name"],
             mode=mode_name(o["current_mode"]),
             modes=[mode_name(m) for m in o.get("modes", [])],
+            hdr=o["hdr"]
+            if type(o.get("hdr")) is bool and o.get("features", {}).get("hdr")
+            else None,
+            vrr=(o["adaptive_sync_status"] == "enabled")
+            if o.get("features", {}).get("adaptive_sync")
+            and o.get("adaptive_sync_status") in ("enabled", "disabled")
+            else None,
             scale=o["scale"],
             transform=o["transform"],
             x=o["rect"]["x"],
@@ -96,6 +114,14 @@ class DisplayPreview:
             ):
                 new += ["scale", str(float(value))]
                 old += ["scale", str(float(monitor[key]))]
+            elif (
+                key in ("hdr", "vrr")
+                and type(value) is bool
+                and type(monitor.get(key)) is bool
+            ):
+                option = "hdr" if key == "hdr" else "adaptive_sync"
+                new += [option, "on" if value else "off"]
+                old += [option, "on" if monitor[key] else "off"]
             elif key == "transform" and value in TRANSFORMS:
                 new += ["transform", value]
                 old += ["transform", monitor[key]]
@@ -133,6 +159,13 @@ class DisplayPreview:
         )
         try:
             run(prefix + " ".join(new))
+            flags = settings.keys() & {"hdr", "vrr"}
+            if flags:
+                current = next((o for o in monitors() if o["name"] == name), {})
+                if any(current.get(key) is not settings[key] for key in flags):
+                    raise ValueError(
+                        "The output or renderer could not enable this display setting."
+                    )
         except BaseException:
             self.finish(False)
             raise
@@ -147,6 +180,156 @@ class DisplayPreview:
                         "output " + quoted(self.output) + " " + " ".join(parts),
                     )
             self.guard = None
+
+
+MIRROR_TITLE = "OctoFox Display Mirror"
+
+
+def supervise_mirror(source, target):
+    # The parent owns the pipe. Even a confirmed mirror stops on EOF.
+    client = subprocess.Popen(
+        ["wl-mirror", "--title", MIRROR_TITLE, "--fullscreen-output", target, source],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+    )
+    try:
+        ready = kept = False
+        started = time.monotonic()
+        while client.poll() is None:
+            if not ready:
+                outputs = ipc("-t", "get_tree")["nodes"]
+                ready = any(
+                    view.get("pid") == client.pid and view.get("fullscreen_mode")
+                    for output in outputs
+                    if output["name"] == target
+                    for view in views(output)
+                )
+                if ready:
+                    print("ready", flush=True)
+                    started = time.monotonic()
+                elif time.monotonic() - started >= 5:
+                    return 1
+            if not kept and time.monotonic() - started >= 15:
+                return 2
+            if select.select([sys.stdin], [], [], 0.25)[0]:
+                if sys.stdin.readline() != "keep\n" or not ready:
+                    return 0
+                kept = True
+                print("kept", flush=True)
+        return 1
+    finally:
+        if client.poll() is None:
+            client.terminate()
+            try:
+                client.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                client.kill()
+                client.wait()
+
+
+class DisplayMirror:
+    def __init__(self):
+        self.config = (
+            Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+            / "octofox/mirror.json"
+        )
+        self.process = None
+        self.topology = None
+        self.pair = {}
+        self.ready = self.kept = False
+        self.error = ""
+
+    def start(self, source, target, outputs):
+        if source == target or source not in outputs or target not in outputs:
+            raise ValueError("Choose two different connected outputs.")
+        if not shutil.which("wl-mirror"):
+            raise ValueError("Display mirroring requires wl-mirror.")
+        if self.process:
+            raise ValueError("Return to extended displays before changing the mirror.")
+        self.process = subprocess.Popen(
+            [sys.executable, str(Path(__file__).resolve()), "--mirror", source, target],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+        )
+        self.pair = dict(source=source, target=target)
+        self.ready = self.kept = False
+        self.error = ""
+
+    def keep(self):
+        if not self.ready or self.process.poll() is not None:
+            raise ValueError("The mirror is no longer available.")
+        self.process.stdin.write(b"keep\n")
+        self.process.stdin.flush()
+        if (
+            not select.select([self.process.stdout], [], [], 1)[0]
+            or self.process.stdout.readline() != b"kept\n"
+        ):
+            self.stop()
+            raise ValueError("The display confirmation expired.")
+        try:
+            if self.pair != load_file(self.config):
+                save_file(self.config, self.pair)
+        except OSError:
+            self.stop()
+            raise
+        self.kept = True
+
+    def stop(self, *, forget=False):
+        if forget:
+            self.config.unlink(missing_ok=True)
+        if self.process:
+            try:
+                self.process.stdin.close()
+            except BrokenPipeError:
+                pass  # The supervisor already exited after timeout or unplug.
+            self.process.wait(timeout=8)
+            self.process.stdout.close()
+            self.process = None
+        self.pair = {}
+        self.ready = self.kept = False
+
+    def poll(self, outputs):
+        topology = frozenset(outputs)
+        if self.process and (
+            not topology.issuperset(self.pair.values())
+            or self.process.poll() is not None
+        ):
+            if self.process.poll() == 1:
+                self.error = "The mirror closed or could not capture this display."
+            self.stop()
+        if topology != self.topology:
+            self.topology = topology
+            saved = load_file(self.config)
+            if (
+                not self.process
+                and saved.get("source") in topology
+                and saved.get("target") in topology
+            ):
+                try:
+                    self.start(saved["source"], saved["target"], outputs)
+                except (ValueError, OSError) as error:
+                    self.error = str(error)
+        if (
+            self.process
+            and not self.ready
+            and select.select([self.process.stdout], [], [], 0)[0]
+        ):
+            self.ready = self.process.stdout.readline() == b"ready\n"
+            if self.ready and self.pair == load_file(self.config):
+                try:
+                    self.keep()
+                except (OSError, ValueError) as error:
+                    self.stop()
+                    self.error = str(error)
+
+    def state(self):
+        return dict(
+            **self.pair,
+            ready=self.ready,
+            kept=self.kept,
+            error=self.error,
+            available=bool(shutil.which("wl-mirror")),
+        )
 
 
 def set_input(identifier, option, value):
@@ -209,3 +392,6 @@ if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--revert":
     ):
         run(sys.argv[2])
         sys.exit(2)
+
+if __name__ == "__main__" and len(sys.argv) == 4 and sys.argv[1] == "--mirror":
+    sys.exit(supervise_mirror(sys.argv[2], sys.argv[3]))

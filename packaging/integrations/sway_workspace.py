@@ -14,6 +14,37 @@ HOME = "1:Home"
 DEFAULT = "2:Apps"
 
 
+SYSTEM_DIALOGS = {
+    "xdg-desktop-portal-gtk",
+    "xdg-desktop-portal-gnome",
+    "xdg-desktop-portal-kde",
+    "polkit-gnome-authentication-agent-1",
+    "lxqt-policykit-agent",
+    "polkit-kde-authentication-agent-1",
+    "mate-polkit",
+}
+
+
+def visible_system_dialog(view):
+    if not view.get("visible") or not view.get("pid"):
+        return False
+    try:
+        executable = Path("/proc") / str(int(view["pid"])) / "exe"
+        installed = executable.resolve(strict=True)
+        # In a nested user namespace distribution files can have the overflow
+        # UID. Compare the running image with the actual installed executable.
+        return (
+            installed.name in SYSTEM_DIALOGS
+            and any(
+                installed.is_relative_to(root)
+                for root in ("/usr/libexec", "/usr/lib", "/usr/bin")
+            )
+            and executable.samefile(installed)
+        )
+    except (OSError, ValueError):
+        return False
+
+
 def views(node):
     if node.get("app_id") or node.get("window"):
         yield node
@@ -158,6 +189,11 @@ class SwayWorkspace:
                     name = room["name"]
                     self.rooms[name] = room
                     for view in views(room):
+                        if (
+                            view.get("app_id") == "at.yrlf.wl_mirror"
+                            and view.get("name") == "OctoFox Display Mirror"
+                        ):
+                            continue
                         self.snapshot[view["id"]] = view
                         self.locations[view["id"]] = (name, output_name)
         return self.snapshot
@@ -228,6 +264,7 @@ class SwayWorkspace:
             mode=self.mode,
             hidden=bool(self.hidden),
             activeRoom=active_room,
+            systemDialog=any(visible_system_dialog(v) for v in windows.values()),
             outputs=self.outputs,
             shortcuts=[
                 dict(id=k, value=shortcuts.get(k, keys[0]), choices=keys)

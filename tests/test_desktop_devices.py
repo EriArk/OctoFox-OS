@@ -39,6 +39,66 @@ class DesktopSettingsTests(unittest.TestCase):
                 {'output "DP-1" scale 1.5', 'output "DP-1" pos 0 -360'},
             )
 
+    def test_hdr_vrr_require_support_and_actual_readback(self):
+        monitor = dict(name="HDMI-A-1", hdr=False, vrr=False)
+        guard = Mock()
+        guard.poll.return_value = None
+        with (
+            patch.object(devices, "monitors") as outputs,
+            patch.object(devices, "run") as run,
+            patch.object(subprocess, "Popen", return_value=guard),
+        ):
+            preview = devices.DisplayPreview()
+            outputs.return_value = [dict(monitor, hdr=None)]
+            with self.assertRaises(ValueError):
+                preview.apply(monitor["name"], {"hdr": True})
+            run.assert_not_called()
+            outputs.return_value = [monitor]
+            with self.assertRaisesRegex(ValueError, "renderer"):
+                preview.apply(monitor["name"], {"hdr": True})
+            guard.communicate.assert_called_with(b"revert\n", timeout=6)
+            outputs.side_effect = [[monitor], [dict(monitor, vrr=True)]]
+            preview.apply(monitor["name"], {"vrr": True})
+            run.assert_called_with('output "HDMI-A-1" adaptive_sync on')
+            preview.finish(False)
+
+    def test_accounts_validate_target_authorization_and_readback(self):
+        from gi.repository import Gio, GLib
+
+        account = dict(
+            id="/org/freedesktop/Accounts/User1001",
+            name="Guest",
+            login="guest",
+            locked=False,
+            automatic=False,
+        )
+        with (
+            patch.object(
+                linux_settings, "linux_users", return_value=[account]
+            ) as users,
+            patch.object(linux_settings, "account_call") as call,
+        ):
+            change = lambda target, value: linux_settings.apply(
+                "linux-users", "automatic", target, value, Gio
+            )
+            with self.assertRaisesRegex(ValueError, "available"):
+                change("/unrelated", "1")
+            users.return_value = [account, dict(account, id="second", automatic=True)]
+            with self.assertRaisesRegex(ValueError, "other account"):
+                change(account["id"], "1")
+            call.assert_not_called()
+            users.return_value = [account]
+            call.side_effect = GLib.Error("Permission denied")
+            with self.assertRaises(GLib.Error):
+                change(account["id"], "1")
+            call.side_effect = None
+            with self.assertRaisesRegex(ValueError, "confirm"):
+                change(account["id"], "1")
+            users.side_effect = [[account], [dict(account, automatic=True)]]
+            change(account["id"], "1")
+            self.assertTrue(call.call_args.kwargs["interactive"])
+            self.assertEqual(call.call_args.args[3], "SetAutomaticLogin")
+
     def test_watchdog_restores_on_owner_eof(self):
         with tempfile.TemporaryDirectory() as folder:
             probe = Path(folder) / "swaymsg"

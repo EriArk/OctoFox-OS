@@ -8,7 +8,12 @@ ScrollView {
     required property string page
     readonly property bool supported: !!apps.workspace.mode
     readonly property var monitors: apps.desktopDevices.monitors || []
+    readonly property var mirror: apps.desktopDevices.mirror || ({})
+    readonly property var targets: monitors.map(o => o.name).filter(name => name !== monitor.name && name !== desktopSurface.homeOutput)
+    readonly property bool choosingDisplay: !!apps.desktopDevices.preview || desktopSurface.outputPreview || (!!mirror.source && !mirror.kept)
     readonly property var inputs: apps.desktopDevices.inputs || []
+    property string selectedOutput: ""
+    property string selectedInput: ""
     readonly property var monitor: monitors[monitorList.currentIndex] || ({})
     readonly property var device: inputs[inputList.currentIndex] || ({})
     readonly property var libinput: device.libinput || ({})
@@ -63,13 +68,13 @@ ScrollView {
                         width:Math.max(1,modelData.width*arrangement.fit); height:Math.max(1,modelData.height*arrangement.fit)
                         radius:4; color:index===monitorList.currentIndex?Theme.selection:Theme.paper; border.color:Theme.accent
                         Label { anchors.centerIn:parent; width:parent.width-6; text:displayTile.modelData.name; elide:Text.ElideRight; horizontalAlignment:Text.AlignHCenter; color:Theme.ink }
-                        TapHandler { onTapped:monitorList.currentIndex=displayTile.index }
+                        TapHandler { onTapped:root.selectedOutput=displayTile.modelData.name }
                         DragHandler {
-                            id:drag; target:null; enabled:root.monitors.length>1 && !root.apps.desktopDevices.preview
+                            id:drag; target:null; enabled:root.monitors.length>1 && !root.choosingDisplay
                             property real deltaX:active?activeTranslation.x:0
                             property real deltaY:active?activeTranslation.y:0
                             onActiveChanged: {
-                                if (active) monitorList.currentIndex=displayTile.index
+                                if (active) root.selectedOutput=displayTile.modelData.name
                                 else if(activeTranslation.x || activeTranslation.y) {
                                     const o=displayTile.modelData
                                     const pos=[o.x+Math.round(activeTranslation.x/arrangement.fit),o.y+Math.round(activeTranslation.y/arrangement.fit)]
@@ -80,29 +85,58 @@ ScrollView {
                     }
                 }
             }
-            ComboBox { id:monitorList; model:root.monitors; textRole:"name"; Layout.fillWidth:true }
+            ComboBox { id:monitorList; model:root.monitors; textRole:"name"; currentIndex:Math.max(0,root.monitors.findIndex(o=>o.name===root.selectedOutput)); onActivated:root.selectedOutput=currentText; Layout.fillWidth:true }
             Label { color:Theme.ink; text:[root.monitor.label,root.monitor.mode,root.monitor.scale ? Math.round(root.monitor.scale*100)+"%" : ""].filter(Boolean).join("   ·   ") }
             RowLayout {
-                visible: !!root.monitor.name && !root.apps.desktopDevices.preview
+                visible: !!root.monitor.name && !root.choosingDisplay
                 ComboBox { model:root.monitor.modes || []; displayText:"Resolution"; onActivated:root.preview("mode",currentText) }
                 ComboBox { model:["0.75","1","1.25","1.5","1.75","2","2.5","3","4"]; displayText:"Output scale"; onActivated:root.preview("scale",Number(currentText)) }
                 ComboBox { model:["normal","90","180","270"]; displayText:"Rotation"; onActivated:root.preview("transform",currentText) }
             }
-            RowLayout { visible:root.monitors.length>1 && !root.apps.desktopDevices.preview
+            RowLayout { visible:root.monitors.length>1 && !root.choosingDisplay
                 Label { text:"Position"; color:Theme.ink }
                 SpinBox { id:posX; from:-32768; to:32768; value:root.monitor.x || 0; editable:true }
                 SpinBox { id:posY; from:-32768; to:32768; value:root.monitor.y || 0; editable:true }
                 Button { text:"Preview"; onClicked:root.preview("position",[posX.value,posY.value]) }
             }
-            RowLayout { visible:!!root.apps.desktopDevices.preview
+            Button {
+                visible:root.monitors.length>1 && !root.choosingDisplay
+                enabled:root.monitor.name!==desktopSurface.homeOutput && root.monitor.name!==root.mirror.target
+                text:root.monitor.name===desktopSurface.homeOutput ? "Primary display · OctoFox Home" : "Use for OctoFox Home"
+                onClicked:desktopSurface.previewOutput(root.monitor.name)
+            }
+            RowLayout {
+                visible: !!root.monitor.name && !root.choosingDisplay
+                CheckBox { text:"HDR"; enabled:typeof root.monitor.hdr==="boolean"; checked:root.monitor.hdr===true; onClicked:root.preview("hdr",!root.monitor.hdr) }
+                CheckBox { text:"Variable refresh rate"; enabled:typeof root.monitor.vrr==="boolean"; checked:root.monitor.vrr===true; onClicked:root.preview("vrr",!root.monitor.vrr) }
+            }
+            Label {
+                Layout.fillWidth:true; wrapMode:Text.WordWrap; color:Theme.muted
+                visible:!!root.monitor.name && (root.monitor.hdr==null || root.monitor.vrr==null)
+                text:[root.monitor.hdr==null ? "HDR" : "",root.monitor.vrr==null ? "Variable refresh rate" : ""].filter(Boolean).join(" and ")+" unavailable on this output."
+            }
+            Label { visible:root.monitors.length>1 && !root.mirror.available; text:"Install wl-mirror to duplicate a display."; color:Theme.muted }
+            RowLayout {
+                visible:root.targets.length>0 && !!root.mirror.available && !root.mirror.source && !root.choosingDisplay
+                ComboBox { id:mirrorTarget; model:root.targets; Layout.fillWidth:true }
+                Button { text:"Mirror to this display"; enabled:!!mirrorTarget.currentText
+                    onClicked:root.apps.windowAction("display-mirror",root.monitor.name,mirrorTarget.currentText) }
+            }
+            RowLayout {
+                visible:!!root.mirror.source
+                Label { text:root.mirror.source ? (root.mirror.ready ? "Mirroring " : "Starting mirror ") + root.mirror.source+" → "+root.mirror.target : ""; color:Theme.ink }
+                Button { text:"Extend displays"; onClicked:root.apps.windowAction("display-extend") }
+            }
+            Label { visible:!!root.mirror.error; text:root.mirror.error || ""; color:Theme.muted }
+            RowLayout { visible:!!root.apps.desktopDevices.preview || desktopSurface.outputPreview
                 Label { text:"Reverts in 15 seconds"; color:Theme.ink }
-                Button { text:"Keep"; onClicked:root.apps.windowAction("display-keep") }
-                Button { text:"Revert"; onClicked:root.apps.windowAction("display-revert") }
+                Button { text:"Keep"; onClicked:desktopSurface.outputPreview ? desktopSurface.confirmOutput(true) : root.apps.windowAction("display-keep") }
+                Button { text:"Revert"; onClicked:desktopSurface.outputPreview ? desktopSurface.confirmOutput(false) : root.apps.windowAction("display-revert") }
             }
         }
         ColumnLayout {
             Layout.fillWidth:true; visible:root.supported && root.page==="input-devices"
-            ComboBox { id:inputList; model:root.inputs; textRole:"name"; Layout.fillWidth:true }
+            ComboBox { id:inputList; model:root.inputs; textRole:"name"; currentIndex:Math.max(0,root.inputs.findIndex(d=>d.id===root.selectedInput)); onActivated:root.selectedInput=root.inputs[currentIndex].id; Layout.fillWidth:true }
             Label { visible:root.inputs.length===0; text:"No keyboards or pointing devices connected"; color:Theme.muted }
             ColumnLayout { visible:root.device.type==="keyboard"
                 Label { text:root.device.layout || ""; color:Theme.ink }

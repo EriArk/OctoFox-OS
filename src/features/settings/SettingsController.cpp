@@ -16,8 +16,8 @@ void SettingsController::setCrates(CratesController* value){
     connect(value,&CratesController::preferenceError,this,[this](QString message){error_=message;emit changed();});
 }
 namespace {
-const QStringList pageIds{"appearance","audio","media","feedback","trainer","system","credits","controller","library","saves","connections","clock","nearby","communication","scraper","software","game-input","online-services","desktop-windows","monitors","input-devices","sound-devices","default-apps","power-profiles","system-tools","autostart","portal-access"};
-const QList<QList<int>> sectionPages{{0,2},{1,7,16,10,3},{4,13,12,26},{8,9,14,17},{15,22,25},{5,11,6,23,24},{18,19,20,21}};
+const QStringList pageIds{"appearance","audio","media","feedback","trainer","system","credits","controller","library","saves","connections","clock","nearby","communication","scraper","software","game-input","online-services","desktop-windows","monitors","input-devices","sound-devices","default-apps","power-profiles","system-tools","autostart","portal-access","linux-users"};
+const QList<QList<int>> sectionPages{{0,2},{1,7,16,10,3},{4,13,12,26,27},{8,9,14,17},{15,22,25},{5,11,6,23,24},{18,19,20,21}};
 }
 QVariantList SettingsController::sections() const {
     return {QVariantMap{{"id","personalization"},{"title","Personalization"}},QVariantMap{{"id","device"},{"title","Device"}},
@@ -44,7 +44,7 @@ QVariantList SettingsController::searchPages(const QString& query) const {
     const QString needle=query.trimmed();
     QVariantList matches;
     if (needle.isEmpty()) return matches;
-    const QStringList keywords{"theme color size brightness TV","volume speaker microphone","video preview","haptics vibration","profile name avatar","update diagnostics","license","gamepad calibration mapping","games storage SD ROM","save backup","network Wi-Fi Bluetooth Ethernet","timezone date region","LAN multiplayer","voice chat friends","metadata art","apps crates updates","bindings controller games","accounts matchmaking","overlay workspace tile floating","monitor scale rotate resolution refresh display","keyboard mouse pointer touchpad layout repeat","application mixer audio microphone recording output input","preferred browser mail document MIME PDF","battery performance balanced power saver","VPN network disks drives permissions passwords software distribution updates","login startup applications","privacy permission camera portal access"};
+    const QStringList keywords{"theme color size brightness TV","volume speaker microphone","video preview","haptics vibration","profile name avatar","update diagnostics","license","gamepad calibration mapping","games storage SD ROM","save backup","network Wi-Fi Bluetooth Ethernet","timezone date region","LAN multiplayer","voice chat friends","metadata art","apps crates updates","bindings controller games","accounts matchmaking","overlay workspace tile floating","monitor scale rotate resolution refresh display mirror HDR VRR adaptive sync","keyboard mouse pointer touchpad layout repeat","application mixer audio microphone recording output input","preferred browser mail document MIME PDF","battery performance balanced power saver","VPN network disks drives permissions passwords software distribution updates","login startup applications","privacy permission camera portal access","Linux user account name automatic login autologin"};
     const auto names=categories();
     for (int i=0;i<pageIds.size();++i) {
         if ((names.value(i)+" "+keywords.value(i)).contains(needle,Qt::CaseInsensitive))

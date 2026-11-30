@@ -50,7 +50,7 @@ Window {
             shell.apps.windowAction(inWorkspace ? "restore" : "hide")
         Qt.callLater(updateDesktopSurface)
     }
-    readonly property bool desktopRaised: shell.serviceOpen || shell.libraryTools.open || shell.menuOpen || shell.homeMenuOpen || shell.quickAppsOpen || shell.drawerOpen || shell.notice.length > 0 || managingWindows || shell.keyboard.open || shell.apps.menu.length > 0
+    readonly property bool desktopRaised: !shell.apps.workspace.systemDialog && (shell.serviceOpen || shell.libraryTools.open || shell.menuOpen || shell.homeMenuOpen || shell.quickAppsOpen || shell.drawerOpen || shell.notice.length > 0 || managingWindows || shell.keyboard.open || shell.apps.menu.length > 0)
     function updateDesktopSurface() {
         if (desktopSurface.available) desktopSurface.update(desktopRaised, Qt.size(Math.ceil((Theme.brandHeight + Theme.screenBevel + (shell.primaryId === "apps" && shell.appsFace === "workspace" ? 72 : 30))*uiScale), Math.ceil((Theme.footerHeight + 32)*uiScale)))
     }
