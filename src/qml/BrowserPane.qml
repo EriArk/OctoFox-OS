@@ -37,6 +37,9 @@ Item {
     property real pointerX: width/2
     property real pointerY: height/2
     property int dashboardFocus: -1
+    property real controlsRight: width
+    onWidthChanged: if (pointerVisible) pointerX = Math.max(2, Math.min(width - 4, pointerX))
+    onHeightChanged: if (pointerVisible) pointerY = Math.max(2, Math.min(height - 4, pointerY))
     readonly property bool startPage: !page || page.url.toString()==="about:blank"
     readonly property bool expanded: active && fullScreen
     readonly property var shortcuts: flow.bookmarks.length ? flow.bookmarks : [
@@ -141,10 +144,11 @@ Item {
         if(startPage) {
             if(action==="left")dashboardFocus=Math.max(-1,dashboardFocus-1)
             else if(action==="right")dashboardFocus=Math.min(root.shortcuts.length-1,dashboardFocus+1)
-            else if(action==="down")dashboardFocus=Math.min(root.shortcuts.length-1,dashboardFocus<0?0:dashboardFocus+4)
-            else if(action==="up")dashboardFocus=dashboardFocus<4?-1:dashboardFocus-4
+            else if(action==="down")dashboardFocus=Math.min(root.shortcuts.length-1,dashboardFocus<0?0:dashboardFocus+dashboardTiles.columns)
+            else if(action==="up")dashboardFocus=dashboardFocus<dashboardTiles.columns?-1:dashboardFocus-dashboardTiles.columns
             else if(action==="click"){if(dashboardFocus<0)flow.requestAddress("");else navigate(root.shortcuts[dashboardFocus].url)}
             if(dashboardFocus>=0)dashboardTiles.positionViewAtIndex(dashboardFocus,GridView.Contain)
+            else reveal()
             return
         }
         if(action==="click"||action==="context") {
@@ -227,15 +231,28 @@ Item {
         Repeater {model:3
             Rectangle {required property int index;width:parent.width*(.75+index*.24);height:width;radius:width/2;x:parent.width*.65-width/2;y:parent.height*.55-height/2;color:"transparent";border.width:1;border.color:Qt.alpha(Theme.chassis,.08)}
         }
-        Column {anchors.centerIn:parent;spacing:16;width:Math.min(580,parent.width-40)
-            Text {anchors.horizontalCenter:parent.horizontalCenter;text:"Your corner of the web";font.family:Theme.displayFamily;font.pixelSize:28;color:Theme.ink}
-            Text {anchors.horizontalCenter:parent.horizontalCenter;text:"A quiet start. Choose where to go.";font.pixelSize:14;color:Theme.muted}
-            Rectangle {anchors.horizontalCenter:parent.horizontalCenter;width:Math.min(440,parent.width);height:42;radius:21;color:Qt.alpha(Theme.chassis,.07);border.width:root.dashboardFocus<0?2:1;border.color:Qt.alpha(Theme.chassis,root.dashboardFocus<0?.5:.18)
-                Text {anchors.centerIn:parent;text:"Search or enter an address";font.pixelSize:14;color:Theme.muted}
-                MouseArea {anchors.fill:parent;onClicked:flow.requestAddress("")}
-            }
-            GridView {id:dashboardTiles;width:Math.min(4,root.shortcuts.length)*130;anchors.horizontalCenter:parent.horizontalCenter;height:Math.min(2,Math.ceil(root.shortcuts.length/4))*98;cellWidth:130;cellHeight:98;clip:true;model:root.shortcuts
-                    delegate: Item {required property int index;required property var modelData;width:130;height:98
+        Item {
+            anchors.fill: parent
+            anchors.topMargin: root.chrome ? 50 : 0
+            anchors.bottomMargin: root.chrome ? Theme.adventureTabHeight : 0
+            Column {
+                anchors.centerIn: parent; spacing: 12
+                width: Math.min(840, parent.width - 32)
+                visible: flow.available
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: flow.bookmarks.length ? "Bookmarks" : "Shortcuts"; color: Theme.ink; font.family: Theme.displayFamily; font.pixelSize: 21 }
+                GridView {
+                    id: dashboardTiles
+                    readonly property int columns: Math.max(1, Math.min(count, Math.floor(parent.width / 138)))
+                    width: columns * 138; anchors.horizontalCenter: parent.horizontalCenter
+                    height: Math.min(Math.ceil(count / columns) * cellHeight, 2 * cellHeight, Math.max(0, parent.parent.height - 50))
+                    cellWidth: 138; cellHeight: 94; clip: true; model: root.shortcuts
+                    currentIndex: root.dashboardFocus
+                    onColumnsChanged: Qt.callLater(revealSelection)
+                    onHeightChanged: Qt.callLater(revealSelection)
+                    function revealSelection() {
+                        if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
+                    }
+                    delegate: Item {required property int index;required property var modelData;width:dashboardTiles.cellWidth;height:dashboardTiles.cellHeight
                         Rectangle {x:(parent.width-width)/2;y:4;width:62;height:62;radius:20;color:Qt.darker(modelData.color||[Theme.blue,Theme.green,Theme.pink,Theme.yellow][index%4],1.35)}
                         Rectangle {anchors.horizontalCenter:parent.horizontalCenter;width:62;height:62;radius:20;color:modelData.color||[Theme.blue,Theme.green,Theme.pink,Theme.yellow][index%4];border.width:root.dashboardFocus===index?2:1;border.color:root.dashboardFocus===index?Theme.chassis:Qt.alpha(Theme.ink,.15)
                             Rectangle {anchors.fill:parent;anchors.margins:2;radius:18;color:"transparent";border.color:Qt.alpha("white",.6)}
@@ -244,12 +261,13 @@ Item {
                         Text {y:72;width:parent.width-8;x:4;text:modelData.title;horizontalAlignment:Text.AlignHCenter;elide:Text.ElideRight;color:Theme.ink;font.pixelSize:13;textFormat:Text.PlainText}
                         MouseArea {anchors.fill:parent;onClicked:root.navigate(modelData.url)}
                     }
+                }
             }
         }
         Text {anchors.centerIn:parent;visible:!flow.available;text:"This build has no embedded web engine.";color:Theme.ink}
     }
     Rectangle {
-        id:addressBar;objectName:"browser-address";visible:!root.typing;x:8;y:root.chrome?8:-height-4;width:parent.width-16;height:34;radius:10;color:Qt.alpha(Theme.paper,.95);border.color:Qt.alpha(Theme.chassis,.24);z:2
+        id:addressBar;objectName:"browser-address";visible:!root.typing;anchors.horizontalCenter:parent.horizontalCenter;y:root.chrome?8:-height-4;width:Math.min(960,parent.width-16);height:34;radius:10;color:Qt.alpha(Theme.paper,.95);border.color: (root.toolsFocused && root.toolIndex === -2) || (root.startPage && root.takesFocus && !root.toolsFocused && root.dashboardFocus < 0) ? Theme.focusGlow : Qt.alpha(Theme.chassis,.24);z:2
         Behavior on y {NumberAnimation {duration:Theme.motion(150);easing.type:Easing.OutCubic}}
         Text {x:12;width:parent.width-67;anchors.verticalCenter:parent.verticalCenter;text:root.startPage?"Search or enter an address":root.page.url.toString();font.pixelSize:13;color:Theme.ink;elide:Text.ElideMiddle;textFormat:Text.PlainText}
         MouseArea {anchors.fill:parent;anchors.rightMargin:48;onClicked:flow.requestAddress(root.page?root.page.url.toString():"")}
@@ -277,7 +295,7 @@ Item {
         Rectangle {
             width:Math.min(root.listPopover?370:540,parent.width-36)
             height:Math.min(root.listPopover?Math.max(116,Math.min(285,63+rows.count*46)):330,parent.height-24)
-            x:root.listPopover?parent.width-width-16:(parent.width-width)/2
+            x:root.listPopover?Math.max(8, Math.min(parent.width-16, root.controlsRight) - width):(parent.width-width)/2
             y:root.listPopover?parent.height-height-38:(parent.height-height)/2
             radius:14;color:Theme.paper;border.width:2;border.color:Theme.rim
             Text {x:18;y:14;text:root.popup==="tabs"?"Your tabs":root.popup==="bookmarks"?"Bookmarks":root.popup==="history"?"History":root.popup==="permission"?root.questionTitle:"Page actions";color:Theme.ink;font.family:Theme.displayFamily;font.pixelSize:21}

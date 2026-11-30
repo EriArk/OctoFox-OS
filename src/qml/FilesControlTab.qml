@@ -7,7 +7,11 @@ Item {
     required property var flow
     property bool takesFocus: false
     property bool recessed: false
-    function point(px) {const p=buttons.mapFromItem(root,px,12);const i=Math.floor(p.x/(31+buttons.spacing));if(i>=0&&i<8)flow.focus("controls",i)}
+    function point(px) {const p=buttons.mapFromItem(root,px,12);const button=buttons.childAt(p.x,p.y);if (button && button.index !== undefined) flow.focus("controls",button.index)}
+    readonly property real availableLeft: Theme.screenBounds.x + 2 * Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
+    readonly property real availableWidth: Theme.screenBounds.x + Theme.screenBounds.width - availableLeft
+    width: Math.min(460, availableWidth)
+    x: availableLeft + (availableWidth - width) / 2
     height: Theme.adventureTabHeight
     readonly property real drop: recessed || !flow.view.controls ? height : 0
     Item {

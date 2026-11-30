@@ -379,6 +379,7 @@ Window {
         BrowserPane {
             id: browserPane
             flow: shell.browser
+            controlsRight: browserTab.x + browserTab.width - x
             active: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "browser"
             foreground: active && window.visible && window.active
             gameRunning: adventureLaunch.active && !adventureLaunch.minimized
@@ -402,9 +403,9 @@ Window {
             id: browserTab
             flow: browserPane.toolFlow
             visible: browserPane.active
-            x: browserPane.expanded ? (parent.width-width)/2 : Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
+            x: browserPane.expanded ? (parent.width-width)/2 : availableLeft + (availableWidth - width) / 2
             y: (browserPane.expanded ? parent.height : Theme.footerTop)-height
-            width: browserPane.expanded ? Math.min(430,parent.width-30) : Theme.screenBounds.x+Theme.screenBounds.width-x
+            width: browserPane.expanded ? Math.min(430,parent.width-30) : Math.min(460, availableWidth)
             z: browserPane.expanded ? 1.9 : 1
             takesFocus: browserPane.takesFocus
             recessed: !browserPane.takesFocus || shell.drawerOpen || shell.quickAppsOpen || (!!browserPane.popup && !browserPane.listPopover)
@@ -437,8 +438,6 @@ Window {
         }
         FilesControlTab {
             id: filesTab
-            x: Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
-            width: Theme.screenBounds.x + Theme.screenBounds.width - x
             anchors.bottom: footer.top; flow: shell.files; z: 1
             visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"
             takesFocus: filesPane.takesFocus
