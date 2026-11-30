@@ -22,7 +22,7 @@ class GamePreparationController final : public QObject {
     Q_PROPERTY(QStringList groups READ groups NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(bool setupAvailable READ setupAvailable NOTIFY changed)
-    Q_PROPERTY(int emulatorColumns READ emulatorColumns CONSTANT)
+    Q_PROPERTY(int emulatorColumns READ emulatorColumns MEMBER emulatorColumns_ NOTIFY emulatorColumnsChanged)
     Q_PROPERTY(QVariantList emulators READ emulators NOTIFY changed)
     Q_PROPERTY(int emulatorIndex READ emulatorIndex NOTIFY changed)
     Q_PROPERTY(bool setupRunning READ setupRunning NOTIFY changed)
@@ -40,7 +40,7 @@ public:
     Q_INVOKABLE void openSetup();
     QVariantList emulators() const { return emulators_; }
     int emulatorIndex() const { return emulatorIndex_; }
-    static constexpr int emulatorColumns() { return 4; }
+    int emulatorColumns() const { return emulatorColumns_; }
     void beginLauncher(const QString& platform);
     void dispatchLauncher(Action action);
     Q_INVOKABLE void launchEmulator(int index);
@@ -74,6 +74,7 @@ public:
     Q_INVOKABLE void activate(int index);
 signals:
     void changed();
+    void emulatorColumnsChanged();
     void tasksChanged();
     void installed();
     void setupStarted(qint64 pid,QString title);
@@ -91,6 +92,7 @@ private:
     void updateEmulators(const QString& platform = {});
     void startFrontend(const QJsonObject& profile, const QString& title);
     QVariantList emulators_;
+    int emulatorColumns_=4;
     int emulatorIndex_=-1;
     QString frontendTitle_;
     bool launcher_=false;

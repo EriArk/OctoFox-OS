@@ -256,9 +256,11 @@ private slots:
         QCoreApplication::setApplicationName(path.path().split('/').last());
         QSettings settings; settings.clear();
         SettingsController first;first.selectCategory(0,true);
-        QCOMPARE(first.interfaceScale(),100);QCOMPARE(first.displayProfile(),"handheld");
+        QCOMPARE(first.interfaceScale(),100);QCOMPARE(first.displayProfile(),"auto");
         first.adjustDisplay(4,1);QCOMPARE(first.interfaceScale(),105);QCOMPARE(first.rowFocus(),4);
         first.dispatch(Action::Left);QCOMPARE(first.interfaceScale(),100);
+        first.adjustDisplay(3,1);QCOMPARE(first.displayProfile(),"handheld");
+        first.adjustDisplay(3,1);QCOMPARE(first.displayProfile(),"desktop");
         first.adjustDisplay(3,1);QCOMPARE(first.displayProfile(),"tv");
         first.adjustDisplay(4,-1);SettingsController second;
         QCOMPARE(second.interfaceScale(),95);QCOMPARE(second.displayProfile(),"tv");

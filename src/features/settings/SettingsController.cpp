@@ -47,8 +47,8 @@ SettingsController::SettingsController(QObject* parent):QObject(parent),updates_
 }
 void SettingsController::openUpdates() {category_=5;pane_=true;updatesOpen_=true;updates_.closeNotes();emit changed();}
 QString SettingsController::displayProfile() const {
-    const auto value = QSettings().value("display/profile", "handheld").toString();
-    return QStringList{"auto", "handheld", "tv"}.contains(value) ? value : "handheld";
+    const auto value = QSettings().value("display/profile", "auto").toString();
+    return QStringList{"auto", "handheld", "desktop", "tv"}.contains(value) ? value : "auto";
 }
 void SettingsController::setMediaOwner(const QString& owner){mediaPrefix_="media/"+QString::fromLatin1(QCryptographicHash::hash(owner.toUtf8(),QCryptographicHash::Sha256).toHex())+"/";emit changed();}
 bool SettingsController::previewSound() const{return QSettings().value(mediaPrefix_+"sound",false).toBool();}
@@ -85,8 +85,8 @@ void SettingsController::adjustDisplay(int row, int direction) {
     pane_ = true; row_ = row;
     QSettings settings;
     if (row == 3) {
-        const QStringList profiles{"auto", "handheld", "tv"};
-        settings.setValue("display/profile", profiles[(profiles.indexOf(displayProfile()) + (direction < 0 ? 2 : 1)) % 3]);
+        const QStringList profiles{"auto", "handheld", "desktop", "tv"};
+        settings.setValue("display/profile", profiles[(profiles.indexOf(displayProfile()) + (direction < 0 ? profiles.size()-1 : 1)) % profiles.size()]);
     } else settings.setValue("display/interfaceScale", std::clamp(interfaceScale() + (direction < 0 ? -5 : 5), 75, 150));
     settings.sync();
     error_ = settings.status() == QSettings::NoError ? QString() : QStringLiteral("Could not save display settings");
@@ -135,7 +135,7 @@ QVariantList SettingsController::controls() const {
         return QVariantMap{{"title",title},{"kind",kind},{"detail",detail}};
     };
     switch(category_) {
-    case 0: return {row("Appearance","theme",theme()=="dark"?"Dark":theme()=="light"||theme()=="turquoise"?"Turquoise · Light":theme().left(1).toUpper()+theme().mid(1)+" · Light"),row("Reduced motion","toggle",reducedMotion()?"On":"Off"),row("Brightness","brightness",""),row("Display profile","stepper",displayProfile()=="auto"?"Auto · system density":displayProfile()=="tv"?"TV · larger controls":"Handheld"),row("Interface size","stepper",QString::number(interfaceScale())+"%"),row("Reset interface size","action","Restore 100%")};
+    case 0: return {row("Appearance","theme",theme()=="dark"?"Dark":theme()=="light"||theme()=="turquoise"?"Turquoise · Light":theme().left(1).toUpper()+theme().mid(1)+" · Light"),row("Reduced motion","toggle",reducedMotion()?"On":"Off"),row("Brightness","brightness",""),row("Display profile","stepper",displayProfile()=="auto"?"Auto · system density":displayProfile()=="tv"?"TV · larger controls":displayProfile()=="desktop"?"Desktop":"Handheld"),row("Interface size","stepper",QString::number(interfaceScale())+"%"),row("Reset interface size","action","Restore 100%")};
     case 1: { const int volume=std::clamp(QSettings().value("achievements/volume",65).toInt(),0,100);
         return {row("Volume","volume",""),row("Achievement jingle","stepper",volume?QString::number(volume)+"%":"Off"),row("Background music","unavailable","Music playback is not available yet")}; }
     case 2: return {row("Video previews","toggle",videoPreviews()?"On · local files only":"Off"),row("Preview sound","action",previewSound()?"On":"Muted"),row("Preview delay","action",QString::number(previewDelay()/1000.0,'f',1)+" seconds"),row("Adventure pictures","status","Clean exit pictures on Home and in Choose Adventure"),row("Field Guide illustrations","status","Illustrations and animated companions")};

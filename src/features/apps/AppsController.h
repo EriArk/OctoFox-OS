@@ -13,6 +13,7 @@ class AppsController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantList rows READ rows NOTIFY changed)
     Q_PROPERTY(QVariantList rail READ rail NOTIFY changed)
+    Q_PROPERTY(int gridColumns MEMBER gridColumns_ NOTIFY gridColumnsChanged)
     Q_PROPERTY(int favoriteCapacity READ favoriteCapacity WRITE setFavoriteCapacity NOTIFY changed)
     Q_PROPERTY(QVariantList menu READ menu NOTIFY changed)
     Q_PROPERTY(int focusIndex READ focusIndex NOTIFY changed)
@@ -78,6 +79,7 @@ public:
 signals:
     void keyboardEvent(QJsonObject packet);
     void changed();
+    void gridColumnsChanged();
     void commandRequested(QJsonObject);
     void foregroundRequested();
     void webOpenFailed(QString message);
@@ -105,6 +107,7 @@ private:
     QSet<QString> favorites_,hiddenIds_,running_;
     QString preferences_,menuId_,current_,status_="Applications are available on Armada.",launching_,python_,helper_;
     int focus_=0,railFocus_=0,menuFocus_=0,controlFocus_=0;
+    int gridColumns_=5;
     int favoriteCapacity_=10;
     qint64 processId_=0;
     bool desktop_=false;

@@ -1385,6 +1385,9 @@ int main(int argc, char* argv[]) {
             for (const auto& error : errors) diagnostics.append(error.toString());
         });
         engine.rootContext()->setContextProperty("shellController", &shell);
+        const auto displayHint = qEnvironmentVariable("OCTOFOX_DISPLAY_HINT");
+        engine.rootContext()->setContextProperty("sessionHandheldDisplay",
+            displayHint == "handheld" || (displayHint.isEmpty() && platform.dedicatedSession()));
         engine.rootContext()->setContextProperty("controllerInput", &input);
         engine.rootContext()->setContextProperty("sessionState", &session);
         engine.rootContext()->setContextProperty("adventureLaunch", &adventureLaunch);

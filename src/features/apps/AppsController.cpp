@@ -344,7 +344,7 @@ void AppsController::dispatch(Action action,bool quick) {
     else if(action==Action::LocalAction){options(railFocused_?railFocus_:focus_,railFocused_);return;}
     else if(action==Action::Confirm){open(railFocused_?railFocus_:focus_,railFocused_);return;}
     else {
-        const int delta=action==Action::Left?-1:action==Action::Right?1:action==Action::Up?(railFocused_?-1:-5):action==Action::Down?(railFocused_?1:5):0;
+        const int delta=action==Action::Left?-1:action==Action::Right?1:action==Action::Up?(railFocused_?-1:-gridColumns_):action==Action::Down?(railFocused_?1:gridColumns_):0;
         (railFocused_?railFocus_:focus_)+=delta;normalize();
     }emit changed();
 }

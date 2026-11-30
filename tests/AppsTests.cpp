@@ -17,6 +17,23 @@ class AppsTests:public QObject {
         apps.accept({{"event","ready"}});
     }
 private slots:
+    void resizedGridKeepsSelectionAndUsesVisibleRowWidth() {
+        AppsController apps;
+        QJsonArray rows;
+        for (int i=0; i<24; ++i) {
+            const auto name=QString::number(i).rightJustified(2,'0');
+            rows.append(QJsonObject{{"id",name},{"name",name}});
+        }
+        apps.accept({{"event","catalogue"},{"rows",rows}});
+        apps.select(3);
+        QVERIFY(apps.setProperty("gridColumns",10));
+        apps.dispatch(Action::Down);
+        QCOMPARE(apps.focusIndex(),13);
+        QVERIFY(apps.setProperty("gridColumns",5));
+        QCOMPARE(apps.focusIndex(),13);
+        apps.dispatch(Action::Up);
+        QCOMPARE(apps.focusIndex(),8);
+    }
     void shipNeedsVerifiedPlayerFromHeaderAppsAndQuickApps() {
         AppsController apps;
         const auto id=AppsController::shipDesktopId;

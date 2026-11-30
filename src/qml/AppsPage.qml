@@ -14,7 +14,10 @@ Item {
     GridView {
         id: grid; objectName: "apps-grid"
         anchors { fill: parent; topMargin: notice.text ? 32 : 10; bottomMargin: 8 }
-        clip: true; cellWidth: width / 5; cellHeight: 132
+        readonly property int columns: Theme.fittedColumns(width, 175)
+        Binding { target: root.flow; property: "gridColumns"; value: grid.columns }
+        onColumnsChanged: Qt.callLater(() => { if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain) })
+        clip: true; cellWidth: width / columns; cellHeight: 132
         model: root.flow.rows; currentIndex: root.flow.railFocused ? -1 : root.flow.focusIndex
         onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
         delegate: Item {

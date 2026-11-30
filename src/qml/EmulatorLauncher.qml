@@ -22,7 +22,10 @@ Item {
             id: grid
             anchors { top: header.bottom; bottom: status.top; left: parent.left; right: parent.right; leftMargin: 16; rightMargin: 16; topMargin: 4 }
             clip: true; boundsBehavior: Flickable.StopAtBounds
-            cellWidth: width / root.flow.emulatorColumns; cellHeight: 155
+            readonly property int columns: Theme.fittedColumns(width, 210)
+            Binding { target: root.flow; property: "emulatorColumns"; value: grid.columns }
+            onColumnsChanged: Qt.callLater(() => { if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain) })
+            cellWidth: width / columns; cellHeight: 155
             model: root.flow.emulators; currentIndex: root.flow.emulatorIndex
             onCurrentIndexChanged: if(currentIndex>=0) positionViewAtIndex(currentIndex,GridView.Contain)
             ScrollBar.vertical: SettingsScrollBar {}

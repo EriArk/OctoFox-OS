@@ -14,10 +14,10 @@ Item {
     required property string emptyDetail
     signal emptyActivated()
     // Small collections get one generous shelf; larger libraries keep two rows.
-    readonly property int visibleRows: entries.length <= columns ? 1 : 2
+    readonly property int visibleRows: Math.min(Math.max(1, Math.ceil(entries.length / columns)), Math.max(2, Math.floor(shelves.height/200)))
     readonly property int displayColumns: visibleRows === 1 ? Math.max(1,entries.length) : columns
     readonly property int rowCount: Math.max(visibleRows, Math.ceil(entries.length / columns))
-    readonly property real rowHeight: shelves.height / visibleRows
+    readonly property real rowHeight: Math.min(430, shelves.height / visibleRows)
     readonly property int firstRow: Math.max(0,shelves.indexAt(1,shelves.contentY+1))
     function reveal() {
         if (!visible || !takesFocus || shelves.dragging || shelves.flicking) return
@@ -46,6 +46,7 @@ Item {
     onTakesFocusChanged: Qt.callLater(reveal)
     onVisibleChanged: if (visible) Qt.callLater(reveal)
     onEntriesChanged: Qt.callLater(reveal)
+    onColumnsChanged: Qt.callLater(reveal)
     onRowHeightChanged: { shelves.cancelFlick(); Qt.callLater(reveal) }
     ListView {
         id: shelves; objectName: "shelves-scroll"

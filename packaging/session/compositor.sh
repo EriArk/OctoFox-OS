@@ -16,8 +16,10 @@ external=false
 for output in /sys/class/drm/card*-{HDMI,DP}-*/status; do
     if [[ -r "$output" && $(<"$output") == connected ]]; then external=true; break; fi
 done
+export OCTOFOX_DISPLAY_HINT=desktop
 case "${ARMADA_PRIMARY_CONNECTOR:-}" in
     DSI-*|eDP-*)
+        if ! $external; then export OCTOFOX_DISPLAY_HINT=handheld; fi
         for panel in /sys/class/drm/card*-"$ARMADA_PRIMARY_CONNECTOR"/modes; do
             if ! $external && [[ -r "$panel" ]] && read -r mode < "$panel" && [[ "$mode" =~ ^([0-9]{3,4})x([0-9]{3,4})$ ]]; then
                 width=${BASH_REMATCH[1]}; height=${BASH_REMATCH[2]}

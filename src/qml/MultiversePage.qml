@@ -91,7 +91,10 @@ Item {
             readonly property bool selectedLayout: root.model.route === "games" && !root.emptyPc && root.model.viewStyle === "shelves"
             visible: selectedLayout
             entries: root.visited && selectedLayout ? root.model.games : []; selectionIndex: root.model.focusIndex
-            columns: root.model.shelfColumns; takesFocus: root.takesFocus && visible
+            columns: Theme.fittedColumns(width-28, 177)
+            onColumnsChanged: if (visible) root.model.shelfColumns = columns
+            onVisibleChanged: if (visible) root.model.shelfColumns = columns
+            takesFocus: root.takesFocus && visible
             onFocusRequested: index => root.shell.focusLibraryGame(index)
             onActivated: index => root.shell.activate(index)
             onFavoriteRequested: gameId => root.shell.toggleLibraryFavorite(gameId)

@@ -377,7 +377,7 @@ void MultiversePresentation::activate(int index) {
     emit changed();
 }
 void MultiversePresentation::setGridColumns(int columns) {
-    columns=std::clamp(columns,2,6);
+    columns=std::max(1,columns);
     if(gridColumns_==columns)return;
     gridColumns_=columns;emit gridColumnsChanged();
 }

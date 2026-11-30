@@ -6,7 +6,7 @@ Item {
     required property var entries
     required property int selectionIndex
     required property bool takesFocus
-    readonly property int columns: Math.max(5,Math.min(6,Math.floor(tiles.width/140)))
+    readonly property int columns: Theme.fittedColumns(tiles.width, 155)
     readonly property int visibleRows: Math.max(2,Math.floor(tiles.height/160))
     signal focusRequested(int index)
     signal activated(int index)
@@ -30,6 +30,7 @@ Item {
         tiles.contentY = Math.max(tiles.originY,Math.min(tiles.originY+Math.max(0,tiles.contentHeight-tiles.height),tiles.contentY+delta*tiles.cellHeight))
         settleSelection()
     }
+    onColumnsChanged: Qt.callLater(reveal)
     onSelectionIndexChanged: { tiles.userScrolling = false; tiles.cancelFlick(); Qt.callLater(reveal) }
     onVisibleChanged: Qt.callLater(reveal)
     onTakesFocusChanged: Qt.callLater(reveal)

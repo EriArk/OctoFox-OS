@@ -12,8 +12,13 @@ Window {
     color: Theme.chassisDark
     readonly property bool inventoryOpen: shell.service === "profile" && shell.profileRoute === "inventory"
     function openNotificationsAt(footer) { shell.openNotifications() }
+    // Gamescope can mask the panel identity. Native Wayland exposes the current output.
+    readonly property bool smallInternalPanel: /^(DSI|eDP|LVDS)/i.test(Screen.name)
+        && Screen.pixelDensity > 0 && Math.hypot(Screen.width, Screen.height) / Screen.pixelDensity <= 235
+    readonly property string effectiveDisplayProfile: shell.settings.displayProfile === "auto"
+        ? (smallInternalPanel || (sessionHandheldDisplay && !/^(HDMI|DP-)/i.test(Screen.name)) ? "handheld" : "desktop") : shell.settings.displayProfile
     readonly property real uiScale: shell.settings.displayDensity(Screen.width, Screen.height,
-        width, height, shell.settings.displayProfile, shell.settings.interfaceScale)
+        width, height, effectiveDisplayProfile, shell.settings.interfaceScale)
     Binding { target: controllerInput; property: "pointerMode"; value: !shell.social.incomingCall.id && (filesPane.takesFocus || browserPane.takesFocus) && (!adventureLaunch.active || adventureLaunch.minimized) && !sessionState.blocked }
     Binding { target: controllerInput; property: "nativeKeyboard"; value: !shell.social.incomingCall.id && !browserPane.popup && !browserPane.siteDialog && (browserPane.typing || (browserPane.takesFocus && !browserPane.toolsFocused)) }
     Binding { target: controllerInput; property: "browserMode"; value: !shell.social.incomingCall.id && browserPane.takesFocus }
@@ -42,7 +47,7 @@ Window {
     Binding { target: Theme; property: "themeId"; value: shell.settings.theme }
     Binding { target: Theme; property: "controller"; value: controllerInput }
     Binding { target: Theme; property: "reducedMotion"; value: shell.settings.reducedMotion }
-    Binding { target: Theme; property: "television"; value: shell.settings.displayProfile === "tv" }
+    Binding { target: Theme; property: "effectiveDisplayProfile"; value: window.effectiveDisplayProfile }
     Binding { target: Theme; property: "uiScale"; value: window.uiScale }
     Binding { target: Theme; property: "viewportWidth"; value: window.width / window.uiScale }
     Binding { target: Theme; property: "viewportHeight"; value: window.height / window.uiScale }
@@ -161,7 +166,7 @@ Window {
                     objectName: "primary-tab-" + index
                     visible: modelData.length > 0
                     readonly property int visibleTabs: shell.primaryNames.filter(name => name.length > 0).length
-                    width: visible ? (Theme.viewportWidth - 12 - Theme.brandWidth - (visibleTabs-1)*Theme.tabSpacing) / visibleTabs : 0
+                    width: visible ? Math.min(300, (Theme.viewportWidth - 12 - Theme.brandWidth - (visibleTabs-1)*Theme.tabSpacing) / visibleTabs) : 0
                     height: Theme.tabBaseline + (shell.page === index ? Theme.activeTabOverlap : 0)
                     Behavior on height { NumberAnimation { duration: Theme.motion(130); easing.type: Easing.OutCubic } }
                     function outline(offset, spread) {
@@ -322,12 +327,13 @@ Window {
                 anchors.topMargin: shell.primaryId === "home" || (shell.page === 1 && shell.collectionsRoot) || (shell.primaryId === "gamehub" && shell.adapterMenuOpen) ? Theme.brandHeight + Theme.screenBevel - Theme.screenTop : Theme.contentTopInset
                 clip: true
                 anchors.bottomMargin: Theme.panelInset
-                HomeDashboard { id: experienceHost; anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "home" }
+                HomeDashboard { id: experienceHost; anchors.centerIn: parent
+                    width: Math.min(parent.width, 1480); height: Math.min(parent.height, 820); shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "home" }
                 GameHubPage { id: gameHubPage; anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "gamehub" }
                 AppsPage { anchors.fill: parent; flow: shell.apps; active: shell.primaryId === "apps" && shell.appsFace === "apps"; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && active }
                 FilesPane { id: filesPane; anchors.fill: parent; flow: shell.files; applicationStatus: shell.apps.status; visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"; takesFocus: visible && !shell.notice.length && !shell.drawerOpen && !shell.quickAppsOpen && !shell.keyboard.open && !shell.menuOpen && !shell.homeMenuOpen && !shell.files.view.menuOpen && !Object.keys(shell.files.dialog).length }
                 CratesPage {
-                    anchors.fill: parent
+                    anchors.centerIn: parent; width: Math.min(1440, parent.width); height: Math.min(800, parent.height)
                     visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "apps" && shell.appsFace === "crates"
                     flow: shell.crates
                     active: visible && !shell.serviceOpen && !shell.drawerOpen && !shell.quickAppsOpen && !shell.menuOpen && !shell.homeMenuOpen && !shell.keyboard.open && !shell.notice.length
@@ -625,12 +631,17 @@ Window {
             objectName: "settings-overlay"
             width: parent.width; height: Theme.footerTop; z: 2.2
             visible: shell.service === "settings"
-            Rectangle { anchors.fill: parent; color: Theme.surfaceColor("#fafbf7") }
+            readonly property bool bounded: width >= 1180 || height >= 850
+            Rectangle { anchors.fill: parent; color: settingsOverlay.bounded ? "#990d2728" : Theme.surface }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true }
             Item {
                 id: settingsSurface
                 objectName: "settings-surface"
-                x: 12; y: 0; width: parent.width-24; height: parent.height
+                anchors.centerIn: parent; width: Math.min(1100, parent.width-24); height: Math.min(790, parent.height)
+                Rectangle {
+                    anchors.fill: parent; anchors.margins: -1; visible: settingsOverlay.bounded
+                    color: Theme.surface; border.color: Theme.divider; radius: 3
+                }
                 Loader { anchors.fill: parent; active: settingsOverlay.created; sourceComponent: SettingsPanel { shell: shellController } }
             }
         }

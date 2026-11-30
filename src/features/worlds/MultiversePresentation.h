@@ -19,7 +19,7 @@ class MultiversePresentation final : public QObject {
     Q_PROPERTY(QString route READ route NOTIFY changed)
     Q_PROPERTY(QString viewStyle READ viewStyle NOTIFY changed)
     Q_PROPERTY(int listPageSize READ listPageSize CONSTANT)
-    Q_PROPERTY(int shelfColumns READ shelfColumns CONSTANT)
+    Q_PROPERTY(int shelfColumns READ shelfColumns MEMBER shelfColumns_ NOTIFY shelfColumnsChanged)
     Q_PROPERTY(int gridColumns READ gridColumns WRITE setGridColumns NOTIFY gridColumnsChanged)
     Q_PROPERTY(QVariantList systems READ systems NOTIFY libraryChanged)
     Q_PROPERTY(QVariantList games READ games NOTIFY gamesChanged)
@@ -46,7 +46,7 @@ public:
     void setCollection(const QString&);
 
     int listPageSize() const { return 7; }
-    int shelfColumns() const { return 5; }
+    int shelfColumns() const { return shelfColumns_; }
     int gridColumns() const { return gridColumns_; }
     void setGridColumns(int columns);
     QString viewStyle() const { return views_.value(system_, "wheel"); }
@@ -76,6 +76,7 @@ public:
     void activate(int);
 signals:
     void gridColumnsChanged();
+    void shelfColumnsChanged();
     void scrollRequested(int direction);
     void changed();
     void gamesChanged();
@@ -101,6 +102,7 @@ private:
     QString route_ = "systems", system_ = "gb", selected_;
     int systemFocus_ = 0;
     int gridColumns_ = 3;
+    int shelfColumns_ = 5;
     QHash<QString, QString> queries_, views_;
     QHash<QString, int> filters_, positions_;
     QList<Game> entries_;

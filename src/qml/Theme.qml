@@ -28,7 +28,11 @@ QtObject {
         return Qt.rgba(.64+c.r*.29,.67+c.g*.27,.65+c.b*.28,c.a)
     }
     property bool reducedMotion: false
-    property bool television: false
+    property string effectiveDisplayProfile: "desktop"
+    readonly property bool television: effectiveDisplayProfile === "tv"
+    function fittedColumns(available, preferredWidth) {
+        return Math.max(1, Math.round(available / preferredWidth))
+    }
     property real uiScale: 1
     readonly property FontLoader displayTypeface: FontLoader { source: "qrc:/fonts/Fredoka.ttf" }
     readonly property string displayFamily: displayTypeface.name
