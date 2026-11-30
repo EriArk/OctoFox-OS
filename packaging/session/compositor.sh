@@ -13,11 +13,22 @@ external=false
 for output in /sys/class/drm/card*-{HDMI,DP}-*/status; do
     if [[ -r "$output" && $(<"$output") == connected ]]; then external=true; break; fi
 done
+panel_type=${ARMADA_PANEL_TYPE:-}
 export OCTOFOX_DISPLAY_HINT=desktop
 case "${ARMADA_PRIMARY_CONNECTOR:-}" in
     DSI-*|eDP-*|LVDS-*)
-        # Gamescope ranks an explicitly named connector after the wildcard here.
-        args+=(--prefer-output "*,$ARMADA_PRIMARY_CONNECTOR")
+        # Rank external connectors first, then the main panel, then other built-in
+        # panels (e.g. on dual-screen handhelds). Keep hotplugged docks eligible.
+        preferred="*,$ARMADA_PRIMARY_CONNECTOR"
+        for panel in /sys/class/drm/card*-{DSI,eDP,LVDS}-*; do
+            [[ -d "$panel" ]] || continue
+            name=${panel##*/}; name=${name#*-}
+            if [[ "$name" != "$ARMADA_PRIMARY_CONNECTOR" ]]; then preferred+=",$name"; fi
+        done
+        args+=(--prefer-output "$preferred")
+        # DRM already identifies these connector types. A session-wide override
+        # would also classify a subsequently attached TV as an internal display.
+        if [[ "$panel_type" == internal ]]; then panel_type=; fi
         if $external; then export OCTOFOX_DISPLAY_HINT=tv; else export OCTOFOX_DISPLAY_HINT=handheld; fi
         for panel in /sys/class/drm/card*-"$ARMADA_PRIMARY_CONNECTOR"/modes; do
             if ! $external && [[ -r "$panel" ]] && read -r mode < "$panel" && [[ "$mode" =~ ^([0-9]{3,4})x([0-9]{3,4})$ ]]; then
@@ -36,8 +47,8 @@ esac
 if [ -n "${ARMADA_PANEL_ORIENTATION:-}" ]; then
     args+=(--force-orientation "$ARMADA_PANEL_ORIENTATION")
 fi
-if [ -n "${ARMADA_PANEL_TYPE:-}" ]; then
-    args+=(--force-panel-type "$ARMADA_PANEL_TYPE")
+if [ -n "$panel_type" ]; then
+    args+=(--force-panel-type "$panel_type")
 fi
 gamescope=/usr/bin/gamescope
 # A root-installed capture fix is valid only for the reviewed system baseline.
