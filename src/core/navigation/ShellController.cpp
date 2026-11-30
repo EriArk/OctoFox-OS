@@ -341,6 +341,15 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
     connect(&settings_, &SettingsController::trainerRequested, this, [this](int index) {
         trainerSettingsAction(index);
     });
+    apps_.shipPlayer=[this]{return backendAccount_.verifiedSocialPlayer();};
+    connect(&apps_,&AppsController::shipSignInRequired,this,[this]{
+        shipSignInOwner_=trainer_.profile()["id"].toString();
+        quickAppsOpen_=false;
+        mode_="ship-sign-in";
+        notice_="Sign in with Fluxer to board your ship and enter the Egregore. Your OctoFox OS account will be created or restored automatically.";
+        emit changed();
+    });
+    connect(&backendAccount_,&BackendAccount::changed,this,&ShellController::resumeShipAfterSignIn,Qt::QueuedConnection);
     backendAccount_.socialCredential=[this](QString subject,auto done){social_.verifiedSession(subject,std::move(done));};
     backendAccount_.restoreProfile=[this](QJsonObject profile,auto done){
         trainer_.restoreOnlineProfile(profile["display_name"].toString(),profile["avatar"].toObject()["appearance"].toObject(),std::move(done));
@@ -381,6 +390,7 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
         const auto identity=backendAccount_.profileIdentity(social,trainer_.profile()["name"].toString());
         // Update the global card on identity/presence edits without refreshing
         // the whole shell for every background chat event.
+        if(shipSignInOpen())resumeShipAfterSignIn();
         if(identity!=previous){previous=identity;emit changed();}
     });
     connect(&files_, &FilesController::changed, this, &ShellController::changed);
@@ -1673,6 +1683,7 @@ void ShellController::cycleCollection(int delta) {
 }
 
 void ShellController::activate(int index, const QString& area) {
+    if(shipSignInOpen()){confirm();return;}
     if(downloads_.isOpen())return;
     if(scraper_.isOpen()) {if(keyboard_.isOpen())keyboard_.activate(index);else scraper_.activate(index);return;}
     if(homeMenuOpen_)return;
@@ -1755,6 +1766,14 @@ void ShellController::trainerSettingsAction(int index) {
     emit changed();
 }
 void ShellController::confirm() {
+    if(shipSignInOpen()){
+        const auto state=social_.account()["state"].toString();
+        if(state=="connected"){
+            const auto backendState=backendAccount_.loginState();
+            if(backendState=="signed_out" || backendState=="error" || backendState=="reconnecting")backendAccount_.activate();
+        }else if(state!="restoring" && state!="authorizing")social_.login();
+        return;
+    }
     if (!notice_.isEmpty()) {
         const auto requested = mode_; mode_.clear(); notice_.clear();
         if (requested == "development-exit") emit exitRequested();
@@ -1884,7 +1903,16 @@ void ShellController::closeHomeMenu() {
 }
 void ShellController::openShip() {
     if(!canReceiveNearby() || quickAppsOpen_ || moduleWriting() || !apps_.menu().isEmpty() || navigationLocked())return;
-    apps_.openDesktopId("art.abysstail.octofox.ship-home.desktop");
+    apps_.openDesktopId(AppsController::shipDesktopId);
+}
+void ShellController::resumeShipAfterSignIn() {
+    if(!shipSignInOpen())return;
+    if(shipSignInOwner_!=trainer_.profile()["id"].toString()){
+        mode_.clear();notice_.clear();emit changed();return;
+    }
+    if(apps_.shipPlayer().isEmpty())return;
+    mode_.clear();notice_.clear();emit changed();
+    apps_.openDesktopId(AppsController::shipDesktopId);
 }
 void ShellController::openNotifications() {
     if(notificationsOpen()){closeHomeMenu();return;}
@@ -2217,6 +2245,14 @@ void ShellController::openSocialNotification() {
     social_.openNotification();emit changed();
 }
 void ShellController::dispatch(Action action) {
+    if(shipSignInOpen()){
+        if(action==Action::Back){
+            mode_.clear();notice_.clear();
+            if(social_.account()["state"]=="authorizing")social_.runtimeCommand("cancel-login");
+            emit changed();
+        }else if(action==Action::Confirm)confirm();
+        return;
+    }
     if(controlsNetworkOpen_&&!menuOpen_&&!gameControlsOpen_&&notice_.isEmpty()){
         if(action==Action::Home||action==Action::SystemMenu){closeControlsNetwork();if(action==Action::Home)dispatch(action);}
         else dispatchControls(action);

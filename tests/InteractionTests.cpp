@@ -65,7 +65,15 @@ private slots:
         QCOMPARE(shell.dashboard()->focus(),QString("ship"));
         shell.dispatch(Action::Down);QCOMPARE(shell.dashboard()->focus(),QString("lobbies"));
         shell.dispatch(Action::Up);shell.dispatch(Action::Confirm);
-        QCOMPARE(commands.size(),2);
+        QVERIFY(shell.shipSignInOpen());QVERIFY(commands.isEmpty());
+        shell.dispatch(Action::Back);QVERIFY(!shell.shipSignInOpen());
+        emit shell.backendAccount()->changed();QCoreApplication::processEvents();
+        QVERIFY(commands.isEmpty());
+        shell.openShip();QVERIFY(shell.shipSignInOpen());
+        apps->shipPlayer=[]{return QStringLiteral("verified-player");};
+        emit shell.backendAccount()->changed();
+        QTRY_COMPARE(commands.size(),2);
+        QVERIFY(!shell.shipSignInOpen());
         QCOMPARE(commands.last()[0].toJsonObject().value("command").toString(),QString("launch"));
         QCOMPARE(commands.last()[0].toJsonObject().value("id").toString(),QString("art.abysstail.octofox.ship-home.desktop"));
         shell.openShip();QCOMPARE(commands.size(),2); // No duplicate while starting.

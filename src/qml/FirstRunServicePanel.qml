@@ -14,7 +14,7 @@ Item {
     readonly property string serviceName: social ? "OctoFox OS · Fluxer" : achievements ? "RetroAchievements" : "ScreenScraper"
     readonly property string registrationUrl: social ? "https://fluxer.com/login" : achievements ? "https://retroachievements.org/createaccount.php" : "https://www.screenscraper.fr/membreinscription.php"
     readonly property string explanation: social
-        ? "Sign in once with Fluxer. Your OctoFox OS profile is created or restored automatically. New here? Choose a nickname and avatar, or keep your temporary nickname for now."
+        ? "Sign in with Fluxer to board your ship and explore the Egregore. Your OctoFox OS profile is created or restored automatically. New here? Choose a nickname and avatar, or keep your temporary nickname for now."
         : achievements ? "Sign in to earn and sync achievements in supported games. Without an account, you can still play your local games."
         : "Sign in for covers, game info and player counts. Recommended for multiplayer; optional for local play."
     Rectangle { anchors.fill: parent; radius: 12; color: Theme.paper }

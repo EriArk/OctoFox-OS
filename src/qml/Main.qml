@@ -483,7 +483,7 @@ Window {
                     if (!selectedNotice.pending) noticeHints.push(h("X",selectedNotice.ringing ? "Decline" : "Remove"))
                     return noticeHints.concat([h("Select","Clear updates"),h("B","Back")])
                 }
-                if (shell.notice.length) return [h("A", shell.modeConfirmation ? "Continue" : "OK"), h("B","Cancel")]
+                if (shell.notice.length) return [h("A", shell.shipSignInOpen ? "Sign in" : shell.modeConfirmation ? "Continue" : "OK"), h("B","Cancel")]
                 if (shell.downloads.open) return [h("↑↓","Choose"),h("←→","Actions"),h("A","Select"),h("B","Close")]
                 if (shell.menuOpen) return shell.powerMenu ? [h("A","Select"),h("B","Back")] : [] // Controls owns its contextual hints.
                 if (shell.keyboard.open) return shell.keyboard.optionsOpen ? [h("↑↓","Option"),h("A",shell.keyboard.optionIndex===0?"Layout":"On / Off"),h("B","Back")] : [h("X","Case"),h("Y",shell.keyboard.nextLayout),h("A","Type"),h("Select",shell.keyboard.submitLabel),h("B",shell.keyboard.live ? "Hide" : shell.keyboard.submitLabel === "Send" ? "Keep draft" : "Cancel")]

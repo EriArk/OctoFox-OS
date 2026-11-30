@@ -17,6 +17,19 @@ class AppsTests:public QObject {
         apps.accept({{"event","ready"}});
     }
 private slots:
+    void shipNeedsVerifiedPlayerFromHeaderAppsAndQuickApps() {
+        AppsController apps;
+        const auto id=AppsController::shipDesktopId;
+        apps.accept({{"event","catalogue"},{"rows",QJsonArray{QJsonObject{{"id",id},{"name","Ship Home"}}}}});
+        apps.accept({{"event","ready"}});
+        apps.accept({{"event","state"},{"running",QJsonArray{id}}});
+        QSignalSpy commands(&apps,&AppsController::commandRequested), prompts(&apps,&AppsController::shipSignInRequired);
+        apps.openDesktopId(id);apps.open(0);apps.open(0,true);
+        QCOMPARE(prompts.count(),3);QVERIFY(commands.isEmpty());
+        apps.shipPlayer=[]{return QStringLiteral("verified-player");};
+        apps.openDesktopId(id);
+        QCOMPARE(commands.last()[0].toJsonObject()["id"].toString(),id);
+    }
     void bazaarUsesDedicatedEntryButRetainsManagedLifecycle() {
         for(const QString id: {"org.traineros.bazaar-preview.desktop","org.traineros.bazaar-island.desktop","org.traineros.bazaar-station.desktop"}) {
         AppsController apps;QSignalSpy commands(&apps,&AppsController::commandRequested);

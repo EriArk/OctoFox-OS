@@ -94,13 +94,13 @@ void AppsController::failLaunch(const QString& message) {
 bool AppsController::takeShipLaunchKey(const QString& key) {
     if(key.isEmpty() || key!=shipLaunchKey_)return false;
     shipLaunchKey_.clear();
-    return true;
+    return shipPlayer && !shipLaunchPlayer_.isEmpty() && shipPlayer()==shipLaunchPlayer_;
 }
 void AppsController::send(const QJsonObject& packet) {
     if(process_.state()!=QProcess::Running)return;
     if(process_.bytesToWrite()>65536){process_.kill();return;}
     auto message=packet;
-    if(message["command"]=="launch" && message["id"]=="art.abysstail.octofox.ship-home.desktop"){
+    if(message["command"]=="launch" && message["id"]==shipDesktopId){
         shipLaunchKey_=QUuid::createUuid().toString(QUuid::WithoutBraces);
         message["ship_key"]=shipLaunchKey_;
     }
@@ -253,10 +253,17 @@ void AppsController::openDesktopId(const QString& id) {
         const auto error=launchManagedGame?launchManagedGame(value.toMap()["gameId"].toString()):QString("Game controls are unavailable.");
         if(!error.isEmpty())failLaunch(error);return;
     }
-    if(!ready_){failLaunch("Application controls are unavailable. Open Apps to reconnect.");return;}
+    launchDesktop(id,true);
+}
+void AppsController::launchDesktop(const QString& id,bool refreshCatalogue) {
     if(launchGuard){const auto error=launchGuard();if(!error.isEmpty()){failLaunch(error);return;}}
+    if(id==shipDesktopId){
+        shipLaunchPlayer_=shipPlayer?shipPlayer():QString();
+        if(shipLaunchPlayer_.isEmpty()){emit shipSignInRequired();return;}
+    }
+    if(!ready_){failLaunch("Application controls are unavailable. Open Apps to reconnect.");return;}
     launching_=id;status_.clear();emit changed();
-    emit commandRequested({{"command","refresh"}});
+    if(refreshCatalogue)emit commandRequested({{"command","refresh"}});
     emit commandRequested({{"command","launch"},{"id",id}});
 }
 void AppsController::open(int index,bool rail) {
@@ -267,9 +274,7 @@ void AppsController::open(int index,bool rail) {
         const auto error=launchManagedGame?launchManagedGame(game):QString("Game controls are unavailable.");
         if(!error.isEmpty())failLaunch(error);return;
     }
-    if(!ready_){failLaunch("Application controls are unavailable. Open Apps to reconnect.");return;}
-    if(launchGuard){const auto error=launchGuard();if(!error.isEmpty()){failLaunch(error);return;}}
-    launching_=id;status_.clear();emit changed();emit commandRequested({{"command","launch"},{"id",id}});
+    launchDesktop(id,false);
 }
 void AppsController::options(int index,bool rail){if(index<0||index>=(rail?this->rail():rows()).size())return;select(index,rail);menuId_=selected();menuFocus_=0;emit changed();}
 QVariantList AppsController::menu() const {

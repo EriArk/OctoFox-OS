@@ -126,6 +126,7 @@ class ShellController final : public QObject {
     Q_PROPERTY(int notificationFocus READ notificationFocus NOTIFY changed)
     Q_PROPERTY(QString achievementToast READ achievementToast NOTIFY changed)
     Q_PROPERTY(QString notice READ notice NOTIFY changed)
+    Q_PROPERTY(bool shipSignInOpen READ shipSignInOpen NOTIFY changed)
     Q_PROPERTY(bool modeConfirmation READ modeConfirmation NOTIFY changed)
     Q_PROPERTY(QVariantMap home READ home NOTIFY changed)
     Q_PROPERTY(trainer::TextEntryController* keyboard READ keyboard CONSTANT)
@@ -250,6 +251,7 @@ public:
     bool achievementPhotoReturn() const {return achievementPhotoReturn_;}
     void showAchievements(const QString& title,const QStringList& names);
     void showNotice(const QString& message) { mode_.clear(); notice_ = message; emit changed(); }
+    bool shipSignInOpen() const { return mode_=="ship-sign-in"; }
     bool modeConfirmation() const { return !mode_.isEmpty(); }
     int page() const { return page_; }
     QString primaryId() const;
@@ -499,6 +501,8 @@ private:
     QString achievementToast_,softwareToast_;
     quint64 softwareToastGeneration_=0;
     quint64 achievementToastGeneration_ = 0;
+    void resumeShipAfterSignIn();
+    QString shipSignInOwner_;
     QString mode_;
     struct LiveModuleAction { ExperienceModule* module; ExperienceLiveContext context; QString action; };
     QHash<QString,LiveModuleAction> liveModuleActions_;

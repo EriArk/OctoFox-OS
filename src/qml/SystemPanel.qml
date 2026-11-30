@@ -3,6 +3,12 @@ import QtQuick
 Item {
     id: root
     required property var shell
+    readonly property bool boarding: shell.shipSignInOpen
+    readonly property var fluxer: shell.social.account
+    readonly property bool connectingProfile: fluxer.state === "connected"
+    readonly property bool boardingBusy: connectingProfile
+        ? ["restoring","connecting","refreshing","claiming","opening","waiting","signing_out"].includes(shell.backendAccount.loginState)
+        : ["authorizing","restoring"].includes(fluxer.state)
     visible: shell.menuOpen || shell.notice.length > 0
     Rectangle {
         anchors.fill: parent
@@ -49,7 +55,7 @@ Item {
             anchors.fill: parent; anchors.margins: 8
             PageHeader {
                 y: 4; compact: true
-                title: root.shell.modeConfirmation ? "Before you go" : root.shell.notice.length > 0 ? "OctoFox OS" : root.shell.powerMenu ? "Power" : "System menu"
+                title: root.boarding ? "Board your ship" : root.shell.modeConfirmation ? "Before you go" : root.shell.notice.length > 0 ? "OctoFox OS" : root.shell.powerMenu ? "Power" : "System menu"
             }
             MountedPanel {
                 x: 9; y: root.shell.powerMenu ? 65 : 48; width: parent.width - 18; height: parent.height - y - 9
@@ -67,18 +73,38 @@ Item {
             }
 
             Text {
-                x: 28; y: 88; width: parent.width - 56; visible: root.shell.notice.length > 0
+                x: 28; y: 88; width: parent.width - 56; visible: root.shell.notice.length > 0 && !root.boarding
                 height: parent.height - y - 95
                 text: root.shell.notice; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 19; lineHeight: 1.2
+            }
+            Column {
+                x: 24; y: 62; width: parent.width-48; spacing: 10; visible: root.boarding
+                Text { width: parent.width; text: root.shell.notice; wrapMode: Text.WordWrap; font.pixelSize: 16; color: Theme.ink }
+                Text {
+                    width: parent.width; textFormat: Text.PlainText; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 14
+                    text: root.connectingProfile ? root.shell.backendAccount.detail : root.fluxer.status || ""
+                }
+                Text { visible: !!root.fluxer.code; text: root.fluxer.code || ""; font.pixelSize: 24; font.bold: true; color: Theme.ink }
+                Row {
+                    visible: !root.connectingProfile && !root.fluxer.code; spacing: 12
+                    Image { width: 76; height: width; source: root.boarding ? "qrc:/setup-qr/social.png" : ""; smooth: false }
+                    Text { width: 185; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; text: "New to Fluxer? Scan to create your account on your phone."; font.pixelSize: 14; color: Theme.ink }
+                }
             }
             MountedPanel {
                 anchors { bottom: parent.bottom; left: parent.left; right: parent.right; margins: 9 }
                 height: 74; color: Theme.surfaceColor("#ccdcd0"); visible: root.shell.notice.length > 0
                 CapButton {
                     objectName: "notice-close"
-                    x: 18; y: 15; width: 160; height: 42; label: root.shell.modeConfirmation ? "Continue" : "Got it"
+                    x: 18; y: 15; width: root.boarding ? 186 : 160; height: 42
+                    enabled: !root.boarding || !root.boardingBusy
+                    label: root.boarding ? (root.boardingBusy ? "Connecting…" : root.connectingProfile ? "Retry connection" : "Sign in with Fluxer") : root.shell.modeConfirmation ? "Continue" : "Got it"
                     selected: root.shell.notice.length > 0
                     onActivated: root.shell.activate(0)
+                }
+                CapButton {
+                    anchors.right: parent.right; anchors.rightMargin: 14; y: 15; width: 92; height: 42
+                    visible: root.boarding; label: "Back"; onActivated: root.shell.pressButton("B")
                 }
             }
         }

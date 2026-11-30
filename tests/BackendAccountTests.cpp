@@ -699,7 +699,8 @@ private slots:
         };
         a.setServices(services);a.socialCredential=[&](QString subject,auto done){++credentialsRead;QCOMPARE(subject,"12345");done("private-fluxer-session");};
         a.restoreProfile=[&](QJsonObject p,auto done){++restores;QCOMPARE(p["display_name"].toString(),"Fox-123");QVERIFY(h.avatars.isEmpty());done(true);};
-        a.configure("automatic-new");a.setSocialConnection("12345",true);
+        a.configure("automatic-new");QVERIFY(a.verifiedSocialPlayer().isEmpty());
+        a.setSocialConnection("12345",true);QCOMPARE(a.verifiedSocialPlayer(),Player);
         QCOMPARE(a.loginState(),"connected");QCOMPARE(a.snapshot()["player_id"].toString(),Player);
         QCOMPARE(begin["flow"].toString(),"social");QCOMPARE(begin["expected_subject"].toString(),"12345");QVERIFY(!begin.contains("return_uri"));
         QCOMPARE(verification["fluxer_token"].toString(),"private-fluxer-session");QVERIFY(h.browser.isEmpty());
@@ -710,6 +711,8 @@ private slots:
         for(const auto& bytes:h.disk)QVERIFY(!bytes.contains("private-fluxer-session"));
         QCOMPARE(a.actionLabel(),"Sync OctoFox OS profile");a.activate();
         QCOMPARE(a.loginState(),"connected");QCOMPARE(credentialsRead,1);QCOMPARE(restores,2);
+        a.setSocialConnection("12345",false);QVERIFY(a.verifiedSocialPlayer().isEmpty());
+        a.setSocialConnection("12345",true);QCOMPARE(a.verifiedSocialPlayer(),Player);
     }
     void automaticLoginDropsOldOwnerCredentialAndRetriesTransientFailure() {
         Harness h;BackendAccount a;auto services=h.services();auto request=services.request;int verified=0;

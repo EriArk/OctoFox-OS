@@ -57,6 +57,8 @@ public:
     int controlIndex() const{return controlFocus_;}
     void openFile(const QString& url);
     bool openWebUrl(const QUrl& url);
+    static inline const QString shipDesktopId = QStringLiteral("art.abysstail.octofox.ship-home.desktop");
+    std::function<QString()> shipPlayer;
     bool takeShipLaunchKey(const QString& key);
     void openDesktopId(const QString& id);
     void watchInstaller(qint64 pid,const QString& title);
@@ -79,6 +81,7 @@ signals:
     void commandRequested(QJsonObject);
     void foregroundRequested();
     void webOpenFailed(QString message);
+    void shipSignInRequired();
     void launchFailed(QString message);
     void shellRequested();
     void homeRequested();
@@ -90,7 +93,8 @@ private:
     bool persist(const QSet<QString>& favorites,const QSet<QString>& hidden);
     QVariantMap decorated(const QVariantMap&) const;
     QString selected() const;
-    QString shipLaunchKey_;
+    void launchDesktop(const QString& id, bool refreshCatalogue);
+    QString shipLaunchKey_, shipLaunchPlayer_;
     QProcess process_;
     QTimer heartbeat_,webStartTimeout_;
     QUrl queuedWebUrl_;
