@@ -80,7 +80,8 @@ private slots:
         other.send("hello",{{"protocol",1},{"token",other.discovery["token"]},{"app","org.example.game"},{"ship_key","fixture-launch"}});
         const auto denied=other.receive()["result"].toObject()["capabilities"].toObject();
         QVERIFY(!denied.contains("ship.workshop"));QVERIFY(!denied.contains("ship.photo"));
-        QVERIFY(!denied.contains("ship.dispatch"));QVERIFY(!denied.contains("ship.flight"));
+        QVERIFY(!denied.contains("ship.dispatch"));QVERIFY(!denied.contains("ship.flight"));QVERIFY(!denied.contains("ship.service"));
+        other.send("workshop.service");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("workshop.flight");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("workshop.manifest");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("ship.photo");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("permission_denied"));
@@ -90,7 +91,7 @@ private slots:
         ship.send("hello",{{"protocol",1},{"token",ship.discovery["token"]},{"app",app},{"ship_key","fixture-launch"}});
         const auto granted=ship.receive()["result"].toObject()["capabilities"].toObject();
         QCOMPARE(granted["ship.workshop"].toInt(),1);QCOMPARE(granted["ship.photo"].toInt(),1);
-        QCOMPARE(granted["ship.dispatch"].toInt(),1);QCOMPARE(granted["ship.flight"].toInt(),1);
+        QCOMPARE(granted["ship.dispatch"].toInt(),1);QCOMPARE(granted["ship.flight"].toInt(),1);QCOMPARE(granted["ship.service"].toInt(),1);
         ship.send("workshop.manifest");QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),QString("sign_in_required"));
         QJsonObject photo{{"profile","other"},{"capture",QString(32,'a')},{"jpeg","/9j/"}};
         ship.send("ship.photo",photo);QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),QString("profile_changed"));
