@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+session_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$HOME"
+export OCTOFOX_WINDOW_MANAGER=sway
+export XDG_CURRENT_DESKTOP=OctoFox:sway
+export OCTOFOX_DESKTOP_BINDIR="@CMAKE_INSTALL_FULL_BINDIR@"
+export OCTOFOX_DESKTOP_LIBEXEC="$session_dir"
+command -v sway >/dev/null || { echo 'OctoFox Desktop requires sway.' >&2; exit 1; }
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    exec dbus-run-session -- sway -c "$session_dir/sway.conf"
+fi
+exec sway -c "$session_dir/sway.conf"

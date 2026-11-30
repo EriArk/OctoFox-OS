@@ -161,10 +161,12 @@ class Windows:
 
 
 class Service:
+    native_workspace = False
+
     def __init__(self, Gio, GLib, desktop=False):
         self.desktop = desktop
         self.Gio, self.GLib = Gio, GLib
-        self.windows = Windows()
+        self.windows = self.window_backend()
         self.apps = catalogue(Gio)
         self.sessions = {}
         self.journal = Path(os.environ['XDG_RUNTIME_DIR'])/'traineros-apps-windows.json'
@@ -178,6 +180,9 @@ class Service:
         self.monitor = Gio.AppInfoMonitor.get()
         self.monitor.connect('changed', self.catalogue_changed)
         self.restore_sessions()
+
+    def window_backend(self):
+        return Windows()
 
     def restore_sessions(self):
         try:
@@ -213,7 +218,11 @@ class Service:
 
     def publish(self):
         rows = {key:value[1] for key,value in self.apps.items()}
-        for app_id,session in self.sessions.items(): rows.setdefault(app_id,session['row'])
+        for app_id, session in self.sessions.items():
+            if self.native_workspace:
+                rows[app_id] = session['row']
+            else:
+                rows.setdefault(app_id, session['row'])
         emit('catalogue', rows=list(rows.values()))
 
     def scan(self):
@@ -413,13 +422,16 @@ class Service:
             if op == 'launch' and app_id == 'art.abysstail.octofox.ship-home.desktop' and message.get('ship_key'):
                 context.setenv('OCTOFOX_SHIP_LAUNCH', message['ship_key'])
                 if self.desktop: context.setenv('OCTOFOX_DESKTOP_SESSION', '1')
-            # Use the session's Xwayland so the existing compositor/window path
-            # can manage these apps. No inherited shell rendering overrides.
-            context.setenv('QT_QPA_PLATFORM', 'xcb')
-            context.setenv('GDK_BACKEND', 'x11')
-            context.setenv('SDL_VIDEODRIVER', 'x11')
-            context.setenv('MOZ_ENABLE_WAYLAND', '0')
-            context.unsetenv('WAYLAND_DISPLAY')
+            # Classic sessions track X11 clients. Sway also tracks native Wayland clients.
+            if not self.native_workspace:
+                context.setenv('QT_QPA_PLATFORM', 'xcb')
+                context.setenv('GDK_BACKEND', 'x11')
+                context.setenv('SDL_VIDEODRIVER', 'x11')
+                context.setenv('MOZ_ENABLE_WAYLAND', '0')
+                context.unsetenv('WAYLAND_DISPLAY')
+            else:
+                for name in ('QT_QPA_PLATFORM', 'GDK_BACKEND', 'SDL_VIDEODRIVER', 'MOZ_ENABLE_WAYLAND'):
+                    context.unsetenv(name)
             context.unsetenv('QT_QUICK_BACKEND'); context.unsetenv('QT_SCALE_FACTOR')
             def started(info, pid, data):
                 try: pids.append((pid, identity(pid)))
@@ -481,7 +493,133 @@ class Service:
             self.release()
             # A shell/helper crash must not leave live applications inaccessible.
             # Never terminate them: restore all tracked windows for recovery.
-            for session in self.sessions.values(): self.windows.map(session['windows'], True)
+            self.disconnect_windows()
+
+    def disconnect_windows(self):
+        for session in self.sessions.values(): self.windows.map(session['windows'], True)
+
+
+def same_process(pid, owner):
+    if pid != owner[0]:
+        return False
+    try:
+        return identity(pid) == owner[1]
+    except (OSError, IndexError):
+        return False
+
+
+class WorkspaceService(Service):
+    native_workspace = True
+
+    def window_backend(self):
+        from sway_workspace import SwayWorkspace
+        return SwayWorkspace()
+
+    def restore_sessions(self):
+        # The compositor retains windows and layout across shell restarts.
+        self.view_keys = {}
+        self.shell_view = None
+
+    def disconnect_windows(self):
+        self.windows.disconnect()
+
+    def activate(self, app_id):
+        windows = self.sessions[app_id]['windows']
+        if not windows:
+            return
+        window = next(iter(windows))
+        self.windows.request(window, 'focus')
+        self.current = app_id
+        emit('foreground', id=app_id, pid=windows[window].get('pid', 0))
+
+    def command(self, message):
+        op = message.get('command')
+        if op in ('minimize', 'close', 'resume'):
+            if op == 'minimize':
+                if self.shell_view is not None:
+                    self.windows.request(self.shell_view, 'focus')
+                emit('shell')
+            else:
+                key = message.get('id') or self.current
+                if key in self.sessions:
+                    if op == 'resume':
+                        self.activate(key)
+                    else:
+                        windows = self.sessions[key]['windows']
+                        if windows:
+                            self.windows.request(next(iter(windows)), 'kill')
+            return
+        super().command(message)
+
+    def scan(self):
+        from sway_workspace import SHELL_APP
+        windows = self.windows.all()
+        if windows is getattr(self, 'last_snapshot', None) and not self.pending:
+            return
+        self.last_snapshot = windows
+        old_rows = {k: v['row'] for k, v in self.sessions.items()}
+        installer = self.sessions.get('traineros-pc-installer')
+        sessions = {}
+        if installer:
+            sessions['traineros-pc-installer'] = dict(installer, windows={})
+        keys = {}
+        current = ''
+        self.shell_view = None
+        previous_primary = {key: wid for wid, key in self.view_keys.items()
+                            if wid in windows and key in self.apps}
+        installed = {}
+        for key, (_, row) in self.apps.items():
+            for tag in (key.removesuffix('.desktop'), row.get('startupClass')):
+                if tag:
+                    installed[tag.casefold()] = key
+        launch_view = None
+        pending = self.pending
+        for wid, view in windows.items():
+            props = view.get('window_properties') or {}
+            app = view.get('app_id') or props.get('class') or ''
+            if app == SHELL_APP:
+                self.shell_view = wid
+                continue
+            pid = view.get('pid')
+            installed_key = installed.get(app.casefold())
+            key = self.view_keys.get(wid)
+            if installed_key and previous_primary.get(installed_key, wid) == wid and installed_key not in sessions:
+                key = installed_key
+            if pending:
+                requested, before, pids, _, allow_reuse = pending
+                if (wid not in before or allow_reuse) and (installed_key == requested or
+                        any(same_process(pid, owner) for owner in pids)):
+                    key = requested
+                    launch_view = wid
+            if installer and same_process(pid, installer['root']):
+                key = 'traineros-pc-installer'
+            if not key or (key != 'traineros-pc-installer' and
+                           (key in sessions or previous_primary.get(key, wid) != wid)):
+                key = f'window:{wid}'
+            row = self.apps[key][1] if key in self.apps else dict(
+                id=key, name=view.get('name') or app or 'Window', icon='application-x-executable')
+            if key == 'traineros-pc-installer':
+                row = installer['row']
+            session = sessions.setdefault(key, dict(row=dict(row, workspaceWindow=True), windows={}))
+            session['windows'][wid] = view
+            keys[wid] = key
+            if view.get('focused'):
+                current = key
+        self.sessions, self.view_keys, self.current = sessions, keys, current
+        if old_rows != {k: v['row'] for k, v in sessions.items()}:
+            self.publish()
+        if launch_view is not None:
+            self.pending = None
+            self.activate(keys[launch_view])
+        elif pending and time.monotonic() > pending[3]:
+            self.pending = None
+            emit('error', message='The application did not open a desktop window.')
+        state = dict(current=self.current, running=list(sessions), launching=self.pending[0] if self.pending else '')
+        if state != self.last:
+            if self.last and self.last['current'] and self.shell_view and windows[self.shell_view].get('focused') and not self.current:
+                emit('shell')
+            self.last = state
+            emit('state', **state)
 
 
 def main():
@@ -494,7 +632,8 @@ def main():
     args = parser.parse_args()
     if args.catalogue:
         emit('catalogue', rows=[v[1] for v in catalogue(Gio).values()]); return
-    Service(Gio, GLib, args.desktop).run()
+    backend = WorkspaceService if args.desktop and os.environ.get('OCTOFOX_WINDOW_MANAGER') == 'sway' else Service
+    backend(Gio, GLib, args.desktop).run()
 
 
 if __name__ == '__main__':

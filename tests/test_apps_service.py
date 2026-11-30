@@ -264,4 +264,39 @@ class Lifecycle(unittest.TestCase):
         identity.return_value='reused';s.windows.live={};s.scan();self.assertFalse(s.sessions)
 
 
+class NativeWorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self.backend = apps.WorkspaceService.__new__(apps.WorkspaceService)
+        self.backend.restore_sessions()
+        self.backend.sessions = {}
+        self.backend.pending = self.backend.last = None
+        editor = 'org.example.Editor.desktop'
+        self.backend.apps = {editor: (None, dict(id=editor, name='Editor', startupClass='Editor'))}
+        self.backend.windows = unittest.mock.Mock()
+        self.editor = editor
+
+    def scan(self, *ids):
+        self.backend.windows.all.return_value = {
+            wid: dict(id=wid, pid=123, app_id='org.example.Editor', name=f'Document {wid}')
+            for wid in ids}
+        with patch.object(apps, 'emit'):
+            self.backend.scan()
+        return self.backend.view_keys
+
+    def test_layout_reordering_and_close_keep_live_window_addresses(self):
+        self.assertEqual(self.scan(11, 12), {11: self.editor, 12: 'window:12'})
+        self.assertEqual(self.scan(12, 11), {11: self.editor, 12: 'window:12'})
+        self.assertEqual(self.scan(12), {12: self.editor})
+
+    def test_resume_focuses_requested_window_and_leaves_others_open(self):
+        self.scan(11, 12)
+        with patch.object(apps, 'emit'):
+            self.backend.command(dict(command='launch', id='window:12'))
+        self.backend.windows.request.assert_called_once_with(12, 'focus')
+
+    def test_client_exit_between_snapshot_and_identity_check(self):
+        with patch.object(apps, 'identity', side_effect=FileNotFoundError):
+            self.assertFalse(apps.same_process(100, (100, 'previous-start')))
+
+
 if __name__=='__main__':unittest.main()

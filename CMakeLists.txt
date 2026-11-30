@@ -1152,7 +1152,7 @@ endif()
 install(FILES assets/avatar/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/avatar)
 install(FILES packaging/crates/catalogue.py packaging/crates/catalogue-key.pem packaging/crates/installer.py
     packaging/crates/launch.py packaging/crates/packages.json DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/crates)
-install(FILES packaging/integrations/apps-service.py packaging/integrations/overlay_support.py
+install(FILES packaging/integrations/apps-service.py packaging/integrations/sway_workspace.py packaging/integrations/overlay_support.py
     packaging/integrations/keyboard_input.py packaging/integrations/game_input.py
     packaging/integrations/steam_session.py packaging/integrations/steam_library.py
     packaging/integrations/apps_input.py packaging/integrations/adventure-overlay.py DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/integrations)
@@ -1169,6 +1169,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     endif()
 endif()
 install(TARGETS traineros RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+option(OCTOFOX_DESKTOP_SESSION "Install the standalone OctoFox Wayland session (requires Sway)" OFF)
+if(OCTOFOX_DESKTOP_SESSION AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    configure_file(packaging/desktop/session octofox-desktop/session @ONLY)
+    configure_file(packaging/desktop/octofox-desktop.desktop.in octofox-desktop.desktop @ONLY)
+    install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/octofox-desktop/session" packaging/desktop/start-shell
+        DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/octofox-desktop)
+    install(FILES packaging/desktop/sway.conf DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/octofox-desktop)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/octofox-desktop.desktop" DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
+endif()
 install(FILES LICENSE LICENSING.md THIRD_PARTY_NOTICES.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/traineros COMPONENT Licensing)
 install(FILES assets/badges/README.md assets/badges/manifest.json DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/traineros/badges)

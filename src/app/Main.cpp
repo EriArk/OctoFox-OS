@@ -1434,7 +1434,9 @@ int main(int argc, char* argv[]) {
             shell.pcGames()->settingsGuard=[&]{
                 return adventureLaunch.active()||session.blocked()||shell.runtimeChangeBlocked()?QString("Close the game and finish the current operation before saving launch settings."):QString();
             };
-            bindings.connect(shell.apps(),&AppsController::foregroundRequested,window,[window]{window->hide();});
+            bindings.connect(shell.apps(),&AppsController::foregroundRequested,window,[window]{
+                if (qEnvironmentVariable("OCTOFOX_WINDOW_MANAGER") != "sway") window->hide();
+            });
             shell.apps()->webLaunchGuard=[&]{
                 if(adventureLaunch.active() || shell.runtimeChangeBlocked())return QString("Finish the current game or operation before opening the browser.");
                 if(session.blocked() && !session.setupLoginAllowed())return QString("Finish the current operation before opening the browser.");

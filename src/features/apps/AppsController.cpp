@@ -152,7 +152,8 @@ void AppsController::accept(const QJsonObject& packet) {
 QVariantMap AppsController::decorated(const QVariantMap& source) const {
     auto row=source;const auto id=row["id"].toString();row["favorite"]=favorites_.contains(id);
     row["hidden"]=hiddenIds_.contains(id);row["running"]=running_.contains(id)||current_==id;row["launching"]=launching_==id;
-    row["minimized"]=row["running"].toBool()&&current_!=id;
+    row["minimized"]=row["running"].toBool() && current_!=id
+        && !source.value("workspaceWindow").toBool();
     if(!game_.isEmpty() && row["gameId"]==game_["gameId"]) {row["running"]=true;row["minimized"]=gameMinimized_;}
     return row;
 }
@@ -279,6 +280,7 @@ void AppsController::open(int index,bool rail) {
 void AppsController::options(int index,bool rail){if(index<0||index>=(rail?this->rail():rows()).size())return;select(index,rail);menuId_=selected();menuFocus_=0;emit changed();}
 QVariantList AppsController::menu() const {
     if(menuId_.isEmpty())return {};
+    if(menuId_.startsWith("window:"))return {QVariantMap{{"label",tr("Close window")}},QVariantMap{{"label",tr("Back")}}};
     if(menuId_.startsWith("game:"))return {QVariantMap{{"label","Back"}}};
     return {QVariantMap{{"label",favorites_.contains(menuId_)?"Remove favorite":visibleFavoriteCount()>=favoriteCapacity_?"Favorites full - remove one":"Add to favorites"}},
             QVariantMap{{"label",hiddenIds_.contains(menuId_)?"Show in Apps":"Hide from Apps"}},
@@ -293,6 +295,10 @@ bool AppsController::persist(const QSet<QString>& favorites,const QSet<QString>&
 }
 void AppsController::menuAction(int index) {
     if(menuId_.isEmpty())return;
+    if(menuId_.startsWith("window:")) {
+        if(index==0)emit commandRequested({{"command","close"},{"id",menuId_}});
+        menuId_.clear();emit changed();return;
+    }
     if(menuId_.startsWith("game:")){menuId_.clear();emit changed();return;}
     const auto previous=railFocused_?selected():QString{};
     auto favorites=favorites_,hidden=hiddenIds_;

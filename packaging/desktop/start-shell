@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+shell="$OCTOFOX_DESKTOP_BINDIR/traineros"
+# Keep the desktop and its applications alive if the Qt shell crashes.
+# The socket name scopes the lock to this compositor, including nested sessions.
+exec 9>"$XDG_RUNTIME_DIR/octofox-${SWAYSOCK##*/}.lock"
+flock -n 9 || exit 0
+export QT_QPA_PLATFORM=wayland
+data="${XDG_DATA_HOME:-$HOME/.local/share}/octofox-desktop"
+if [ ! -f "$data/library-location.json" ]; then
+    mkdir -p "$data/library"
+    set -- --roms-dir "$data/library" "$@"
+fi
+while :; do
+    started=$(date +%s)
+    "$shell" --desktop-apps --windowed --data-dir "$data" "$@" 9>&- || :
+    [ -S "$SWAYSOCK" ] || exit 0
+    # Bound rapid failure; Super+Home allows a manual retry.
+    if [ "$(( $(date +%s) - started ))" -lt 5 ]; then
+        swaynag -m "OctoFox could not start. Press Super+Home to retry." || :
+        exit 1
+    fi
+    sleep 1
+done
