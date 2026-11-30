@@ -69,7 +69,7 @@ FocusScope {
         Rectangle { anchors.fill: parent; color: Theme.surfaceColor("#edf2e4") }
         Rectangle { width: parent.width * 0.36; height: parent.height; color: Theme.surfaceColor("#d3e5dd"); border.color: Theme.surfaceColor("#b0c6b9") }
         Item {
-            x: 34; width: parent.width * 0.36 - 68; height: 194
+            width: Math.min(260, parent.width * 0.36 - 52); x: (parent.width * 0.36 - width) / 2; height: 194
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -Theme.adventureCutoutHeight / 2
             scale: Math.min(1, Math.max(0.5, (parent.height - Theme.adventureCutoutHeight - 8) / height))
@@ -92,17 +92,35 @@ FocusScope {
             }
             Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; y: 168; width: parent.width; text: "HELLO, FRIEND!"; horizontalAlignment: Text.AlignHCenter; font.family: Theme.brandFamily; font.pixelSize: 21; color: Theme.ink }
         }
-        Column {
-            x: parent.width * 0.36 + 32; width: parent.width * 0.64 - 64
-            anchors.verticalCenter: parent.verticalCenter; spacing: 14
-            Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; width: parent.width; text: root.account.state === "authorizing" ? "Let's get you connected" : root.lobbySignIn ? (root.signingIn ? "Connecting to Fluxer" : "Sign in to online lobbies") : "Your friends, along for the ride"; wrapMode: Text.WordWrap; color: Theme.ink; font.family: Theme.displayFamily; font.pixelSize: 26 }
-            Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; width: parent.width; text: root.account.state === "authorizing" ? (root.account.status || "Connecting...") : root.lobbySignIn ? "Use your Fluxer account to find online rooms and exchange invitations." : "Sign in to chat, call friends and send multiplayer invitations."; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 16; textFormat: Text.PlainText }
-            Rectangle { visible: (root.account.code || "").length > 0; width: parent.width; height: 60; radius: 10; color: Theme.surfaceColor("#fff4c6"); border.color: Theme.surfaceColor("#c5af66"); border.width: 2
-                Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; anchors.centerIn: parent; text: root.account.code || ""; font.family: Theme.brandFamily; font.pixelSize: 27; color: Theme.ink; textFormat: Text.PlainText }
+        Flickable {
+            id: signInPane
+            width: Math.min(470, parent.width * 0.64 - 44)
+            x: parent.width * 0.68 - width / 2; height: parent.height
+            contentWidth: width; contentHeight: Math.max(height, signInBody.implicitHeight + 24)
+            clip: true; boundsBehavior: Flickable.StopAtBounds
+            function revealAction() {
+                if (!visible || !root.takesFocus) return
+                const item = localButton.selected ? localButton : signInButton
+                if (!item.visible) return
+                const top = signInBody.y + item.y
+                contentY = Math.max(0, Math.min(contentHeight-height,
+                    Math.min(top, Math.max(contentY, top+item.height-height))))
             }
-            CapButton { visible: root.account.state !== "authorizing"; width: parent.width; height: 54; label: root.signingIn ? "Signing in..." : "Sign in"; tint: Theme.yellow; selected: root.takesFocus && (!root.lobbySignIn || !root.social.lobbyLocalSelected); enabled: !!root.account.available && !root.signingIn; claimsFocus: false; onActivated: root.social.login() }
-            CapButton { visible: root.lobbySignIn && root.account.state !== "authorizing"; width: parent.width; height: 40; label: "Local lobbies · same network"; selected: root.takesFocus && root.social.lobbyLocalSelected; tint: Theme.blue; claimsFocus: false; onActivated: root.social.setLobbyScope("local") }
-            Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; width: parent.width; visible: root.account.state !== "authorizing" && !!root.account.status && root.account.status !== "Sign in"; text: root.account.status || ""; color: Theme.muted; font.pixelSize: 13; wrapMode: Text.WordWrap; textFormat: Text.PlainText }
+            onVisibleChanged: Qt.callLater(revealAction)
+            onHeightChanged: Qt.callLater(revealAction)
+            Column {
+                id: signInBody
+                width: signInPane.width; y: Math.max(12, (signInPane.height-implicitHeight)/2)
+                spacing: signInPane.height < 320 ? 8 : 14
+                Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; width: parent.width; text: root.account.state === "authorizing" ? "Let's get you connected" : root.lobbySignIn ? (root.signingIn ? "Connecting to Fluxer" : "Sign in to online lobbies") : "Your friends, along for the ride"; wrapMode: Text.WordWrap; color: Theme.ink; font.family: Theme.displayFamily; font.pixelSize: 26 }
+                Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; width: parent.width; text: root.account.state === "authorizing" ? (root.account.status || "Connecting...") : root.lobbySignIn ? "Use your Fluxer account to find online rooms and exchange invitations." : "Sign in to chat, call friends and send multiplayer invitations."; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 16; textFormat: Text.PlainText }
+                Rectangle { visible: (root.account.code || "").length > 0; width: parent.width; height: 60; radius: 10; color: Theme.surfaceColor("#fff4c6"); border.color: Theme.surfaceColor("#c5af66"); border.width: 2
+                    Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; anchors.centerIn: parent; text: root.account.code || ""; font.family: Theme.brandFamily; font.pixelSize: 27; color: Theme.ink; textFormat: Text.PlainText }
+                }
+                CapButton { id: signInButton; onSelectedChanged: if (selected) Qt.callLater(signInPane.revealAction); objectName: "social-sign-in"; visible: root.account.state !== "authorizing"; width: parent.width; height: 54; label: root.signingIn ? "Signing in..." : "Sign in"; tint: Theme.yellow; selected: root.takesFocus && (!root.lobbySignIn || !root.social.lobbyLocalSelected); enabled: !!root.account.available && !root.signingIn; claimsFocus: false; onActivated: root.social.login() }
+                CapButton { id: localButton; onSelectedChanged: if (selected) Qt.callLater(signInPane.revealAction); objectName: "social-local-lobbies"; visible: root.lobbySignIn && root.account.state !== "authorizing"; width: parent.width; height: 40; label: "Local lobbies · same network"; selected: root.takesFocus && root.social.lobbyLocalSelected; tint: Theme.blue; claimsFocus: false; onActivated: root.social.setLobbyScope("local") }
+                Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; width: parent.width; visible: root.account.state !== "authorizing" && !!root.account.status && root.account.status !== "Sign in"; text: root.account.status || ""; color: Theme.muted; font.pixelSize: 13; wrapMode: Text.WordWrap; textFormat: Text.PlainText }
+            }
         }
     }
     Item {
@@ -171,7 +189,7 @@ FocusScope {
             wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: Theme.muted; font.pixelSize: 14 }
         ConversationPane {
             anchors { left: people.right; leftMargin: 29; right: parent.right; rightMargin: 20; top: parent.top; topMargin: 6; bottom: parent.bottom; bottomMargin: 4 }
-            id: selectedConversation; objectName: "chats-conversation"
+            id: selectedConversation; objectName: "chats-conversation"; messageWidthLimit: 660
             visible: !root.friends && root.social.conversation && (root.faceIndex===1 ? root.social.communityOpen && !!root.social.conversationInfo.guild : !root.social.conversationInfo.guild && (root.social.conversationInfo.kind==="groups")===root.groups)
             social: root.social; active: root.takesFocus && root.connected && root.listSurface; showConnectionStatus: false
             onMenuAnchored: item => root.anchorMenu(item)

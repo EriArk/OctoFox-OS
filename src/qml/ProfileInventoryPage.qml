@@ -30,7 +30,7 @@ Item {
     Row {
         id: toolbar; width: parent.width; height: 30; spacing: 7
         Text { width: 90; height: 29; verticalAlignment: Text.AlignVCenter; text: "Inventory"; font.family: Theme.displayFamily; font.pixelSize: 21; color: Theme.ink }
-        Tool { objectName: "inventory-search"; width: Math.max(100, root.width - 421); action: 0; label: root.view.search || "Search…  R3" }
+        Tool { objectName: "inventory-search"; width: Math.min(460, Math.max(100, root.width - 421)); action: 0; label: root.view.search || "Search…  R3" }
         Tool { objectName: "inventory-filter"; width: 76; action: 1; label: root.view.filter + " ↻" }
         Tool { objectName: "inventory-sort"; width: 82; action: 2; label: root.view.sort + " ↻" }
         Tool { objectName: "inventory-more"; width: 100; action: 3; label: root.view.loaded + " / " + root.view.total + (root.view.hasMore ? " ↓" : ""); enabled: root.view.hasMore && !root.view.busy; Accessible.name: "Load more items" }
@@ -116,14 +116,22 @@ Item {
     }
     GridView {
         id: grid; objectName: "inventory-grid"
-        y: sections.y + sections.height + 5; width: Math.floor(root.width * .61); height: root.height - y - 42; clip: true
-        model: Math.max(30, root.view.items.length)
-        cellWidth: (width - 9) / 6; cellHeight: height / 5
+        y: sections.y + sections.height + 5; width: root.width - Math.min(410, Math.ceil(root.width * .39)); height: root.height - y - 42; clip: true
+        readonly property int columns: Math.max(6, Theme.fittedColumns(width - 9, 88))
+        readonly property int visibleRows: Math.max(5, Math.floor(height / 74))
+        Binding { target: root.inventory; property: "gridColumns"; value: grid.columns }
+        model: Math.max(columns * visibleRows, root.view.items.length)
+        cellWidth: (width - 9) / columns; cellHeight: height / visibleRows
         currentIndex: root.view.index
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: grid.contentHeight > grid.height + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
-        onCurrentIndexChanged: positionViewAtIndex(currentIndex, GridView.Contain)
-        onCountChanged: Qt.callLater(function() { grid.positionViewAtIndex(grid.currentIndex, GridView.Contain) })
+        function revealSelection() {
+            if (visible && currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
+        }
+        onCurrentIndexChanged: revealSelection()
+        onCountChanged: Qt.callLater(revealSelection)
+        onCellWidthChanged: Qt.callLater(revealSelection)
+        onCellHeightChanged: Qt.callLater(revealSelection)
         HoverHandler {
             id: gridHover
             readonly property point pointerScenePosition: point.scenePosition
@@ -182,7 +190,7 @@ Item {
                 id: detailBody; width: parent.width - 10; spacing: 8
                 Column {
                     width: parent.width; spacing: 3
-                    Text { objectName: "inventory-selected-name"; width: parent.width; text: root.selected.title || ""; textFormat: Text.PlainText; font.family: Theme.displayFamily; font.pixelSize: 23; color: Theme.ink; elide: Text.ElideRight }
+                    Text { objectName: "inventory-selected-name"; width: parent.width; text: root.selected.title || ""; textFormat: Text.PlainText; font.family: Theme.displayFamily; font.pixelSize: 23; color: Theme.ink; wrapMode: Text.Wrap }
                     Text { width: parent.width; text: (root.selected.game || "") + (root.selected.state === "listed" ? " · On sale" : ""); textFormat: Text.PlainText; font.pixelSize: 11; color: root.accent; elide: Text.ElideRight }
                 }
                 Flow {

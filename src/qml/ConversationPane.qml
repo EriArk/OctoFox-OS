@@ -2,6 +2,7 @@ import QtQuick
 
 Item {
     id: root
+    property real messageWidthLimit: width
     required property var social
     readonly property var account: social.account
     property bool active: false
@@ -96,7 +97,7 @@ Item {
                 name: modelData.name; source: modelData.avatar || ""
                 MouseArea { anchors.fill: parent; enabled: !root.compact && !root.readOnlyChat; onClicked: root.social.profile(modelData.author) }
             }
-            Column { id: content; x: root.streamChat ? 3 : modelData.system ? 8 : 40; y: root.streamChat ? 0 : messageRow.grouped ? 0 : 5; width: parent.width - x - 8; spacing: 3
+            Column { id: content; x: root.streamChat ? 3 : modelData.system ? 8 : 40; y: root.streamChat ? 0 : messageRow.grouped ? 0 : 5; width: Math.min(root.messageWidthLimit, parent.width - x - 8); spacing: 3
                 Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; visible: !root.streamChat && !modelData.system && !messageRow.grouped; width: parent.width; text: modelData.name + (modelData.timestamp ? "   " + Qt.formatDateTime(new Date(modelData.timestamp), "ddd HH:mm") : ""); font.pixelSize: 12; font.bold: true; color: Theme.muted; elide: Text.ElideRight; textFormat: Text.PlainText
                     MouseArea { anchors.fill: parent; enabled: !root.compact && !root.readOnlyChat; onClicked: root.social.profile(modelData.author) } }
                 Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; width: parent.width; visible: !!modelData.text || modelData.system

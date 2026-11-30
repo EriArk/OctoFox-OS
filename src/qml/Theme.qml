@@ -91,7 +91,6 @@ QtObject {
     readonly property int tabSpacing: 4
     readonly property int screenBevel: 11
     readonly property int topRimHeight: 12
-    readonly property real tabWidth: (viewportWidth - 12 - brandWidth - 4 * tabSpacing) / 5
     readonly property int panelInset: 12
     readonly property int contentTopInset: brandHeight + screenBevel + 27 - screenTop
     readonly property int footerHeight: 37

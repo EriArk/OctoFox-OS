@@ -12,7 +12,7 @@ Item {
     Item {
         id: sections; objectName: "chat-navigation-rail"
         visible: root.chats; x: 6; y: 5; width: 76
-        height: parent.height-Theme.adventureCutoutHeight-10
+        height: Math.min(352, parent.height-Theme.adventureCutoutHeight-10)
         readonly property real rowHeight: Math.min(62,(height-22)/5)
         enabled: !root.shell.social.menu.length && !root.shell.keyboard.open && !root.shell.quickAppsOpen && !root.shell.notificationsOpen
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.divider }

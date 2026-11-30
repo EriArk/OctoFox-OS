@@ -172,9 +172,9 @@ void ProfileInventory::dispatch(Action action) {
         else if(action==Action::Left||action==Action::Right)control_=qBound(0,control_+(action==Action::Left?-1:1),4);
         emit changed();return;
     }
-    if(action==Action::Up&&index_<6){control_=0;emit changed();return;}
+    if(action==Action::Up&&index_<gridColumns_){control_=0;emit changed();return;}
     if(visible_.isEmpty())return;
-    const int delta=action==Action::Left?-1:action==Action::Right?1:action==Action::Up?-6:action==Action::Down?6:0;
+    const int delta=action==Action::Left?-1:action==Action::Right?1:action==Action::Up?-gridColumns_:action==Action::Down?gridColumns_:0;
     if(delta)activate(qBound(0,index_+delta,int(visible_.size())-1));
 }
 }

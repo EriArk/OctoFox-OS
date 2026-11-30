@@ -5,7 +5,7 @@
 #include <QQuickWindow>
 #include <QQuickItem>
 #include <QTimer>
-#include <QMouseEvent>
+#include <QTest>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -27,9 +27,8 @@ inline void startInventorySmoke(QQuickWindow* window,trainer::ShellController& s
         const auto capture=[&](QString name){check(window->grabWindow().save(directory+"/"+name+".png"),"Capture "+name);};
         const auto click=[&](QString name){
             auto* item=find(name);check(item,"Touch target: "+name);if(!item)return;
-            const auto point=item->mapToScene({item->width()/2,item->height()/2});const auto global=QPointF(window->mapToGlobal(point.toPoint()));
-            QMouseEvent down(QEvent::MouseButtonPress,point,global,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier),up(QEvent::MouseButtonRelease,point,global,Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
-            QCoreApplication::sendEvent(window,&down);QCoreApplication::sendEvent(window,&up);
+            const auto point=item->mapToScene({item->width()/2,item->height()/2}).toPoint();
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point);
         };
         const auto hover=[&](QString name){
             auto* item=find(name);check(item,"Hover target: "+name);if(!item)return;
@@ -62,7 +61,19 @@ inline void startInventorySmoke(QQuickWindow* window,trainer::ShellController& s
         case 6:
             check(inventory->view()["index"].toInt()==30,"Stationary pointer does not steal focus while grid scrolls");
             check(find("inventory-grid")->property("contentY").toReal()>0,"Focus scrolls grid");capture("dense-scrolled-800");
-            click("inventory-search");break;
+            window->resize(1920,1080); *step=60; break;
+        case 60: {
+            auto* grid=find("inventory-grid");
+            const int columns=inventory->property("gridColumns").toInt();
+            check(grid && columns>6 && grid->property("columns").toInt()==columns,"Desktop grid and controller agree");
+            check(inventory->view()["index"].toInt()==30,"Resizing keeps the inspected item");
+            shell.dispatch(Action::Up);
+            check(inventory->view()["index"].toInt()==30-columns,"Up moves one visible inventory row");
+            capture("inventory-desktop");window->resize(800,450);break;
+        }
+        case 61:
+            check(inventory->property("gridColumns").toInt()==6,"Compact grid restores six columns");
+            click("inventory-search");*step=7;break;
         case 7:
             check(shell.keyboard()->isOpen(),"Search uses shared keyboard");shell.keyboard()->insertText("treecko");shell.keyboard()->pressKey(Qt::Key_Return);break;
         case 8:

@@ -10,6 +10,7 @@ namespace trainer {
 // Private server projection. Custody writes and save transfers remain closed.
 class ProfileInventory final : public QObject {
     Q_OBJECT
+    Q_PROPERTY(int gridColumns MEMBER gridColumns_ NOTIFY gridColumnsChanged)
     Q_PROPERTY(QVariantMap view READ view NOTIFY changed)
 public:
     explicit ProfileInventory(QObject* parent=nullptr):QObject(parent){}
@@ -29,6 +30,7 @@ public:
     Q_INVOKABLE void loadMore();
 signals:
     void changed();
+    void gridColumnsChanged();
     void backRequested();
     void scrollRequested(int delta);
     void searchRequested(QString initial);
@@ -40,6 +42,7 @@ private:
     bool adopt(const QJsonObject& result,bool more);
     QString owner_,account_,search_,searchOwner_,searchAccount_;
     QVariantList items_,visible_;
+    int gridColumns_=6;
     int index_=0,control_=-1,filter_=0,sort_=0,category_=0;
     bool preview_=false,searchPending_=false;
     bool open_=false,connected_=false,busy_=false;

@@ -154,7 +154,10 @@ Window {
             }
         }
         Row {
+            id: primaryTabs
             objectName: "primary-tabs"
+            readonly property int keyCount: shell.primaryNames.filter(name => name.length > 0).length
+            readonly property real keyWidth: Math.min(124, (viewport.width - x - 12 - spacing * (keyCount - 1)) / Math.max(1, keyCount))
             x: Theme.brandWidth; y: 0; spacing: Theme.tabSpacing
             z: 1 // Individual chassis-mounted keys; modal surfaces stay above them.
             Repeater {
@@ -165,8 +168,7 @@ Window {
                     required property string modelData
                     objectName: "primary-tab-" + index
                     visible: modelData.length > 0
-                    readonly property int visibleTabs: shell.primaryNames.filter(name => name.length > 0).length
-                    width: visible ? Math.min(300, (Theme.viewportWidth - 12 - Theme.brandWidth - (visibleTabs-1)*Theme.tabSpacing) / visibleTabs) : 0
+                    width: visible ? primaryTabs.keyWidth : 0
                     height: Theme.tabBaseline + (shell.page === index ? Theme.activeTabOverlap : 0)
                     Behavior on height { NumberAnimation { duration: Theme.motion(130); easing.type: Easing.OutCubic } }
                     function outline(offset, spread) {
@@ -265,7 +267,13 @@ Window {
             readonly property bool gameBrowser: shell.page === 1 && !shell.collectionsRoot
             readonly property bool adapter: shell.primaryId === "gamehub"
             readonly property bool compact: gameBrowser || adapter
-            objectName: "navigation-chassis"; x: 28; y: Theme.brandHeight + Theme.screenBevel + 5; spacing: 12; z: 2
+            readonly property real besideTabs: primaryTabs.x + primaryTabs.width + 24
+            readonly property bool inHeader: visible && window.effectiveDisplayProfile === "desktop"
+                && besideTabs + implicitWidth + 24 <= viewport.width
+            objectName: "navigation-chassis"
+            x: inHeader ? besideTabs : 28 + (shell.primaryId === "online" ? onlinePage.x : 0)
+            y: inHeader ? (Theme.topRimHeight + Theme.brandHeight - height) / 2 : Theme.brandHeight + Theme.screenBevel + 5
+            spacing: 12; z: 2
             visible: shell.faceNames.length > 0 && !browserPane.expanded && !(adapter && shell.adapterMenuOpen)
             Item {
                 objectName: "adapter-home-button"; visible: faceNavigation.adapter; width: visible ? 90 : 0; height: 26
@@ -314,17 +322,37 @@ Window {
             }
             FaceStep { objectName: "face-next"; forward: true; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("R2") }
         }
+        Text {
+            id: headerInfo
+            objectName: "header-context"
+            readonly property real space: viewport.width - 28 - faceNavigation.x - faceNavigation.width - 28
+            text: {
+                if (!faceNavigation.inHeader || shell.serviceOpen) return ""
+                if (shell.primaryId === "online" && shell.social.account.state === "connected" && shell.social.account.name)
+                    return "Fluxer · " + shell.social.account.name
+                if (shell.primaryId === "apps" && shell.appsFace === "apps" && shell.apps.ready) {
+                    const count = shell.apps.rows.length
+                    return count + (shell.apps.hiddenView ? " hidden" : "") + (count === 1 ? " app" : " apps")
+                }
+                return ""
+            }
+            visible: text.length > 0 && implicitWidth <= space
+            anchors.right: parent.right; anchors.rightMargin: 28
+            anchors.verticalCenter: faceNavigation.verticalCenter
+            textFormat: Text.PlainText; color: Theme.muted; font.pixelSize: 14
+        }
         Item {
             id: screen
             objectName: "primary-screen"
+            readonly property real pageTopInset: !faceNavigation.visible || faceNavigation.inHeader
+                ? Theme.brandHeight + Theme.screenBevel - Theme.screenTop : Theme.contentTopInset
             x: Theme.screenBounds.x; y: Theme.screenBounds.y
             width: Theme.screenBounds.width; height: Theme.screenBounds.height
             Item {
                 objectName: "page-viewport"
                 enabled: !shell.drawerOpen && !shell.quickAppsOpen && !shell.serviceOpen
                 anchors.fill: parent; anchors.margins: Theme.panelInset
-                // Home has no face row; its content starts below the active tab.
-                anchors.topMargin: shell.primaryId === "home" || (shell.page === 1 && shell.collectionsRoot) || (shell.primaryId === "gamehub" && shell.adapterMenuOpen) ? Theme.brandHeight + Theme.screenBevel - Theme.screenTop : Theme.contentTopInset
+                anchors.topMargin: screen.pageTopInset
                 clip: true
                 anchors.bottomMargin: Theme.panelInset
                 HomeDashboard { id: experienceHost; anchors.centerIn: parent
@@ -338,7 +366,11 @@ Window {
                     flow: shell.crates
                     active: visible && !shell.serviceOpen && !shell.drawerOpen && !shell.quickAppsOpen && !shell.menuOpen && !shell.homeMenuOpen && !shell.keyboard.open && !shell.notice.length
                 }
-                OnlinePage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "online" }
+                OnlinePage {
+                    id: onlinePage
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: shell.onlineFace === "bazaar" || shell.social.stream.active ? parent.width : Math.min(parent.width, 1320)
+                    height: parent.height; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "online" }
                 SeriesPage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && shell.collectionsRoot }
                 WorldsPage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && !shell.collectionsRoot && !shell.multiverseFace }
                 MultiversePage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && !shell.collectionsRoot && shell.multiverseFace }
@@ -355,7 +387,7 @@ Window {
             takesFocus: foreground && !shell.notice.length && !shell.drawerOpen && !shell.quickAppsOpen && !shell.keyboard.open && !shell.menuOpen && !shell.homeMenuOpen && !shell.downloads.open && !sessionState.blocked && (!adventureLaunch.active || adventureLaunch.minimized)
             typing: foreground && !shell.notice.length && !shell.drawerOpen && !shell.quickAppsOpen && shell.keyboard.live && !shell.menuOpen && !shell.homeMenuOpen && !shell.downloads.open && !sessionState.blocked && (!adventureLaunch.active || adventureLaunch.minimized)
             x: expanded ? 0 : Theme.screenBounds.x + Theme.panelInset
-            y: expanded ? 0 : Theme.screenBounds.y + Theme.contentTopInset
+            y: expanded ? 0 : Theme.screenBounds.y + screen.pageTopInset
             width: expanded ? parent.width : Theme.screenBounds.width - 2*Theme.panelInset
             height: shell.keyboard.open && shell.keyboard.live
                 ? Math.max(80,keyboardPanel.y+keyboardPanel.height-keyboardPanel.occupiedHeight-y)
@@ -421,7 +453,7 @@ Window {
             Connections { target: controllerInput; function onPointerMoved(dx,dy) {
                 if(!filesPane.takesFocus)return
                 filesPointer.x=Math.max(Theme.screenBounds.x+3,Math.min(Theme.screenBounds.x+Theme.screenBounds.width-12,filesPointer.x+dx))
-                filesPointer.y=Math.max(Theme.screenBounds.y+Theme.contentTopInset,Math.min(Theme.footerTop-12,filesPointer.y+dy))
+                filesPointer.y=Math.max(Theme.screenBounds.y+screen.pageTopInset,Math.min(Theme.footerTop-12,filesPointer.y+dy))
                 pointerTimer.restart()
                 const point=filesPane.mapFromItem(filesPointer.parent,filesPointer.x,filesPointer.y)
                 if(filesPointer.y >= Theme.footerTop-filesTab.height && filesPointer.x>=filesTab.x) filesTab.point(filesPointer.x-filesTab.x)
@@ -602,7 +634,10 @@ Window {
             Rectangle { objectName: "profile-modal-backdrop"; anchors.fill: parent; color: "#a6000000" }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true }
             Loader {
-                anchors.fill: parent; anchors.margins: parent.height < 500 ? 12 : 20
+                readonly property int inset: parent.height < 500 ? 12 : 20
+                anchors.centerIn: parent
+                width: Math.min(parent.width - inset * 2, 1440)
+                height: Math.min(parent.height - inset * 2, 880)
                 active: parent.visible
                 sourceComponent: PlayerProfilePanel { shell: shellController }
             }

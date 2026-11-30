@@ -4,7 +4,7 @@
 #include <QQuickWindow>
 #include <QQuickItem>
 #include <QTimer>
-#include <QMouseEvent>
+#include <QTest>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -30,12 +30,16 @@ inline void startChatsSmoke(QQuickWindow* window,trainer::ShellController& shell
         const auto capture=[&](QString name){check(window->grabWindow().save(directory+"/"+name+".png"),"Capture "+name);};
         const auto click=[&](QString name){
             auto* item=find(name);check(item,"Touch target: "+name);if(!item)return;
-            const auto point=item->mapToScene({item->width()/2,item->height()/2});const auto global=QPointF(window->mapToGlobal(point.toPoint()));
-            QMouseEvent down(QEvent::MouseButtonPress,point,global,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier),up(QEvent::MouseButtonRelease,point,global,Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
-            QCoreApplication::sendEvent(window,&down);QCoreApplication::sendEvent(window,&up);
+            const auto point=item->mapToScene({item->width()/2,item->height()/2}).toPoint();
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point);
         };
         switch((*step)++) {
-        case 0:window->resize(960,540);shell.openOnlineFace("chats");trainer::HomeSocialFixture::publish(*shell.social(),*fixture);break;
+        case 0:window->resize(800,450);shell.openOnlineFace("lobby");*step=40;break;
+        case 40:
+            check(find("social-sign-in") && find("social-local-lobbies"),"Signed-out lobby offers account and local play");
+            capture("signed-out-lobby-800");
+            window->resize(960,540);shell.openOnlineFace("chats");
+            trainer::HomeSocialFixture::publish(*shell.social(),*fixture);*step=1;break;
         case 1:
             check(shell.social()->rows().size()==1,"Messages excludes groups and unused contacts");
             for(const auto& id:{"friends","chats","groups","communities","contacts"})check(find("online-chat-"+QString(id)),"Rail section: "+QString(id));
@@ -55,8 +59,24 @@ inline void startChatsSmoke(QQuickWindow* window,trainer::ShellController& shell
         case 10:check(find("online-connection-status"),"Friends connection status");(*fixture)["state"]="connected";(*fixture)["status"]="Connected";trainer::HomeSocialFixture::publish(*shell.social(),*fixture);break;
         case 11:check(shell.social()->rows().size()==3,"Friends contains relationships and incoming request");capture("friends-light");shell.social()->activate(0);check(shell.social()->profileVisible()&&shell.social()->menu().contains("Accept friend request"),"Request selection opens explicit profile actions");break;
         case 12:capture("friend-request");shell.dispatch(Action::Back);shell.selectChatFace("chats");(*fixture)["channel"]="dm";trainer::HomeSocialFixture::publish(*shell.social(),*fixture);shell.settings()->cycleTheme();break;
-        case 13:capture("messages-dark");window->resize(800,450);break;
-        case 14:capture("messages-dark-800");shell.settings()->cycleTheme();click("online-chat-friends");break;
+        case 13:capture("messages-dark");window->resize(3440,1440);*step=30;break;
+        case 30: {
+            auto* page=find("online-page");
+            auto* conversation=find("chats-conversation");
+            check(page && page->width()<=1320 && conversation && conversation->width()>600,
+                "Wide chat keeps both list and reading pane together");
+            check(shell.social()->account()["channel"].toString()=="dm","Resize retains the open DM");
+            auto* tabs=find("primary-tabs");
+            auto* faces=find("navigation-chassis");
+            check(tabs && tabs->property("keyWidth").toInt()==124 && faces && faces->property("inHeader").toBool()
+                && faces->x()>tabs->x()+tabs->width(), "Wide header keeps its key size and separates both levels");
+            check(find("header-context"), "Wide header shows the connected account");
+            capture("messages-ultrawide");window->resize(800,450);*step=14;break;
+        }
+        case 14:
+            check(find("navigation-chassis") && !find("navigation-chassis")->property("inHeader").toBool(),
+                "Compact layout keeps secondary navigation below the keys");
+            capture("messages-dark-800");shell.settings()->cycleTheme();click("online-chat-friends");break;
         case 15:check(shell.socialFace()=="friends","Search touch route");capture("search-800");
             shell.openOnlineFace("lobby");(*fixture)["lobbyDirectory"]=QVariantMap{{"rows",QVariantList{}},{"busy",false},{"needsJoin",false},{"status","Couldn't refresh lobbies. Try again."}};trainer::HomeSocialFixture::publish(*shell.social(),*fixture);break;
         case 16:{auto* status=find("lobby-directory-status");check(status&&status->property("text").toString().contains("Couldn't refresh"),"Lobby error stays visible");shell.openOnlineFace("chats");shell.selectChatFace("chats");shell.social()->showContacts();break;}
