@@ -112,3 +112,7 @@ future recovery: identify the stale session and ensure no game is running first.
 
 P10 retains reproduction and graceful transition/recovery hardening as follow-up.
 This recovery does not prove the Mobile transition defect permanently fixed.
+
+## Owner-approved direction — dedicated OctoFox Desktop session (30 November 2026)
+
+The existing Gamescope/Armada implementation and dated evidence above stay valid within their tested scope. The new [desktop and common settings contract (RU)](OCTOFOX_DESKTOP_SESSION_RU.md) requires an independent Linux login session with a selected Wayland compositor, real tiled/floating application windows, Workspace/Overlay, and the same OctoFox shell and settings services. Do not make --desktop-apps in another DE the final product. Generic Linux installation/lifecycle, backend selection (including NVIDIA), security/lock, recovery and transitions require real validation. Preserve existing Gaming session, other login choices and explicitly approved Armada sleep/boot policies; no new default or installation claim in this design record.

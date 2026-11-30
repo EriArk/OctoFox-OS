@@ -129,3 +129,7 @@ Continue, повторный Home и штатный подтверждённый
 в gameplay: синтетическая evdev-проба не дала удерживаемого отклонения оси.
 Проверка реального PC gameplay, точности калибровки, hotplug и жестов остаётся
 открытой. На Odin оставлена нулевая громкость; сон/Power/lid не проверялись.
+
+## 30 ноября 2026 · Единый Settings и desktop input
+
+[OCTOFOX_DESKTOP_SESSION_RU.md](OCTOFOX_DESKTOP_SESSION_RU.md) расширяет текущий SettingsController/стабильные page IDs, а не заводит desktop-only settings. Клавиатура (XKB, раскладки, repeat, Compose/IME), мышь/тачпад, общие shortcuts, мониторы, управление окнами, системные службы доступны в любой сессии по фактическим capabilities и разрешениям. Сохраняются controller GUID/profiles, per-game GameInput, тема и масштаб, native text input, keyboard/IME/clipboard, focus guard. ПКМ — красивая компактная панель тех же Select actions. Pointer policy не должна зависеть только от dedicatedSession; реальные мышь и клавиатура работают и в собственной Desktop-сессии. Отдельный input context и hint mapping, не эмуляция геймпада для всей клавиатуры. Старые проверки выше — исторические, не доказательство реализации новых требований.

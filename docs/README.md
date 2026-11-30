@@ -58,3 +58,4 @@ Dated technical records preserve specific checks, hashes, limitations and recove
 - [Account and economy (Russian)](TRAINEROS_ACCOUNT_ECONOMY_RU.md), [Backend (Russian)](TRAINEROS_BACKEND_PLAN_RU.md), [Crates storage (Russian)](CRATES_SERVER_STORAGE_RU.md).
 - [Bazaar](BAZAAR.md), #262–264: the catalogue and colorful future-world placeholders are included in Alpha 7. Purchases and rentals remain disabled until worlds exist; prepared economy, rights and settings are preserved. World admission, hosting and trading remain unfinished.
 - SDK #235–244, PC #246–251 and Picker #252–254 are tracked in their current issues. An agreed target does not imply an installed feature.
+- [Independent gaming desktop session, Workspace/Overlay, responsive shell and shared system settings (Russian)](OCTOFOX_DESKTOP_SESSION_RU.md) — owner-approved 30 November 2026 target; not an installed desktop or test result.

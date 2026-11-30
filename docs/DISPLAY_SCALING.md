@@ -76,3 +76,7 @@ TV-композиция #156–160 остаются отдельной рабо�
 всю responsive-приёмку остальных экранов и не меняет порядок Settings redesign.
 Следующий шаг — просмотр установленного Home владельцем; затем Games по
 [ROADMAP](ROADMAP.md#current-execution-queue). Отделение адаптера отложено.
+
+## 30 ноября 2026 · Большой экран и общие настройки
+
+[OCTOFOX_DESKTOP_SESSION_RU.md](OCTOFOX_DESKTOP_SESSION_RU.md) требует сохранить существующий fluid Qt logical viewport/DPR и scale. Дополнить независимыми session/display/input profiles, адаптивным количеством колонок и разумными размерами карточек, ограничением размеров Settings/Options/popovers на большом экране, mixed-DPI/monitor hotplug. Settings pages одни и те же во всех режимах, доступность определяется реальными capabilities. Разделять физическое output scaling/resolution, interface scale и per-game render resolution. Не менять каркас и не удваивать DPI; тесты/физические проверки остаются обязательными.
