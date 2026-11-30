@@ -138,6 +138,12 @@ def change_account(gio, op, target, value):
 
 
 def read(page, gio):
+    import desktop_system as desktop
+
+    if page == "storage-devices":
+        return desktop.storage_read(gio)
+    if page == "system-proxy":
+        return dict(proxy=desktop.proxy_read(gio))
     if page == "linux-users":
         return dict(users=linux_users(gio))
     if page == "portal-access":
@@ -201,11 +207,20 @@ def read(page, gio):
             )
         return dict(defaults=defaults)
     if page == "power-profiles":
-        if not shutil.which("powerprofilesctl"):
-            raise ValueError("Power profiles are unavailable on this system.")
-        listing = call("powerprofilesctl", "list")
+        from pathlib import Path
+
+        state = desktop.policy()
+        state["lidPresent"] = any(Path("/proc/acpi/button/lid").glob("*/state"))
+        listing = current = ""
+        if shutil.which("powerprofilesctl"):
+            try:
+                listing = call("powerprofilesctl", "list")
+                current = call("powerprofilesctl", "get")
+            except (OSError, ValueError, subprocess.SubprocessError):
+                pass
         return dict(
-            current=call("powerprofilesctl", "get"),
+            **state,
+            current=current,
             profiles=[
                 p
                 for p in ("power-saver", "balanced", "performance")
@@ -216,6 +231,14 @@ def read(page, gio):
 
 
 def apply(page, op, target, value, gio):
+    import desktop_system as desktop
+
+    if page == "power-profiles" and op in ("lid", "blank", "lock"):
+        return desktop.set_policy(op, value)
+    if page == "storage-devices":
+        return desktop.storage_apply(gio, op, target, value)
+    if page == "system-proxy" and op == "save":
+        return desktop.proxy_apply(gio, value)
     if page == "linux-users":
         return change_account(gio, op, target, value)
     if page == "portal-access" and op == "revoke":

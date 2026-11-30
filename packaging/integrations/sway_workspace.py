@@ -112,9 +112,57 @@ BINDINGS = {
     "showDesktop": ("nop octofox-toggle-windows", ("Mod4+d", "Mod4+F1", "Mod4+F2")),
     "switchRoom": ("workspace back_and_forth", ("Mod4+Tab", "Mod4+F3", "Mod4+F4")),
     "fullscreen": ("fullscreen toggle", ("Mod4+f", "Mod4+F5", "Mod4+F6")),
+    "nextWindow": ("nop octofox-next-window", ("Mod1+Tab",)),
+    "maximize": ("nop octofox-maximize", ("Mod4+m",)),
+    "splitHorizontal": ("split h", ("Mod4+h",)),
+    "splitVertical": ("split v", ("Mod4+v",)),
     "float": ("floating toggle", ("Mod4+Shift+space", "Mod4+F7", "Mod4+F8")),
     "close": ("kill", ("Mod1+F4", "Mod4+F9", "Mod4+F10")),
 }
+
+
+RESERVED = {
+    "Mod4+l",
+    "Mod4+Home",
+    "Mod4+Shift+e",
+    "Mod4+Left",
+    "Mod4+Right",
+    "Mod4+Up",
+    "Mod4+Down",
+    "Mod4+1",
+    "Mod4+2",
+    "Mod4+3",
+    "Mod4+Shift+2",
+    "Mod4+Shift+3",
+}
+
+
+def shortcut_key(value):
+    parts = value.split("+")
+    modifiers, key = parts[:-1], parts[-1]
+    order = ("Mod4", "Control", "Mod1", "Shift")
+    if (
+        not modifiers
+        or len(set(modifiers)) != len(modifiers)
+        or set(modifiers) - set(order)
+    ):
+        raise ValueError("Use Super, Ctrl or Alt together with a key.")
+    if not set(modifiers).intersection(order[:3]) or not re.fullmatch(
+        r"[A-Za-z0-9_]{1,64}", key
+    ):
+        raise ValueError("Unsupported global shortcut.")
+    import ctypes
+
+    xkb = ctypes.CDLL("libxkbcommon.so.0")
+    symbol = xkb.xkb_keysym_from_name(key.encode(), 0)
+    name = ctypes.create_string_buffer(80)
+    if not symbol or xkb.xkb_keysym_get_name(symbol, name, len(name)) <= 0:
+        raise ValueError("Unsupported global shortcut.")
+    key = name.value.decode("ascii")
+    key = {"Prior": "Page_Up", "Next": "Page_Down", "ISO_Left_Tab": "Tab"}.get(key, key)
+    if not re.fullmatch(r"[A-Za-z0-9_]+", key):
+        raise ValueError("Unsupported global shortcut.")
+    return "+".join([m for m in order if m in modifiers] + [key])
 
 
 class SwayWorkspace:
@@ -167,6 +215,7 @@ class SwayWorkspace:
                     )
                     action = {
                         "nop octofox-toggle-windows": "toggle",
+                        "nop octofox-maximize": "maximize-focused",
                         "nop octofox-next-window": "next-window",
                         "nop octofox-request-logout": "logout",
                     }.get(binding.get("command"))
@@ -211,26 +260,67 @@ class SwayWorkspace:
         self.known_windows = set(windows)
         if previous is None:
             return
-        rules = self.preferences.get("rules", {})
         for wid in self.known_windows - previous:
             view = windows[wid]
             app = self.application(view)
             props = view.get("window_properties") or {}
-            rule = rules.get(app)
-            if (
-                rule not in ("tile", "float")
-                or view.get("fullscreen_mode")
-                or props.get("transient_for")
-                or props.get("window_role") in ("dialog", "pop-up")
+            if props.get("transient_for") or props.get("window_role") in (
+                "dialog",
+                "pop-up",
             ):
                 continue
-            if (view.get("type") == "floating_con") != (rule == "float"):
-                try:
+            rule = self.preferences.get("rules", {}).get(app)
+            output = self.preferences.get("appOutputs", {}).get(app)
+            try:
+                if output in self.outputs and self.locations[wid][1] != output:
+                    self.request(wid, "move container to output " + quoted(output))
+                if rule == "fullscreen":
+                    self.request(wid, "fullscreen enable")
+                elif rule in ("tile", "float") and not view.get("fullscreen_mode"):
                     self.request(
                         wid, "floating " + ("enable" if rule == "float" else "disable")
                     )
-                except (ValueError, subprocess.SubprocessError):
-                    pass  # Short-lived window disappeared before the request.
+            except (OSError, ValueError, subprocess.SubprocessError):
+                continue  # May close or disconnect during placement.
+
+    def maximize(self, wid):
+        view = self.snapshot[wid]
+        mark = next(
+            (m for m in view.get("marks", []) if m.startswith("_octofox_zoom_")), ""
+        )
+        if mark:
+            parts = re.fullmatch(
+                r"_octofox_zoom_(tile|float)_(-?\d+)_(-?\d+)_(\d+)_(\d+)", mark
+            )
+            if not parts:
+                raise ValueError("Invalid saved window geometry.")
+            kind, x, y, width, height = parts.groups()
+            if kind == "tile":
+                self.request(wid, "floating disable")
+            else:
+                self.request(wid, f"resize set width {width} px height {height} px")
+                self.request(wid, f"move absolute position {x} px {y} px")
+            self.request(wid, "unmark " + mark)
+            return
+        room = self.rooms.get(self.locations[wid][0], {})
+        area = room.get("rect", {})
+        if (
+            view.get("fullscreen_mode")
+            or not view.get("visible")
+            or not area.get("width")
+        ):
+            raise ValueError("Show the window on its desktop before maximizing it.")
+        rect = view["rect"]
+        kind = "float" if view["type"] == "floating_con" else "tile"
+        mark = "_octofox_zoom_{}_{}_{}_{}_{}".format(
+            kind, rect["x"], rect["y"], rect["width"], rect["height"]
+        )
+        self.request(wid, "mark --add " + mark)
+        self.request(wid, "floating enable")
+        self.request(
+            wid, "resize set width {width} px height {height} px".format(**area)
+        )
+        self.request(wid, "move absolute position {x} px {y} px".format(**area))
 
     def request(self, window, action):
         if window not in self.all():
@@ -277,6 +367,14 @@ class SwayWorkspace:
                     id=str(wid),
                     title=v.get("name") or v.get("app_id") or "Window",
                     application=self.application(v),
+                    rect=v.get("rect", {}),
+                    area=self.rooms[self.locations[wid][0]].get("rect", {}),
+                    zoom=any(
+                        m.startswith("_octofox_zoom_") for m in v.get("marks", [])
+                    ),
+                    preferredOutput=self.preferences.get("appOutputs", {}).get(
+                        self.application(v), ""
+                    ),
                     rule=self.preferences.get("rules", {}).get(
                         self.application(v), "default"
                     ),
@@ -351,6 +449,11 @@ class SwayWorkspace:
                 self.group(not active)
             else:
                 self.group(op == "restore")
+        elif op == "maximize-focused":
+            for wid, view in self.snapshot.items():
+                if view.get("focused") and view.get("app_id") != SHELL_APP:
+                    self.maximize(wid)
+                    break
         elif op == "next-window":
             current = next(
                 (wid for wid, view in self.snapshot.items() if view.get("focused")),
@@ -380,8 +483,15 @@ class SwayWorkspace:
             self.save()
         elif op == "shortcut" and target in BINDINGS:
             command, keys = BINDINGS[target]
-            if value not in keys:
-                raise ValueError("Choose an available shortcut.")
+            value = shortcut_key(value)
+            if value in RESERVED:
+                raise ValueError("This shortcut is reserved by the desktop.")
+            for other, (_, defaults) in BINDINGS.items():
+                if other != target and value in (
+                    defaults[0],
+                    self.preferences.get("shortcuts", {}).get(other, defaults[0]),
+                ):
+                    raise ValueError("Shortcut belongs to " + other + ".")
             shortcuts = self.preferences.setdefault("shortcuts", {})
             old = shortcuts.get(target, keys[0])
             if value == old:
@@ -420,7 +530,7 @@ class SwayWorkspace:
             self.names.add(name)
             self.save()
             self.show_room(name)
-        elif op in ("rename", "remove"):
+        elif op in ("rename", "remove", "move-and-remove"):
             if target not in self.places() or target == DEFAULT:
                 raise ValueError("Choose a personal workspace.")
             if op == "rename":
@@ -434,6 +544,29 @@ class SwayWorkspace:
                 if target in self.rooms:
                     run("rename workspace " + quoted(target) + " to " + quoted(name))
                 self.names.add(name)
+            elif op == "move-and-remove":
+                if value == target or value not in self.places():
+                    raise ValueError("Choose another workspace.")
+                moved = []
+                try:
+                    for wid, (room, _) in list(self.locations.items()):
+                        if room == target:
+                            self.request(
+                                wid, "move container to workspace " + quoted(value)
+                            )
+                            moved.append(wid)
+                    self.snapshot = None
+                    self.all()
+                    if any(room == target for room, _ in self.locations.values()):
+                        raise ValueError("Workspace still has open windows.")
+                    self.show_room(value)
+                except (ValueError, OSError, subprocess.SubprocessError):
+                    for wid in moved:
+                        if wid in self.all() and self.locations[wid][0] == value:
+                            self.request(
+                                wid, "move container to workspace " + quoted(target)
+                            )
+                    raise
             elif any(loc[0] == target for loc in self.locations.values()):
                 raise ValueError("Move the windows before removing this workspace.")
             elif target in self.rooms:
@@ -449,16 +582,36 @@ class SwayWorkspace:
                 or self.snapshot[wid].get("app_id") == SHELL_APP
             ):
                 raise ValueError("That window has closed.")
+            if op == "maximize":
+                self.maximize(wid)
+                return
+            if op == "output-rule":
+                app = self.application(self.snapshot[wid])
+                if not app or (value and value not in self.outputs):
+                    raise ValueError("Choose a connected monitor.")
+                rules = self.preferences.setdefault("appOutputs", {})
+                if value:
+                    self.request(wid, "move container to output " + quoted(value))
+                    rules[app] = value
+                else:
+                    rules.pop(app, None)
+                self.save()
+                self.snapshot = None
+                return
             if op == "rule":
                 app = self.application(self.snapshot[wid])
-                if not app or value not in ("default", "tile", "float"):
+                if not app or value not in ("default", "tile", "float", "fullscreen"):
                     raise ValueError("Unknown window rule.")
                 rules = self.preferences.setdefault("rules", {})
                 if value == "default":
                     rules.pop(app, None)
                 else:
                     self.request(
-                        wid, "floating " + ("enable" if value == "float" else "disable")
+                        wid,
+                        "fullscreen enable"
+                        if value == "fullscreen"
+                        else "floating "
+                        + ("enable" if value == "float" else "disable"),
                     )
                     rules[app] = value
                 self.save()

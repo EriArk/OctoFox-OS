@@ -37,7 +37,23 @@ Item {
             onCurrentIndexChanged: if(currentIndex>=0)positionViewAtIndex(currentIndex,ListView.Contain)
             delegate: Item {
                 required property int index; required property var modelData
-                width: notices.width; height: modelData.ringing ? 112 : 64
+                id: noticeRow
+                readonly property var nativeActions: (modelData.actions || []).reduce((items,key,i,all) => {
+                    if (!(i % 2) && key !== "default" && all[i+1]) items.push({key:key,title:all[i+1]})
+                    return items
+                },[])
+                width: notices.width; height: modelData.ringing ? 112 : 64 + actions.height
+                Column {
+                    id:actions; y:64; width:parent.width
+                    Repeater {
+                        model: noticeRow.nativeActions
+                        CapButton {
+                            required property var modelData
+                            width: actions.width; height: 32; label:modelData.title; tint:Theme.green
+                            onActivated: root.shell.apps.windowAction("note-action",noticeRow.modelData.id,modelData.key)
+                        }
+                    }
+                }
                 ActivityRow { width: parent.width-(modelData.ringing?0:34); height: 64
                     label: modelData.name; detail: modelData.ringing ? modelData.callError || (modelData.callBusy ? "Declining…" : modelData.answerable ? "Incoming call" : (root.shell.social.account.voice || {}).channel ? "Already in another call" : "Voice is unavailable") : modelData.detail || ""
                     glyph: modelData.ringing?"bell":modelData.request?"party":modelData.provider==="achievements"?"bell":"chat"

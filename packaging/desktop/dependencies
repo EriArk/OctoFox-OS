@@ -1,0 +1,9 @@
+sway, swayidle, swaylock, xwayland, layer-shell-qt, qt6-wayland, wl-mirror, slurp,
+xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, pipewire, wireplumber, pulseaudio-utils,
+dbus-user-session, dbus-bin, polkitd, lxqt-policykit | policykit-1-gnome,
+python3-gi, python3-dbus, gir1.2-glib-2.0, gsettings-desktop-schemas, udisks2, udiskie,
+libqt6sql6-sqlite, qt6-image-formats-plugins, qt6-svg-plugins, qml6-module-qtqml-workerscript,
+qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-templates,
+qml6-module-qtquick-window, qml6-module-qtquick-layouts, qml6-module-qtquick-effects,
+qml6-module-qtquick-shapes, qml6-module-qtquick3d, qml6-module-qtquick3d-assetutils,
+qml6-module-qtquick3d-helpers, qml6-module-qtmultimedia, qml6-module-qtwebengine

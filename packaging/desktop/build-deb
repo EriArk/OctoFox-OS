@@ -1,0 +1,48 @@
+#!/bin/sh
+# Package a native, already built OctoFox Desktop CMake tree on Pika OS.
+set -eu
+umask 022
+build=$(realpath "${1:?usage: build-deb BUILD_DIRECTORY [OUTPUT_DIRECTORY]}")
+out=$(realpath -m "${2:-.}")
+src=$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$build/CMakeCache.txt")
+grep -qx 'OCTOFOX_DESKTOP_SESSION:BOOL=ON' "$build/CMakeCache.txt" || { echo "Enable OCTOFOX_DESKTOP_SESSION in this build." >&2; exit 1; }
+version=${OCTOFOX_PACKAGE_VERSION:-0.1.0+git$(git -C "$src" log -1 --format=%ct).$(git -C "$src" rev-parse --short HEAD)}
+arch=$(dpkg --print-architecture)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+root="$tmp/package"
+mkdir -p "$root/DEBIAN" "$out" "$tmp/debian"
+DESTDIR="$root" cmake --install "$build" --prefix /usr
+# configure_file uses the original build prefix even with --install --prefix.
+for pair in 'packaging/desktop/session libexec/octofox-desktop/session' 'packaging/desktop/octofox-desktop.desktop.in share/wayland-sessions/octofox-desktop.desktop' 'packaging/linux/org.traineros.TrainerOS.desktop.in share/applications/org.traineros.TrainerOS.desktop'; do
+    set -- $pair
+    sed -e 's|@CMAKE_INSTALL_FULL_LIBEXECDIR@|/usr/libexec|g' -e 's|@CMAKE_INSTALL_FULL_DATADIR@|/usr/share|g' -e 's|@CMAKE_INSTALL_FULL_BINDIR@|/usr/bin|g' "$src/$1" > "$root/usr/$2"
+done
+# DesktopNames is a display-manager extension. Validate the standard keys separately.
+sed '/^DesktopNames=/d' "$root/usr/share/wayland-sessions/octofox-desktop.desktop" > "$tmp/session.desktop"
+desktop-file-validate "$tmp/session.desktop" "$root/usr/share/applications/org.traineros.TrainerOS.desktop"
+cd "$tmp"
+printf 'Source: octofox-desktop\nSection: x11\nPriority: optional\nMaintainer: OctoFox OS contributors\n\nPackage: octofox-desktop\nArchitecture: any\nDescription: OctoFox Desktop\n' > debian/control
+set -- -O
+if [ -n "${OCTOFOX_SHLIBS_LOCAL:-}" ]; then set -- "$@" "-L$OCTOFOX_SHLIBS_LOCAL"; fi
+for file in "$root/usr/bin/traineros" "$root/usr/libexec/traineros/"*; do
+    if readelf -h "$file" >/dev/null 2>&1; then set -- "$@" "-e$file"; fi
+done
+dependencies=$(dpkg-shlibdeps "$@")
+native=${dependencies#shlibs:Depends=}
+test -n "$native"
+runtime=$(tr '\n' ' ' < "$src/packaging/desktop/dependencies")
+cat > "$root/DEBIAN/control" <<EOF
+Package: octofox-desktop
+Version: $version
+Architecture: $arch
+Maintainer: OctoFox OS contributors <octofox@users.noreply.github.com>
+Section: x11
+Priority: optional
+Depends: $native, $runtime
+Recommends: accountsservice, gnome-disk-utility, network-manager-gnome, blueman, power-profiles-daemon
+Description: OctoFox Desktop Wayland session
+ Gamepad-oriented shell with an integrated window workspace and desktop settings.
+EOF
+chmod -R a+rX "$root/usr"
+dpkg-deb --root-owner-group -Zzstd --build "$root" "$out/octofox-desktop_${version}_${arch}.deb"

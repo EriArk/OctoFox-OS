@@ -53,17 +53,20 @@ void ShellController::showAchievements(const QString& title,const QStringList& n
     const auto generation=++achievementToastGeneration_;emit changed();
     QTimer::singleShot(7000,this,[this,generation]{if(generation==achievementToastGeneration_){achievementToast_.clear();emit changed();}});
 }
-QVariantList ShellController::notifications() const {auto rows=social_.notifications();rows.append(achievementNotifications_);const auto rewards=backendAccount_.prizes();if(rewards["pending"].toInt()>0)rows.append(QVariantMap{{"id","traineros-prizes"},{"provider","traineros-prizes"},{"name","Rewards earned"},{"detail",QString::number(rewards["pending"].toInt())+" prizes waiting in your profile"},{"unread",true}});const auto update=settings_.updates()->notification();if(!update.isEmpty())rows.append(update);return rows;}
+QVariantList ShellController::notifications() const {auto rows=social_.notifications();rows.append(achievementNotifications_);rows.append(apps_.desktopStatus().value("notices").toList());const auto rewards=backendAccount_.prizes();if(rewards["pending"].toInt()>0)rows.append(QVariantMap{{"id","traineros-prizes"},{"provider","traineros-prizes"},{"name","Rewards earned"},{"detail",QString::number(rewards["pending"].toInt())+" prizes waiting in your profile"},{"unread",true}});const auto update=settings_.updates()->notification();if(!update.isEmpty())rows.append(update);return rows;}
 QVariantMap ShellController::passiveNotice() const {
     if(social_.account()["doNotDisturb"].toBool())return {};
     if(!social_.toastTitle().isEmpty())return {{"title",social_.toastTitle()},{"detail",social_.toastText()},{"kind","social"}};
     if(!achievementToast_.isEmpty())return {{"title",achievementToast_.section('\n',0,0)},{"detail",achievementToast_.section('\n',1)},{"kind","achievement"}};
+    const auto desktopToast=apps_.desktopStatus().value("toast").toMap();
+    if(!desktopToast.isEmpty())return desktopToast;
     if(!softwareToast_.isEmpty())return {{"title","OctoFox OS update available"},{"detail",softwareToast_+" · Open the notification bell to update"},{"kind","software"}};
     return {};
 }
 void ShellController::dismissPassiveNotice() {
     if(!social_.toastTitle().isEmpty()){dismissNotificationById(social_.toastChannel());social_.hideToast();}
     else if(!achievementToast_.isEmpty()){if(!achievementNotifications_.isEmpty())dismissNotificationById(achievementNotifications_.first().toMap()["id"].toString());achievementToast_.clear();++achievementToastGeneration_;}
+    else if(!apps_.desktopStatus().value("toast").toMap().isEmpty())apps_.windowAction("note-hide");
     else {softwareToast_.clear();++softwareToastGeneration_;}
     emit changed();
 }
@@ -2220,6 +2223,7 @@ void ShellController::activateNotification(int index) {
     if(!notificationsOpen()||navigationLocked())return;
     if(index<0 || index>=notifications().size())return;
     const auto row=notifications().value(index).toMap();
+    if(row["provider"]=="linux-note"){apps_.windowAction("note-action",row["id"].toString(),"default");closeHomeMenu();return;}
     if(row["provider"]=="traineros-prizes"){closeHomeMenu();openProfile();activateProfile(11);backendAccount_.celebratePrizes();return;}
     if(row["provider"]=="traineros-software"){settings_.updates()->dismissNotification();closeHomeMenu();service_="settings";settings_.openUpdates();emit changed();return;}
     if(row["provider"]=="achievements"){dismissNotificationById(row["id"].toString());showNotice(row["name"].toString()+"\n"+row["detail"].toString());closeHomeMenu();return;}
@@ -2248,6 +2252,7 @@ void ShellController::answerNotificationCall(const QString& id,bool accept) {
     }
 }
 void ShellController::dismissNotifications() {
+    if(!apps_.desktopStatus().value("notices").toList().isEmpty())apps_.windowAction("notes-clear");
     settings_.updates()->dismissNotification();
     achievementNotifications_.clear();achievementToast_.clear();++achievementToastGeneration_;
     social_.dismissNotifications();emit changed();
@@ -2257,6 +2262,7 @@ void ShellController::dismissNotificationById(const QString& id) {
     for(int i=0;i<rows.size();++i) {
         const auto row=rows[i].toMap();
         if(row["id"]!=id||row["ringing"].toBool()||row["pending"].toBool())continue;
+        if(row["provider"]=="linux-note"){apps_.windowAction("note-dismiss",id);return;}
         if(row["provider"]=="achievements"){
             if(achievementNotifications_.value(0).toMap()["id"]==id){achievementToast_.clear();++achievementToastGeneration_;}
             achievementNotifications_.removeIf([&](const QVariant& v){return v.toMap()["id"]==id;});

@@ -393,7 +393,7 @@ class Service:
         op, app_id = message.get('command'), message.get('id', '')
         if op=='linux-settings':
             page=message.get('page','')
-            if page not in ('','sound-devices','default-apps','power-profiles','autostart','portal-access','linux-users'):return
+            if page not in ('','sound-devices','default-apps','power-profiles','autostart','portal-access','linux-users','storage-devices','system-proxy'):return
             if page!=self.settings_page:
                 self.settings_previous=None
                 self.settings_action_error=""
@@ -576,6 +576,10 @@ class WorkspaceService(Service):
         from sway_workspace import SwayWorkspace
         self.preview = DisplayPreview()
         self.mirror = DisplayMirror()
+        self.desktop_bus = None
+        if os.environ.get("OCTOFOX_OWN_SEAT")=="1" or os.environ.get("OCTOFOX_PRIVATE_ACTIVATION")=="1":
+            from desktop_bus import DesktopBus
+            self.desktop_bus=DesktopBus()
         self.device_page = False
         self.device_refresh = 0.0
         return SwayWorkspace()
@@ -607,7 +611,19 @@ class WorkspaceService(Service):
             try:
                 action=message.get('action')
                 target=message.get('target',''); value=message.get('value','')
-                if action=='device-page':
+                if action in ('tray','tray-menu','tray-entry','note-action','note-dismiss','notes-clear','note-hide'):
+                    if self.desktop_bus:self.desktop_bus.perform(action,target,value)
+                elif action=='choose-window':
+                    if not target.isdecimal() or int(target) not in self.view_keys:
+                        raise ValueError("That window has closed.")
+                    wid=int(target)
+                    self.windows.perform("focus",target)
+                    emit("foreground",id=self.view_keys[wid],pid=self.windows.all().get(wid,{}).get("pid",0))
+                elif action=='shortcut-capture':
+                    from sway_workspace import run
+                    run('mode "octofox-shortcut"' if value=='start' else 'mode "default"')
+                    self.capture_deadline=time.monotonic()+12 if value=='start' else 0
+                elif action=='device-page':
                     self.device_page=value=='open'; self.device_refresh=0
                 elif action=='display-mirror':
                     if self.preview.active(): raise ValueError('Confirm the current preview first.')
@@ -650,6 +666,13 @@ class WorkspaceService(Service):
 
     def scan(self):
         from sway_workspace import SHELL_APP
+        if getattr(self,'desktop_bus',None):
+            status=self.desktop_bus.poll()
+            if status is not None:emit('desktop-status',state=status)
+        if getattr(self,'capture_deadline',0) and time.monotonic() >= self.capture_deadline:
+            from sway_workspace import run
+            run('mode "default"')
+            self.capture_deadline=0
         windows = self.windows.all()
         if hasattr(self,'mirror'): self.mirror.poll(self.windows.outputs)
         if getattr(self,'device_page',False) and time.monotonic() >= self.device_refresh:
@@ -726,6 +749,18 @@ class WorkspaceService(Service):
             keys[wid] = key
             if view.get('focused'):
                 current = key
+        groups = {}
+        for wid, key in keys.items():
+            app = self.windows.application(windows[wid]).casefold()
+            if app:
+                groups.setdefault(installed.get(app, app), []).append((wid, key))
+        for app, members in groups.items():
+            if len(members) < 2:
+                continue
+            leader = next((key for _, key in members if key == app), members[0][1])
+            choices = [dict(id=str(wid), label=windows[wid].get('name') or app) for wid, _ in members]
+            for _, key in members:
+                sessions[key]['row'].update(groupChild=key != leader, windowChoices=choices)
         self.sessions, self.view_keys, self.current = sessions, keys, current
         if old_rows != {k: v['row'] for k, v in sessions.items()}:
             self.publish()

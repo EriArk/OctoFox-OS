@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import QtQuick.Controls as Controls
 import QtQuick.Shapes
 
 Window {
@@ -50,7 +51,7 @@ Window {
             shell.apps.windowAction(inWorkspace ? "restore" : "hide")
         Qt.callLater(updateDesktopSurface)
     }
-    readonly property bool desktopRaised: !shell.apps.workspace.systemDialog && (shell.serviceOpen || shell.libraryTools.open || shell.menuOpen || shell.homeMenuOpen || shell.quickAppsOpen || shell.drawerOpen || shell.notice.length > 0 || managingWindows || shell.keyboard.open || shell.apps.menu.length > 0)
+    readonly property bool desktopRaised: !shell.apps.workspace.systemDialog && (trayPopup.visible || shell.serviceOpen || shell.libraryTools.open || shell.menuOpen || shell.homeMenuOpen || shell.quickAppsOpen || shell.drawerOpen || shell.notice.length > 0 || managingWindows || shell.keyboard.open || shell.apps.menu.length > 0)
     function updateDesktopSurface() {
         if (desktopSurface.available) desktopSurface.update(desktopRaised, Qt.size(Math.ceil((Theme.brandHeight + Theme.screenBevel + (shell.primaryId === "apps" && shell.appsFace === "workspace" ? 72 : 30))*uiScale), Math.ceil((Theme.footerHeight + 32)*uiScale)))
     }
@@ -544,6 +545,43 @@ Window {
                 id: footerStatus; objectName: "footer-status"
                 anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                 spacing: 8
+                Controls.ToolButton {
+                    id:trayButton
+                    readonly property var items:shell.apps.desktopStatus.tray || []
+                    visible:items.length>0; width:34; height:27
+                    Accessible.name:"System tray"
+                    contentItem: Text { text:"▴"; color:Theme.paper; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
+                    onClicked:trayPopup.open()
+                    Controls.Popup {
+                        id:trayPopup; x:Math.min(0,trayButton.width-width); y:-height-4; width:240; padding:6
+                        height:Math.min(260, trayItems.contentHeight+12)
+                        property string expanded:""
+                        onClosed:expanded=""
+                        contentItem:ListView {
+                            id:trayItems; clip:true
+                            model:trayPopup.expanded?(shell.apps.desktopStatus.trayMenu || []):trayButton.items
+                            delegate:Controls.ItemDelegate {
+                                required property var modelData
+                                width:ListView.view.width; height:36
+                                text:modelData.name
+                                icon.source:modelData.icon ? "image://desktop-app/"+encodeURIComponent(modelData.icon) : ""
+                                icon.width:20; icon.height:20
+                                contentItem: Row {
+                                    spacing:8
+                                    Image { visible:!!modelData.icon; width:visible?20:0; height:20; source:parent.parent.icon.source; anchors.verticalCenter:parent.verticalCenter }
+                                    Text { width:parent.width-(modelData.icon?28:0); text:modelData.name; textFormat:Text.PlainText; elide:Text.ElideRight; color:Theme.ink; anchors.verticalCenter:parent.verticalCenter }
+                                }
+                                enabled:modelData.enabled!==false
+                                onClicked:{
+                                    if(trayPopup.expanded){shell.apps.windowAction("tray-entry",trayPopup.expanded,String(modelData.id));trayPopup.close()}
+                                    else if(modelData.menuOnly){trayPopup.expanded=modelData.id;shell.apps.windowAction("tray-menu",modelData.id)}
+                                    else {shell.apps.windowAction("tray",modelData.id);trayPopup.close()}
+                                }
+                                TapHandler { acceptedButtons:Qt.RightButton; onTapped:{trayPopup.expanded=modelData.id;shell.apps.windowAction("tray-menu",modelData.id)} }
+                            }
+                        }
+                    }
+                }
                 Item {
                     id: footerNetwork; objectName: "footer-network"; width: 22; height: 27
                     readonly property var connection: shell.network.connection

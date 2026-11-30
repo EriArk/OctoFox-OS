@@ -13,6 +13,7 @@ namespace trainer {
 class AppsController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantMap linuxSettings READ linuxSettings NOTIFY changed)
+    Q_PROPERTY(QVariantMap desktopStatus READ desktopStatus NOTIFY changed)
     Q_PROPERTY(QVariantMap desktopDevices READ desktopDevices NOTIFY changed)
     Q_PROPERTY(QVariantMap workspace READ workspace NOTIFY changed)
     Q_PROPERTY(QString workspaceError READ workspaceError NOTIFY changed)
@@ -47,6 +48,7 @@ public:
     QVariantList rows() const;
     QVariantMap linuxSettings() const { return linuxSettings_; }
     Q_INVOKABLE void systemSetting(const QString& page,const QString& op,const QString& target={},const QString& value={});
+    QVariantMap desktopStatus() const { return desktopStatus_; }
     QVariantMap desktopDevices() const { return desktopDevices_; }
     QVariantMap workspace() const { return workspace_; }
     QString workspaceError() const { return workspaceError_; }
@@ -119,10 +121,11 @@ private:
     QUrl queuedWebUrl_;
     QByteArray buffer_;
     QVariantList catalogue_;
-    QVariantMap linuxSettings_,desktopDevices_,workspace_,game_;
+    QVariantMap linuxSettings_,desktopStatus_,desktopDevices_,workspace_,game_;
     QString workspaceError_;
     bool gameMinimized_=false;
     QSet<QString> favorites_,hiddenIds_,running_;
+    QVariantList windowChoiceMenu_;
     QString preferences_,menuId_,current_,status_="Applications are available on Armada.",launching_,python_,helper_;
     int focus_=0,railFocus_=0,menuFocus_=0,controlFocus_=0;
     int gridColumns_=5;

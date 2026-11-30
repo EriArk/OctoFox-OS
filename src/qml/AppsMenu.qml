@@ -36,7 +36,7 @@ Item {
                     required property var modelData; required property int index
                     objectName: "apps-menu-action-"+index
                     width:actions.width; height:root.compact ? 38 : 48; flat:true; drillDown:false
-                    label:modelData.label; glyph:modelData.action==="close"?"close":index===actions.count-1?"back":index===0?"star":"desktop"
+                    label:modelData.label; glyph:modelData.id?"desktop":modelData.action==="close"?"close":index===actions.count-1?"back":index===0?"star":"desktop"
                     selected:root.flow.menuIndex===index
                     onActivated:root.flow.menuAction(index)
                 }

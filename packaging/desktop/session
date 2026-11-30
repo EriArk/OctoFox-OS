@@ -14,6 +14,7 @@ export XDG_SESSION_DESKTOP=octofox-desktop
 export XDG_CURRENT_DESKTOP=OctoFox:sway
 export XDG_DATA_DIRS="@CMAKE_INSTALL_FULL_DATADIR@:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export OCTOFOX_DESKTOP_BINDIR="@CMAKE_INSTALL_FULL_BINDIR@"
+export OCTOFOX_DESKTOP_INTEGRATIONS="@CMAKE_INSTALL_FULL_DATADIR@/traineros/integrations"
 export OCTOFOX_DESKTOP_LIBEXEC="$session_dir"
 for tool in sway swaymsg swaylock swayidle dbus-update-activation-environment; do
     command -v "$tool" >/dev/null || { echo "OctoFox Desktop requires $tool." >&2; exit 1; }

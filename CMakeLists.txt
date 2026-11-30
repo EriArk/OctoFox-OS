@@ -812,6 +812,8 @@ if(BUILD_TESTING)
         add_test(NAME ngpc_link COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/NgpcLinkTests.py)
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             add_test(NAME desktop_devices COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_desktop_devices.py)
+            add_test(NAME desktop_policy COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_desktop_policy.py)
+            add_test(NAME desktop_bus COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_desktop_bus.py)
         endif()
         add_test(NAME apps_service COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_apps_service.py)
         add_test(NAME emulator_support_install COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/EmulatorSupportInstallTests.py)
@@ -1162,7 +1164,7 @@ endif()
 install(FILES assets/avatar/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/avatar)
 install(FILES packaging/crates/catalogue.py packaging/crates/catalogue-key.pem packaging/crates/installer.py
     packaging/crates/launch.py packaging/crates/packages.json DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/crates)
-install(FILES packaging/integrations/apps-service.py packaging/integrations/sway_workspace.py packaging/integrations/desktop_devices.py packaging/integrations/linux_settings.py packaging/integrations/overlay_support.py
+install(FILES packaging/integrations/apps-service.py packaging/integrations/sway_workspace.py packaging/integrations/desktop_devices.py packaging/integrations/linux_settings.py packaging/integrations/desktop_bus.py packaging/integrations/desktop_system.py packaging/integrations/overlay_support.py
     packaging/integrations/keyboard_input.py packaging/integrations/game_input.py
     packaging/integrations/steam_session.py packaging/integrations/steam_library.py
     packaging/integrations/apps_input.py packaging/integrations/adventure-overlay.py DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/integrations)
@@ -1186,7 +1188,7 @@ if(OCTOFOX_DESKTOP_SESSION AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_source_files_properties(src/app/DesktopSurface.cpp PROPERTIES COMPILE_DEFINITIONS OCTOFOX_LAYER_SHELL)
     configure_file(packaging/desktop/session octofox-desktop/session @ONLY)
     configure_file(packaging/desktop/octofox-desktop.desktop.in octofox-desktop.desktop @ONLY)
-    install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/octofox-desktop/session" packaging/desktop/start-shell packaging/desktop/start-services packaging/desktop/preview
+    install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/octofox-desktop/session" packaging/desktop/start-shell packaging/desktop/start-services packaging/desktop/session-policy packaging/desktop/preview
         DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/octofox-desktop)
     install(FILES packaging/desktop/octofox-portals.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal)
     install(FILES packaging/desktop/sway.conf DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/octofox-desktop)

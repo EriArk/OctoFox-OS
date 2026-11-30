@@ -17,6 +17,31 @@ class AppsTests:public QObject {
         apps.accept({{"event","ready"}});
     }
 private slots:
+    void quickAppsGroupsWindowsAndFocusesChosenWindowId() {
+        AppsController apps;
+        const QJsonArray choices{
+            QJsonObject{{"id","41"},{"label","Notes"}},
+            QJsonObject{{"id","58"},{"label","Draft"}}
+        };
+        apps.accept({{"event","ready"}});
+        apps.accept({{"event","workspace"},{"layout",QJsonObject{{"mode","workspace"}}}});
+        apps.accept({{"event","catalogue"},{"rows",QJsonArray{
+            QJsonObject{{"id","writer.desktop"},{"name","Writer"},{"windowChoices",choices}},
+            QJsonObject{{"id","window:58"},{"name","Draft"},{"groupChild",true}}
+        }}});
+        apps.accept({{"event","state"},{"running",QJsonArray{"writer.desktop","window:58"}}});
+        QCOMPARE(apps.rail().size(),1);
+        QSignalSpy commands(&apps,&AppsController::commandRequested);
+        apps.open(0,true);
+        QCOMPARE(apps.menu().size(),2);
+        QVERIFY(commands.isEmpty());
+        apps.menuAction(1);
+        QCOMPARE(commands.size(),1);
+        const auto command=commands.takeFirst().first().toJsonObject();
+        QCOMPARE(command["action"].toString(),QString("choose-window"));
+        QCOMPARE(command["target"].toString(),QString("58"));
+        QVERIFY(apps.menu().isEmpty());
+    }
     void resizedGridKeepsSelectionAndUsesVisibleRowWidth() {
         AppsController apps;
         QJsonArray rows;

@@ -1,0 +1,109 @@
+#!/usr/bin/python3
+"""Own idle handling and removable-volume automount during a physical OctoFox seat."""
+
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+if os.getenv("OCTOFOX_OWN_SEAT") != "1":
+    sys.exit(0)
+sys.path.insert(0, os.environ["OCTOFOX_DESKTOP_INTEGRATIONS"])
+from desktop_system import policy
+
+LOCK = "swaylock -f -c 123737"
+if sys.argv[1:] == ["lid"]:
+    if policy()["lid"] == "lock":
+        os.execlp("swaylock", "swaylock", "-f", "-c", "123737")
+    sys.exit(0)
+
+stopping = False
+
+
+def stop(*args):
+    global stopping
+    stopping = True
+
+
+signal.signal(signal.SIGTERM, stop)
+signal.signal(signal.SIGINT, stop)
+children = {}
+inhibitor = None
+old = {}
+
+
+def terminate(name):
+    child = children.pop(name, None)
+    if child and child.poll() is None:
+        child.terminate()
+        try:
+            child.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait()
+
+
+try:
+    while not stopping and Path(os.environ["SWAYSOCK"]).is_socket():
+        current = policy()
+        if (
+            any(current[k] != old.get(k) for k in ("blank", "lock"))
+            or "idle" not in children
+            or children["idle"].poll() is not None
+        ):
+            terminate("idle")
+            args = ["swayidle", "-w", "lock", LOCK, "before-sleep", LOCK]
+            if current["lock"]:
+                args += ["timeout", str(current["lock"] * 60), LOCK]
+            if current["blank"]:
+                args += [
+                    "timeout",
+                    str(current["blank"] * 60),
+                    "swaymsg 'output * power off'",
+                    "resume",
+                    "swaymsg 'output * power on'",
+                ]
+            if old:
+                subprocess.run(
+                    ["swaymsg", "output * power on"], stdout=subprocess.DEVNULL
+                )
+            children["idle"] = subprocess.Popen(args)
+        if current["lid"] == "system" and inhibitor is not None:
+            os.close(inhibitor)
+            inhibitor = None
+        elif current["lid"] != "system" and inhibitor is None:
+            import dbus
+
+            try:
+                manager = dbus.SystemBus().get_object(
+                    "org.freedesktop.login1", "/org/freedesktop/login1"
+                )
+                inhibitor = manager.Inhibit(
+                    "handle-lid-switch",
+                    "OctoFox Desktop",
+                    "Desktop lid preference",
+                    "block",
+                    dbus_interface="org.freedesktop.login1.Manager",
+                ).take()
+            except dbus.DBusException as exc:
+                print(exc, file=sys.stderr)
+        if current["automount"] and (
+            "mount" not in children or children["mount"].poll() is not None
+        ):
+            try:
+                children["mount"] = subprocess.Popen(
+                    ["udiskie", "--no-tray", "--no-notify"]
+                )
+            except FileNotFoundError:
+                print("udiskie is required for automount", file=sys.stderr)
+        elif not current["automount"]:
+            terminate("mount")
+        old = current
+        time.sleep(2)
+finally:
+    for key in list(children):
+        terminate(key)
+    if inhibitor is not None:
+        os.close(inhibitor)

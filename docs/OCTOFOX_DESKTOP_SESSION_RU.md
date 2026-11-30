@@ -149,3 +149,17 @@ Scopes: appearance/personal preferences per user/profile; физические d
 - Сохранить существующий launcher/library, Steam/Proton/RetroArch, achievements, lobbies/Fluxer, saves, Ship Home и ин-игровые overlays. Не считать установку на устройство, публикацию/OTA или прохождение всех тестов выполненным без фактического evidence.
 
 **Открыто:** конкретный desktop compositor после интеграционного теста и NVIDIA, точные breakpoints/размеры мини-панелей и Settings, default hotkeys и window rules, конкретная группировка секций, distro support matrix, per-output shell behavior и измеренные бюджеты. Не считать примерные комбинации/размеры или неподдерживаемые hardware options утверждёнными. Принято: самостоятельная сессия, неизменный каркас, компактный красивый ПКМ/Select, адаптивные сетки, Workspace и Overlay, настоящие окна, единые расширенные системные Settings во всех режимах.
+
+### Сборка и установка на PikaOS 4
+
+В полном checkout с ресурсами проекта установите зависимости сборки и соберите нативный пакет. Для установки готового пакета достаточно последней команды. APT установит зависимости рабочего стола. Запись **OctoFox Desktop** появится в списке сеансов GDM.
+
+```sh
+sudo apt install build-essential git cmake ninja-build pkg-config dpkg-dev desktop-file-utils python3 qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-websockets-dev qt6-webengine-dev qt6-quick3d-dev qt6-quicktimeline-dev qtkeychain-qt6-dev libssl-dev libarchive-dev libsdl2-dev libfm-qt-dev libglib2.0-dev libxcb1-dev libpipewire-0.3-dev liblayershellqtinterface-dev
+cmake -S . -B build-desktop -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF -DOCTOFOX_DESKTOP_SESSION=ON
+cmake --build build-desktop
+packaging/desktop/build-deb build-desktop dist
+sudo apt install ./dist/octofox-desktop_*.deb
+```
+
+При следующем обычном входе выберите **OctoFox Desktop** в меню сеансов. Для предварительного просмотра из текущего рабочего стола запустите `/usr/libexec/octofox-desktop/preview`. Блокировка, гашение дисплея, обработка крышки и автомонтирование действуют в самостоятельном сеансе.

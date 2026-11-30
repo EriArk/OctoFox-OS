@@ -13,5 +13,4 @@ systemctl --user start --no-block xdg-desktop-autostart.target || :
 for agent in /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 /usr/bin/lxqt-policykit-agent /usr/libexec/polkit-kde-authentication-agent-1; do
     if [ -x "$agent" ]; then "$agent" & break; fi
 done
-# PAM and the Wayland session-lock protocol own authentication and input.
-exec swayidle -w timeout 600 'swaylock -f -c 123737' lock 'swaylock -f -c 123737' before-sleep 'swaylock -f -c 123737'
+exec "$OCTOFOX_DESKTOP_LIBEXEC/session-policy"

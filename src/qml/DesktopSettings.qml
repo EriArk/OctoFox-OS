@@ -40,8 +40,28 @@ ScrollView {
                 model:root.apps.workspace.shortcuts || []
                 RowLayout {
                     required property var modelData
-                    Label { Layout.preferredWidth:170; color:Theme.ink; text:({"showDesktop":"Show desktop","switchRoom":"Previous workspace","float":"Float or tile","fullscreen":"Fullscreen","close":"Close window"})[modelData.id] }
-                    ComboBox { model:modelData.choices; currentIndex:modelData.choices.indexOf(modelData.value); onActivated:root.apps.windowAction("shortcut",modelData.id,currentText) }
+                    Label { Layout.preferredWidth:170; color:Theme.ink; text:({"showDesktop":"Show desktop","switchRoom":"Previous workspace","float":"Float or tile","fullscreen":"Fullscreen","close":"Close window","maximize":"Maximize window","nextWindow":"Next window","splitHorizontal":"Split horizontally","splitVertical":"Split vertically"})[modelData.id] }
+                    Button {
+                        id:capture
+                        property bool recording:false
+                        text:recording?"Press a shortcut…":modelData.value
+                        onClicked:{ recording=true; forceActiveFocus(); root.apps.windowAction("shortcut-capture","","start"); expiry.restart() }
+                        function end(){ if(recording){ recording=false; expiry.stop(); root.apps.windowAction("shortcut-capture","","end") } }
+                        onActiveFocusChanged: if(!activeFocus)end()
+                        onVisibleChanged: if(!visible)end()
+                        Timer { id:expiry; interval:10000; onTriggered:capture.end() }
+                        Keys.onShortcutOverride: event=>{ if(recording)event.accepted=true }
+                        Keys.onPressed: event=>{
+                            if(!recording)return
+                            event.accepted=true
+                            if(event.key===Qt.Key_Escape){end();return}
+                            if([Qt.Key_Control,Qt.Key_Meta,Qt.Key_Shift,Qt.Key_Alt].includes(event.key))return
+                            const names={[Qt.Key_Backspace]:"BackSpace",[Qt.Key_Delete]:"Delete",[Qt.Key_Insert]:"Insert",[Qt.Key_Pause]:"Pause",[Qt.Key_Print]:"Print",[Qt.Key_Enter]:"KP_Enter",[Qt.Key_Space]:"space",[Qt.Key_Tab]:"Tab",[Qt.Key_Backtab]:"Tab",[Qt.Key_Left]:"Left",[Qt.Key_Right]:"Right",[Qt.Key_Up]:"Up",[Qt.Key_Down]:"Down",[Qt.Key_Home]:"Home",[Qt.Key_End]:"End",[Qt.Key_Return]:"Return",[Qt.Key_PageUp]:"Page_Up",[Qt.Key_PageDown]:"Page_Down"}
+                            const key=names[event.key] || (event.key>=Qt.Key_F1 && event.key<=Qt.Key_F24 ? "F"+(1+event.key-Qt.Key_F1) : (event.key>0 && event.key<=0x10ffff ? (/^[a-z0-9]$/i.test(String.fromCodePoint(event.key)) ? String.fromCodePoint(event.key).toLowerCase() : "U"+event.key.toString(16).padStart(4,"0")) : ""))
+                            const mods=[[Qt.MetaModifier,"Mod4"],[Qt.ControlModifier,"Control"],[Qt.AltModifier,"Mod1"],[Qt.ShiftModifier,"Shift"]].filter(v=>(v[0]&event.modifiers)!==0).map(v=>v[1])
+                            end();root.apps.windowAction("shortcut",modelData.id,[...mods,key].join("+"))
+                        }
+                    }
                 }
             }
             Label { Layout.fillWidth:true; wrapMode:Text.WordWrap; text:root.apps.workspace.mode==="overlay"?"Application windows stay above the tab you are using. Use the Show desktop shortcut to hide or restore them.":"Apps → Workspace holds your open windows. Return there to continue where you left off."; color:Theme.muted }

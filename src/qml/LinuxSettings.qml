@@ -23,6 +23,12 @@ ScrollView {
     property string pendingPermission:""
     onVisibleChanged: { pendingPermission=""; pendingAccount=""; refresh() }
     function refresh() { apps.systemSetting(visible && page!=="system-tools" ? page : "", "read") }
+    function sizeText(bytes) {
+        const units=["B","KiB","MiB","GiB","TiB"]
+        let i=0
+        while(bytes>=1024 && i<units.length-1){bytes/=1024; ++i}
+        return bytes.toLocaleString(Qt.locale(),"f",i?1:0)+" "+units[i]
+    }
     function apply(op, target, value) { apps.systemSetting(page, op, target, String(value)) }
     onPageChanged: { pendingPermission=""; pendingAccount=""; if (visible) refresh() }
     property string pendingAccount: ""
@@ -110,6 +116,91 @@ ScrollView {
             }
         }
         ComboBox { visible:root.page==="power-profiles" && count>0; model:root.data.profiles || []; currentIndex:model.indexOf(root.data.current); onActivated:root.apply("profile","",currentText) }
+        ColumnLayout {
+            visible: root.page === "power-profiles" && !!root.data.page
+            Layout.fillWidth: true
+            Label { text: "Desktop session"; font.bold: true; color: Theme.ink }
+            Repeater {
+                model: [["blank","Turn off display"],["lock","Lock screen"]]
+                RowLayout {
+                    required property var modelData
+                    Label { text: modelData[1]; color: Theme.ink; Layout.fillWidth: true }
+                    ComboBox {
+                        property var minutes: [0,1,2,5,10,15,30,60]
+                        model: minutes.map(m => m ? m + " min" : "Never")
+                        currentIndex: minutes.indexOf(root.data[modelData[0]])
+                        onActivated: root.apply(modelData[0],"",minutes[currentIndex])
+                    }
+                }
+            }
+            RowLayout {
+                visible: !!root.data.lidPresent
+                Label { text: "When lid closes"; color: Theme.ink; Layout.fillWidth: true }
+                ComboBox {
+                    property var values: ["system","lock","ignore"]
+                    model: ["System default","Lock screen","Stay awake"]
+                    currentIndex: values.indexOf(root.data.lid)
+                    onActivated: root.apply("lid","",values[currentIndex])
+                }
+            }
+        }
+        ColumnLayout {
+            visible: root.page === "storage-devices"
+            Layout.fillWidth: true
+            CheckBox { text: "Automatically mount removable drives in OctoFox Desktop"; checked: !!root.data.automount; onClicked: root.apply("automount","",checked) }
+            Label { visible: !!root.data.driveError || !root.data.drives?.length; text: root.data.driveError || "No removable volumes"; color: Theme.muted; Layout.fillWidth:true; wrapMode: Text.Wrap }
+            Repeater {
+                model: root.data.drives || []
+                ColumnLayout {
+                    required property var modelData
+                    Label { text: modelData.name + " · " + root.sizeText(modelData.size) + (modelData.mounted.length ? " · " + modelData.mounted.join(", ") : ""); textFormat: Text.PlainText; color:Theme.ink; Layout.fillWidth:true; wrapMode:Text.WrapAnywhere }
+                    RowLayout {
+                        Button { text: modelData.mounted.length ? "Unmount" : "Mount"; onClicked: root.apply(modelData.mounted.length ? "unmount" : "mount",modelData.id,"") }
+                        Button { text:"Safely eject"; enabled: modelData.eject; onClicked: root.apply("eject",modelData.id,"") }
+                    }
+                }
+            }
+            Label { text:"Thumbnail cache"; color:Theme.ink; font.bold:true }
+            Label { visible: !!root.data.cache?.token; color:Theme.ink; text:root.sizeText(root.data.cache?.size || 0)+" · "+(root.data.cache?.count || 0)+" thumbnails" }
+            RowLayout {
+                Button { text:"Preview cleanup"; onClicked: root.apply("preview","","") }
+                Button { visible: !!root.data.cache?.count; text:"Clear these thumbnails"; onClicked:root.apply("clear","",root.data.cache.token) }
+            }
+        }
+        ColumnLayout {
+            id:proxyForm
+            visible: root.page === "system-proxy" && !!root.data.proxy
+            Layout.fillWidth:true
+            property bool edited: false
+            property var saved: root.data.proxy
+            function reload() {
+                if (!saved) return
+                mode.currentIndex=mode.modes.indexOf(saved.mode)
+                pac.text=saved.url; httpHost.text=saved.http; httpsHost.text=saved.https
+                httpPort.text=String(saved.httpPort || 8080); httpsPort.text=String(saved.httpsPort || 8080)
+            }
+            onSavedChanged: if(!edited) reload()
+            onVisibleChanged: if(!visible) edited=false
+            Label { text:"Proxy for applications using desktop network settings"; color:Theme.ink; wrapMode:Text.Wrap; Layout.fillWidth:true }
+            ComboBox { id:mode; property var modes:["none","manual","auto"]; model:["Direct connection","Manual proxy","Automatic configuration"]; onActivated:proxyForm.edited=true }
+            TextField { id:pac; visible:mode.currentIndex===2; Layout.fillWidth:true; placeholderText:"Configuration URL"; onTextEdited:proxyForm.edited=true }
+            GridLayout {
+                visible:mode.currentIndex===1; columns:3; Layout.fillWidth:true
+                Label { text:"HTTP"; color:Theme.ink }
+                TextField { id:httpHost; Layout.fillWidth:true; placeholderText:"Host"; onTextEdited:proxyForm.edited=true }
+                TextField { id:httpPort; Layout.preferredWidth:75; placeholderText:"Port"; validator:IntValidator{bottom:1;top:65535} onTextEdited:proxyForm.edited=true }
+                Label { text:"HTTPS"; color:Theme.ink }
+                TextField { id:httpsHost; Layout.fillWidth:true; placeholderText:"Host"; onTextEdited:proxyForm.edited=true }
+                TextField { id:httpsPort; Layout.preferredWidth:75; placeholderText:"Port"; validator:IntValidator{bottom:1;top:65535} onTextEdited:proxyForm.edited=true }
+            }
+            RowLayout {
+                Button { text:"Apply"; enabled:proxyForm.edited && !root.data.busy; onClicked:{
+                    root.apply("save","",JSON.stringify({mode:mode.modes[mode.currentIndex],url:pac.text,http:httpHost.text,httpPort:httpPort.text,https:httpsHost.text,httpsPort:httpsPort.text}))
+                    proxyForm.edited=false
+                }}
+                Button { text:"Reset edits"; enabled:proxyForm.edited; onClicked:{proxyForm.edited=false;proxyForm.reload()} }
+            }
+        }
         Repeater {
             model:root.page==="sound-devices"?[["Outputs","outputs","sink","output"],["Microphones","inputs","source","input"],["Application mixer","streams","sink-input",""]]:[]
             ColumnLayout {
