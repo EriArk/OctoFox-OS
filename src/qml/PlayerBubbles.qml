@@ -36,7 +36,9 @@ Item {
         for(let i=0;i<3;i++)result.push({id:["mic","deaf","comments"][i],rect:Qt.rect(bubbleLeft+panelWidth-(90-i*28)*unit,bubbleTop+controlsTop,28*unit,30*unit)})
         return result
     }
-    onWidthChanged: controller.setDisplay((Theme.television?"tv":"handheld")+":"+(width>height?"landscape":"portrait"))
+    readonly property string displayKey: (Theme.television ? "tv" : "handheld") + ":" + (width > height ? "landscape" : "portrait")
+    onDisplayKeyChanged: if (controller) controller.setDisplay(displayKey)
+    Component.onCompleted: controller.setDisplay(displayKey)
     onVisibleChanged: if(!visible)cancelDrag()
     function cancelDrag(){heldPeople=null;pressed="";dragX=0;dragY=0;dragged=false}
     function pointer(target,phase,point){

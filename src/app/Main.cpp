@@ -68,6 +68,7 @@
 #include <QIcon>
 #include <QPainter>
 #include <QGuiApplication>
+#include "GamescopeOutput.h"
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -1367,6 +1368,10 @@ int main(int argc, char* argv[]) {
         }
         SpriteArt sprites(parser.isSet("sprite-dir") ? parser.value("sprite-dir") : smoke || parser.isSet("ephemeral")
             ? QString() : pokemonModule(shell).manifest().assetRoot(reportBase,"sprites",QDir(reportBase).filePath("artwork/sprites")));
+        const auto displayHint = qEnvironmentVariable("OCTOFOX_DISPLAY_HINT");
+        const bool handheldSession = displayHint == "handheld" || displayHint == "tv"
+            || (displayHint.isEmpty() && platform.dedicatedSession());
+        GamescopeOutput gamescopeOutput(handheldSession && app.platformName() == "xcb");
         QQmlApplicationEngine engine;
         // Built-in adapters import the shared module from compiled resources.
         // The installed executable has no build-directory qmldir beside it.
@@ -1385,9 +1390,9 @@ int main(int argc, char* argv[]) {
             for (const auto& error : errors) diagnostics.append(error.toString());
         });
         engine.rootContext()->setContextProperty("shellController", &shell);
-        const auto displayHint = qEnvironmentVariable("OCTOFOX_DISPLAY_HINT");
-        engine.rootContext()->setContextProperty("sessionHandheldDisplay",
-            displayHint == "handheld" || (displayHint.isEmpty() && platform.dedicatedSession()));
+        engine.rootContext()->setContextProperty("sessionHandheldDisplay", handheldSession);
+        engine.rootContext()->setContextProperty("sessionDockedAtBoot", displayHint == "tv");
+        engine.rootContext()->setContextProperty("gamescopeOutput", &gamescopeOutput);
         engine.rootContext()->setContextProperty("controllerInput", &input);
         engine.rootContext()->setContextProperty("sessionState", &session);
         engine.rootContext()->setContextProperty("adventureLaunch", &adventureLaunch);

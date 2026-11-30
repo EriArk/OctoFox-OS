@@ -243,7 +243,9 @@ private slots:
         // the other factor of two, not our density policy.
         QCOMPARE(displayDensity(1920,1080,1920,1080,"handheld",100)*2,4.0);
         QCOMPARE(displayDensity(3840,2160,3840,2160,"auto",100),1.0);
-        QVERIFY(displayDensity(1920,1080,1920,1080,"tv",100)>2.0);
+        QCOMPARE(displayDensity(1920,1080,1920,1080,"tv",100),2.25);
+        QCOMPARE(displayDensity(3840,2160,3840,2160,"tv",100),4.5);
+        QCOMPARE(displayDensity(1280,720,1280,720,"tv",100),1.5);
         QCOMPARE(displayDensity(1920,1080,1920,1080,"handheld",75),1.5);
         QCOMPARE(displayDensity(1920,1080,800,450,"handheld",150),1.0);
         const auto density=displayDensity(1920,1080,1280,800,"handheld",100);

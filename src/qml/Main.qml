@@ -15,8 +15,16 @@ Window {
     // Gamescope can mask the panel identity. Native Wayland exposes the current output.
     readonly property bool smallInternalPanel: /^(DSI|eDP|LVDS)/i.test(Screen.name)
         && Screen.pixelDensity > 0 && Math.hypot(Screen.width, Screen.height) / Screen.pixelDensity <= 235
-    readonly property string effectiveDisplayProfile: shell.settings.displayProfile === "auto"
-        ? (smallInternalPanel || (sessionHandheldDisplay && !/^(HDMI|DP-)/i.test(Screen.name)) ? "handheld" : "desktop") : shell.settings.displayProfile
+    readonly property string effectiveDisplayProfile: {
+        if (shell.settings.displayProfile !== "auto") return shell.settings.displayProfile
+        if (sessionHandheldDisplay) {
+            if (gamescopeOutput.external >= 0) return gamescopeOutput.external ? "tv" : "handheld"
+            if (/^(HDMI|DP-|DisplayPort)/i.test(Screen.name)) return "tv"
+            if (/^(DSI|eDP|LVDS)/i.test(Screen.name)) return "handheld"
+            return sessionDockedAtBoot ? "tv" : "handheld"
+        }
+        return smallInternalPanel ? "handheld" : "desktop"
+    }
     readonly property real uiScale: shell.settings.displayDensity(Screen.width, Screen.height,
         width, height, effectiveDisplayProfile, shell.settings.interfaceScale)
     Binding { target: controllerInput; property: "pointerMode"; value: !shell.social.incomingCall.id && (filesPane.takesFocus || browserPane.takesFocus) && (!adventureLaunch.active || adventureLaunch.minimized) && !sessionState.blocked }

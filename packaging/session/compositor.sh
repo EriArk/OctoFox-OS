@@ -6,9 +6,6 @@ export ENABLE_GAMESCOPE_WSI=1
 unset DISPLAY WAYLAND_DISPLAY SESSION_MANAGER
 eval "$(/usr/libexec/armada/device-env)"
 args=(--backend drm --expose-wayland --force-windows-fullscreen)
-if [ -n "${ARMADA_PRIMARY_CONNECTOR:-}" ]; then
-    args+=(--prefer-output "$ARMADA_PRIMARY_CONNECTOR")
-fi
 # Give applications and games a handheld-sized desktop. Gamescope still drives
 # the physical panel at its native resolution, including portrait-mounted LCDs.
 # Use the display defaults when docked or when the preferred mode is unknown.
@@ -18,8 +15,10 @@ for output in /sys/class/drm/card*-{HDMI,DP}-*/status; do
 done
 export OCTOFOX_DISPLAY_HINT=desktop
 case "${ARMADA_PRIMARY_CONNECTOR:-}" in
-    DSI-*|eDP-*)
-        if ! $external; then export OCTOFOX_DISPLAY_HINT=handheld; fi
+    DSI-*|eDP-*|LVDS-*)
+        # Gamescope ranks an explicitly named connector after the wildcard here.
+        args+=(--prefer-output "*,$ARMADA_PRIMARY_CONNECTOR")
+        if $external; then export OCTOFOX_DISPLAY_HINT=tv; else export OCTOFOX_DISPLAY_HINT=handheld; fi
         for panel in /sys/class/drm/card*-"$ARMADA_PRIMARY_CONNECTOR"/modes; do
             if ! $external && [[ -r "$panel" ]] && read -r mode < "$panel" && [[ "$mode" =~ ^([0-9]{3,4})x([0-9]{3,4})$ ]]; then
                 width=${BASH_REMATCH[1]}; height=${BASH_REMATCH[2]}
@@ -32,6 +31,7 @@ case "${ARMADA_PRIMARY_CONNECTOR:-}" in
             fi
             break
         done ;;
+    ?*) args+=(--prefer-output "$ARMADA_PRIMARY_CONNECTOR") ;;
 esac
 if [ -n "${ARMADA_PANEL_ORIENTATION:-}" ]; then
     args+=(--force-orientation "$ARMADA_PANEL_ORIENTATION")
