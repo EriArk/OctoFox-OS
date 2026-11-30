@@ -322,6 +322,18 @@ Window {
             }
             FaceStep { objectName: "face-next"; forward: true; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("R2") }
         }
+        Item {
+            id: toolMount
+            readonly property bool filesActive: shell.primaryId === "apps" && shell.appsFace === "files"
+            width: filesActive ? filesTab.width : browserTab.width
+            height: Theme.adventureTabHeight
+            x: viewport.width - width - 16
+            readonly property bool firstRow: x >= (faceNavigation.inHeader
+                ? faceNavigation.x + faceNavigation.width : primaryTabs.x + primaryTabs.width) + 12
+            readonly property bool separateRow: !firstRow && !faceNavigation.inHeader && x < faceNavigation.x + faceNavigation.width + 12
+            y: browserPane.expanded ? 0 : firstRow ? Theme.topRimHeight
+                : Theme.brandHeight + Theme.screenBevel + (separateRow ? faceNavigation.height + 5 : 0)
+        }
         Text {
             id: headerInfo
             objectName: "header-context"
@@ -344,8 +356,10 @@ Window {
         Item {
             id: screen
             objectName: "primary-screen"
-            readonly property real pageTopInset: !faceNavigation.visible || faceNavigation.inHeader
-                ? Theme.brandHeight + Theme.screenBevel - Theme.screenTop : Theme.contentTopInset
+            readonly property real pageTopInset: Math.max(!faceNavigation.visible || faceNavigation.inHeader
+                ? Theme.brandHeight + Theme.screenBevel - Theme.screenTop : Theme.contentTopInset,
+                (toolMount.filesActive || browserPane.active) && !browserPane.expanded
+                    ? toolMount.y + toolMount.height + 4 - Theme.screenTop : 0)
             x: Theme.screenBounds.x; y: Theme.screenBounds.y
             width: Theme.screenBounds.width; height: Theme.screenBounds.height
             Item {
@@ -380,6 +394,9 @@ Window {
             id: browserPane
             flow: shell.browser
             controlsRight: browserTab.x + browserTab.width - x
+            controlsLeft: browserTab.x - x
+            controlsTop: browserTab.y - y
+            cursorParent: viewport
             active: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "browser"
             foreground: active && window.visible && window.active
             gameRunning: adventureLaunch.active && !adventureLaunch.minimized
@@ -403,14 +420,10 @@ Window {
             id: browserTab
             flow: browserPane.toolFlow
             visible: browserPane.active
-            x: browserPane.expanded ? (parent.width-width)/2 : availableLeft + (availableWidth - width) / 2
-            y: (browserPane.expanded ? parent.height : Theme.footerTop)-height
-            width: browserPane.expanded ? Math.min(430,parent.width-30) : Math.min(460, availableWidth)
-            z: browserPane.expanded ? 1.9 : 1
+            x: toolMount.x; y: toolMount.y
+            z: 2
             takesFocus: browserPane.takesFocus
             recessed: !browserPane.takesFocus || shell.drawerOpen || shell.quickAppsOpen || (!!browserPane.popup && !browserPane.listPopover)
-            Behavior on x { NumberAnimation {duration:Theme.motion(180);easing.type:Easing.InOutCubic} }
-            Behavior on y { NumberAnimation {duration:Theme.motion(180);easing.type:Easing.InOutCubic} }
         }
         MouseArea {
             anchors.fill: parent; z: bazaarPreview.active || window.inventoryOpen ? 2.8 : browserPane.expanded ? 1.95 : 1
@@ -438,10 +451,10 @@ Window {
         }
         FilesControlTab {
             id: filesTab
-            anchors.bottom: footer.top; flow: shell.files; z: 1
+            x: toolMount.x; y: toolMount.y; flow: shell.files; z: 2
             visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"
             takesFocus: filesPane.takesFocus
-            recessed: shell.drawerOpen || shell.quickAppsOpen || drawer.panelVisible || quickDrawer.panelVisible
+            recessed: !takesFocus || shell.drawerOpen || shell.quickAppsOpen || drawer.panelVisible || quickDrawer.panelVisible
         }
         FilesPopup { anchors.fill: parent; z: 7; flow: shell.files }
         Item {
@@ -452,11 +465,12 @@ Window {
             Connections { target: controllerInput; function onPointerMoved(dx,dy) {
                 if(!filesPane.takesFocus)return
                 filesPointer.x=Math.max(Theme.screenBounds.x+3,Math.min(Theme.screenBounds.x+Theme.screenBounds.width-12,filesPointer.x+dx))
-                filesPointer.y=Math.max(Theme.screenBounds.y+screen.pageTopInset,Math.min(Theme.footerTop-12,filesPointer.y+dy))
+                const overTools = filesPointer.x >= filesTab.x && filesPointer.x < filesTab.x + filesTab.width
+                filesPointer.y=Math.max(overTools ? filesTab.y : Theme.screenBounds.y+screen.pageTopInset,Math.min(Theme.footerTop-12,filesPointer.y+dy))
                 pointerTimer.restart()
                 const point=filesPane.mapFromItem(filesPointer.parent,filesPointer.x,filesPointer.y)
-                if(filesPointer.y >= Theme.footerTop-filesTab.height && filesPointer.x>=filesTab.x) filesTab.point(filesPointer.x-filesTab.x)
-                else filesPane.point(point.x,point.y)
+                if(overTools && filesPointer.y < filesTab.y + filesTab.height) filesTab.point(filesPointer.x-filesTab.x,filesPointer.y-filesTab.y)
+                else if(point.y>=0) filesPane.point(point.x,point.y)
             } }
         }
         Item {
@@ -593,7 +607,7 @@ Window {
             }
             readonly property var actions: {
                 if(shell.social.incomingCall.id) return localActions
-                if(shell.apps.menu.length) return [hint("??","Choose"),hint("A","Select"),hint("B","Back")]
+                if(shell.apps.menu.length) return [hint("↑↓","Choose"),hint("A","Select"),hint("B","Back")]
                 if(shell.quickAppsOpen && !shell.apps.menu.length) return [hint("←→","Apps"),hint("A","Open"),hint("Select","Options"),hint("X","Close"),hint("Y","Recent games")]
                 if(shell.keyboard.open || shell.menuOpen || shell.homeMenuOpen || shell.notice.length || !shell.chooseAdventureAvailable) return localActions
                 let result = localActions.filter(function(item) { return item.button !== "X" && item.button !== "Y" })
@@ -688,9 +702,9 @@ Window {
         }
         AccountProfilePanel { width: parent.width; height: Theme.footerTop; shell: shellController; z: 2.5 }
         AppsMenu {
-            x: screen.x; y: screen.y; width: screen.width; height: screen.height
-            flow: shell.apps; z: 2
-            visible: shell.apps.menu.length > 0 && !shell.serviceOpen && !shell.menuOpen
+            anchors.fill: parent; anchors.bottomMargin: Theme.footerHeight
+            flow: shell.apps; z: 3.2
+            visible: shell.apps.menu.length > 0 && (!shell.serviceOpen || (window.inventoryOpen && shell.quickAppsOpen)) && !shell.menuOpen
         }
         KeyboardPanel {
             id: keyboardPanel

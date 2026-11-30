@@ -2410,7 +2410,7 @@ void ShellController::dispatch(Action action) {
         if(action==Action::Secondary || action==Action::ToggleContinue)files_.leave();
     }
     if(!keyboard_.isOpen() && !menuOpen_ && !homeMenuOpen_ && !apps_.menu().isEmpty()) {
-        if(action==Action::Secondary || action==Action::ToggleContinue)apps_.menuAction(3);
+        if(action==Action::Secondary || action==Action::ToggleContinue)apps_.dispatch(Action::Back);
         else if(action!=Action::PreviousPage && action!=Action::NextPage && action!=Action::SystemMenu && action!=Action::Home) {
             apps_.dispatch(action);return;
         }

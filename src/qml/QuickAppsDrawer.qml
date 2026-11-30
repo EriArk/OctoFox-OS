@@ -5,6 +5,7 @@ ChassisDrawer {
     required property var shell
     objectName: "quick-apps-drawer"
     expanded: shell.quickAppsOpen
+    expandedWidth: Math.min(Theme.screenBounds.width, 1080)
     expandedHeight: 100
     contentTop: 12
     button: "X"; label: "Quick Apps"; toggleName: "quick-apps-handle"

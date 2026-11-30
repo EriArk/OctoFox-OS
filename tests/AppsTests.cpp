@@ -159,6 +159,20 @@ for line in sys.stdin: pass
         apps.accept({{"event","state"},{"running",QJsonArray{"z.desktop"}},{"current",""}});
         QCOMPARE(apps.focusIndex(),0);QCOMPARE(apps.rail().size(),1);
     }
+    void runningAppCanBeClosedFromQuickApps() {
+        AppsController apps; seed(apps);
+        const auto id=apps.rows().first().toMap()["id"].toString();
+        apps.accept({{"event","state"},{"running",QJsonArray{id}}});
+        QSignalSpy commands(&apps,&AppsController::commandRequested);
+        apps.options(0,true);
+        QCOMPARE(apps.menu().at(3).toMap()["action"].toString(),QString("close"));
+        apps.menuAction(-1);
+        QVERIFY(commands.isEmpty());
+        apps.options(0,true);
+        apps.menuAction(3);
+        QCOMPARE(commands.count(),1);
+        QCOMPARE(commands.first()[0].toJsonObject(),(QJsonObject{{"command","close"},{"id",id}}));
+    }
     void favoriteCapacityBlocksNewPinsWithoutDeletingSavedFavorites() {
         QTemporaryDir dir;AppsController apps;apps.configure(dir.path(),"alice");seed(apps);
         apps.setFavoriteCapacity(1);apps.options(0);apps.menuAction(0);

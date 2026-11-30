@@ -282,9 +282,21 @@ QVariantList AppsController::menu() const {
     if(menuId_.isEmpty())return {};
     if(menuId_.startsWith("window:"))return {QVariantMap{{"label",tr("Close window")}},QVariantMap{{"label",tr("Back")}}};
     if(menuId_.startsWith("game:"))return {QVariantMap{{"label","Back"}}};
-    return {QVariantMap{{"label",favorites_.contains(menuId_)?"Remove favorite":visibleFavoriteCount()>=favoriteCapacity_?"Favorites full - remove one":"Add to favorites"}},
+    QVariantList items{QVariantMap{{"label",favorites_.contains(menuId_)?"Remove favorite":visibleFavoriteCount()>=favoriteCapacity_?"Favorites full - remove one":"Add to favorites"}},
             QVariantMap{{"label",hiddenIds_.contains(menuId_)?"Show in Apps":"Hide from Apps"}},
-            QVariantMap{{"label",hidden_?"All applications":"Hidden applications"}},QVariantMap{{"label","Back"}}};
+            QVariantMap{{"label",hidden_?"All applications":"Hidden applications"}}};
+    if (running_.contains(menuId_) && menuId_ != "art.abysstail.octofox.ship-home.desktop"
+        && menuId_ != "traineros-pc-installer") {
+        for (const auto& entry : catalogue_) {
+            const auto row = entry.toMap();
+            if (row["id"] == menuId_ && row["gameId"].toString().isEmpty()) {
+                items.append(QVariantMap{{"label",tr("Close window")},{"action","close"}});
+                break;
+            }
+        }
+    }
+    items.append(QVariantMap{{"label",tr("Back")}});
+    return items;
 }
 bool AppsController::persist(const QSet<QString>& favorites,const QSet<QString>& hidden) {
     if(preferences_.isEmpty()) {status_="Choose a Trainer to save application preferences.";return false;}
@@ -310,7 +322,8 @@ void AppsController::menuAction(int index) {
     }
     else if(index==1){if(!hidden.remove(menuId_))hidden.insert(menuId_);persist(favorites,hidden);}
     else if(index==2){showHidden();return;}
-    else if(index!=3)return;
+    else if (menu().value(index).toMap()["action"] == "close")
+        emit commandRequested({{"command","close"},{"id",menuId_}});
     menuId_.clear();normalize(previous);emit changed();
 }
 void AppsController::showHidden(){hidden_=!hidden_;focus_=0;railFocused_=false;menuId_.clear();emit changed();}

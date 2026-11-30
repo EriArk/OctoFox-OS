@@ -157,7 +157,14 @@ Item {
         x: -1; y: root.height-root.panelHeight-15; width: root.width+2; height: root.panelHeight+15
         visible: root.panelVisible
         clip: true
+        readonly property bool spansScreen: root.expandedWidth >= Theme.screenBounds.width
+        Rectangle {
+            visible: !parent.spansScreen
+            x: -8; y: 15; width: root.width + 8; height: root.panelHeight + 12
+            radius: 12; color: Theme.chassis; border.color: Theme.rim
+        }
         Shape {
+        visible: parent.spansScreen
         x: 1; y: 15; width: root.width; height: root.panelHeight
         ShapePath {
             strokeColor: "transparent"; fillRule: ShapePath.OddEvenFill

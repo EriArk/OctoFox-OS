@@ -38,6 +38,9 @@ Item {
     property real pointerY: height/2
     property int dashboardFocus: -1
     property real controlsRight: width
+    property real controlsLeft: width
+    property real controlsTop: 0
+    property Item cursorParent: root
     onWidthChanged: if (pointerVisible) pointerX = Math.max(2, Math.min(width - 4, pointerX))
     onHeightChanged: if (pointerVisible) pointerY = Math.max(2, Math.min(height - 4, pointerY))
     readonly property bool startPage: !page || page.url.toString()==="about:blank"
@@ -102,7 +105,8 @@ Item {
     function movePointer(dx,dy) {
         toolsFocused=false;pointerVisible=true
         pointerX=Math.max(2,Math.min(width-4,pointerX+dx))
-        pointerY=Math.max(2,Math.min(height-4,pointerY+dy))
+        const overControls = chrome && pointerX >= controlsLeft && pointerX < controlsRight
+        pointerY=Math.max(overControls ? Math.min(2, controlsTop) : 2, Math.min(height-4,pointerY+dy))
         flow.pointerEvent(root,pointerX,pointerY,0)
     }
     function handle(action) {
@@ -216,7 +220,7 @@ Item {
     Loader {
         id:webLoader;anchors.fill:parent
         anchors.topMargin: root.chrome&&!root.typing ? 50 : 0
-        anchors.bottomMargin: root.chrome&&!root.typing ? 24 : 0
+        anchors.bottomMargin: 0
         active:!!flow.profile&&flow.available;source:"BrowserEngine.qml"
         onLoaded:{item.flow=root.flow;item.surface=root;item.reconcile()}
     }
@@ -267,7 +271,8 @@ Item {
         Text {anchors.centerIn:parent;visible:!flow.available;text:"This build has no embedded web engine.";color:Theme.ink}
     }
     Rectangle {
-        id:addressBar;objectName:"browser-address";visible:!root.typing;anchors.horizontalCenter:parent.horizontalCenter;y:root.chrome?8:-height-4;width:Math.min(960,parent.width-16);height:34;radius:10;color:Qt.alpha(Theme.paper,.95);border.color: (root.toolsFocused && root.toolIndex === -2) || (root.startPage && root.takesFocus && !root.toolsFocused && root.dashboardFocus < 0) ? Theme.focusGlow : Qt.alpha(Theme.chassis,.24);z:2
+        id:addressBar;objectName:"browser-address";visible:!root.typing;readonly property real lane: root.expanded ? root.controlsLeft : parent.width
+        x: (lane-width)/2; y:root.chrome?8:-height-4;width:Math.min(960,lane-16);height:34;radius:10;color:Qt.alpha(Theme.paper,.95);border.color: (root.toolsFocused && root.toolIndex === -2) || (root.startPage && root.takesFocus && !root.toolsFocused && root.dashboardFocus < 0) ? Theme.focusGlow : Qt.alpha(Theme.chassis,.24);z:2
         Behavior on y {NumberAnimation {duration:Theme.motion(150);easing.type:Easing.OutCubic}}
         Text {x:12;width:parent.width-67;anchors.verticalCenter:parent.verticalCenter;text:root.startPage?"Search or enter an address":root.page.url.toString();font.pixelSize:13;color:Theme.ink;elide:Text.ElideMiddle;textFormat:Text.PlainText}
         MouseArea {anchors.fill:parent;anchors.rightMargin:48;onClicked:flow.requestAddress(root.page?root.page.url.toString():"")}
@@ -283,7 +288,7 @@ Item {
     }
     MouseArea {z:3;anchors.top:parent.top;width:parent.width;height:7;onPressed:root.reveal()}
     MouseArea {z:3;anchors.bottom:parent.bottom;width:parent.width;height:7;onPressed:root.reveal()}
-    Item {z:4;x:root.pointerX;y:root.pointerY;width:14;height:18;visible:root.pointerVisible&&root.takesFocus&&!root.popup
+    Item {parent:root.cursorParent;z:4;x:root.pointerX+(parent===root?0:root.x);y:root.pointerY+(parent===root?0:root.y);width:14;height:18;visible:root.visible&&root.pointerVisible&&root.takesFocus&&!root.popup&&!root.siteDialog
         Shape {anchors.fill:parent;ShapePath {strokeColor:Theme.paper;strokeWidth:1;fillColor:Theme.ink;PathSvg {path:"M 1 1 L 1 16 L 5 12 L 8 18 L 11 16 L 8 10 L 14 10 Z"}}}
     }
     // Keep native field focus for IME commit, but block page touches outside a
@@ -296,7 +301,7 @@ Item {
             width:Math.min(root.listPopover?370:540,parent.width-36)
             height:Math.min(root.listPopover?Math.max(116,Math.min(285,63+rows.count*46)):330,parent.height-24)
             x:root.listPopover?Math.max(8, Math.min(parent.width-16, root.controlsRight) - width):(parent.width-width)/2
-            y:root.listPopover?parent.height-height-38:(parent.height-height)/2
+            y:root.listPopover?Math.max(4,Math.min(parent.height-height,root.controlsTop+Theme.adventureTabHeight+6)):(parent.height-height)/2
             radius:14;color:Theme.paper;border.width:2;border.color:Theme.rim
             Text {x:18;y:14;text:root.popup==="tabs"?"Your tabs":root.popup==="bookmarks"?"Bookmarks":root.popup==="history"?"History":root.popup==="permission"?root.questionTitle:"Page actions";color:Theme.ink;font.family:Theme.displayFamily;font.pixelSize:21}
             Text {anchors.right:close.left;anchors.rightMargin:18;y:16;text:root.popup==="tabs"?"+ New tab":root.popup==="bookmarks"?(root.currentBookmarked?"★ Saved":"☆ Save page"):"";font.pixelSize:13;color:Theme.ink
