@@ -20,6 +20,7 @@ Item {
             entry: ({title:"Festival Park",cover:"qrc:/bazaar/official.png",walkthrough:root.catalogue.walkthroughAvailable})
             selected: root.takesFocus && root.catalogue.selection==="official"
             onActivated: root.catalogue.activate("official")
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.catalogue.focus("official"); if(root.catalogue.selection==="official") root.shell.openContext() } }
         }
         Item {
             id: players; x: official.width+16; y: 4; width: parent.width-x; height: parent.height-8
@@ -69,6 +70,7 @@ Item {
                         entry: modelData; compact: root.compact; horizontal: true
                         selected: root.takesFocus && root.catalogue.selection==="room:"+modelData.id
                         onActivated: root.catalogue.activate("room:"+modelData.id)
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.catalogue.focus("room:"+modelData.id); if(root.catalogue.selection==="room:"+modelData.id) root.shell.openContext() } }
                         onFavoriteRequested: root.catalogue.toggleFavorite(modelData.id)
                     }
                 }

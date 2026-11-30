@@ -164,6 +164,10 @@ FocusScope {
             delegate: Item {
                 required property var modelData; required property int index
                 width: people.width; height: 64
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: { root.anchorMenu(parent); root.social.contextRow(index) }
+                }
                 readonly property bool opened: !!root.account.channel && (modelData.channel === root.account.channel || modelData.id === root.account.channel)
                 Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 10
                     color: parent.opened ? Theme.selection : mouse.containsMouse ? Theme.selection : "transparent"

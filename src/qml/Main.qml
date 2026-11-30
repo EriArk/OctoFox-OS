@@ -9,6 +9,54 @@ Window {
     minimumWidth: 800; minimumHeight: 450
     visible: true
     title: "OctoFox OS"
+    function navigateForm(panel, key) {
+        if (!panel || !panel.visible) return
+        const active = window.activeFocusItem
+        function inside(item) {
+            for (let p=item; p; p=p.parent) if (p===panel) return true
+            return false
+        }
+        if (inside(active) && (active.popup && active.popup.visible || key!==Qt.Key_Down && key!==Qt.Key_Up)) {
+            controllerInput.forwardControlKey(active,key)
+            return
+        }
+        const forward = key!==Qt.Key_Up
+        const start = inside(active) ? active : panel
+        let firstFocus = null
+        let next = start.nextItemInFocusChain(forward)
+        while (next && next!==start) {
+            if (inside(next) && next.activeFocusOnTab && next.visible && next.enabled) {
+                next.forceActiveFocus(Qt.TabFocusReason)
+                return
+            }
+            const after = next.nextItemInFocusChain(forward)
+            if (after===next || next===panel && start!==panel) break
+            // A panel need not itself be in the tab chain.
+            if (next===firstFocus) break
+            if (!firstFocus) firstFocus=next
+            next=after
+        }
+    }
+    property bool managingWindows: false
+    readonly property bool inWorkspace: shell.primaryId === "apps" && shell.appsFace === "workspace"
+    readonly property string desktopMode: shell.apps.workspace.mode || ""
+    onDesktopModeChanged: {
+        if (desktopMode === "overlay" && shell.apps.workspace.hidden) shell.apps.windowAction("restore")
+        if (desktopMode === "workspace" && !inWorkspace) shell.apps.windowAction("hide")
+    }
+    onInWorkspaceChanged: {
+        managingWindows = false
+        if (desktopSurface.available && shell.apps.workspace.mode === "workspace")
+            shell.apps.windowAction(inWorkspace ? "restore" : "hide")
+        Qt.callLater(updateDesktopSurface)
+    }
+    readonly property bool desktopRaised: shell.serviceOpen || shell.libraryTools.open || shell.menuOpen || shell.homeMenuOpen || shell.quickAppsOpen || shell.drawerOpen || shell.notice.length > 0 || managingWindows || shell.keyboard.open || shell.apps.menu.length > 0
+    function updateDesktopSurface() {
+        if (desktopSurface.available) desktopSurface.update(desktopRaised, Qt.size(Math.ceil((Theme.brandHeight + Theme.screenBevel + (shell.primaryId === "apps" && shell.appsFace === "workspace" ? 72 : 30))*uiScale), Math.ceil((Theme.footerHeight + 32)*uiScale)))
+    }
+    onDesktopRaisedChanged: updateDesktopSurface()
+    onUiScaleChanged: Qt.callLater(updateDesktopSurface)
+    Component.onCompleted: updateDesktopSurface()
     color: Theme.chassisDark
     readonly property bool inventoryOpen: shell.service === "profile" && shell.profileRoute === "inventory"
     function openNotificationsAt(footer) { shell.openNotifications() }
@@ -28,7 +76,7 @@ Window {
     readonly property real uiScale: shell.settings.displayDensity(Screen.width, Screen.height,
         width, height, effectiveDisplayProfile, shell.settings.interfaceScale)
     Binding { target: controllerInput; property: "pointerMode"; value: !shell.social.incomingCall.id && (filesPane.takesFocus || browserPane.takesFocus) && (!adventureLaunch.active || adventureLaunch.minimized) && !sessionState.blocked }
-    Binding { target: controllerInput; property: "nativeKeyboard"; value: !shell.social.incomingCall.id && !browserPane.popup && !browserPane.siteDialog && (browserPane.typing || (browserPane.takesFocus && !browserPane.toolsFocused)) }
+    Binding { target: controllerInput; property: "nativeKeyboard"; value: (window.activeFocusItem && window.activeFocusItem.inputMethodComposing !== undefined && !shell.keyboard.live) || (!shell.social.incomingCall.id && !browserPane.popup && !browserPane.siteDialog && (browserPane.typing || (browserPane.takesFocus && !browserPane.toolsFocused))) }
     Binding { target: controllerInput; property: "browserMode"; value: !shell.social.incomingCall.id && browserPane.takesFocus }
     MarketCheckoutWindow { account: shell.backendAccount }
     RadialInputWindow { flow: shell.settings.gameInput; bridge: radialOverlay; permitted: adventureLaunch.active && !adventureLaunch.minimized && !sessionState.blocked && !adventureExitPresentation.visible }
@@ -381,6 +429,13 @@ Window {
                     width: Math.min(parent.width, 1480); height: Math.min(parent.height, 820); shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "home" }
                 GameHubPage { id: gameHubPage; anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "gamehub" }
                 AppsPage { anchors.fill: parent; flow: shell.apps; active: shell.primaryId === "apps" && shell.appsFace === "apps"; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && active }
+                WorkspacePage {
+                    id: workspacePage
+                    Connections { target:shell; function onWorkspaceKey(key) { window.navigateForm(workspacePage,key) } }
+                    anchors.fill: parent; visible: window.inWorkspace && !shell.serviceOpen
+                    flow: shell.apps; managing: window.managingWindows
+                    onManage: open => window.managingWindows = open
+                }
                 FilesPane { id: filesPane; anchors.fill: parent; flow: shell.files; applicationStatus: shell.apps.status; visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"; takesFocus: visible && !shell.notice.length && !shell.drawerOpen && !shell.quickAppsOpen && !shell.keyboard.open && !shell.menuOpen && !shell.homeMenuOpen && !shell.files.view.menuOpen && !Object.keys(shell.files.dialog).length }
                 CratesPage {
                     anchors.centerIn: parent; width: Math.min(1440, parent.width); height: Math.min(800, parent.height)

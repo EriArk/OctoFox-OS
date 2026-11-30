@@ -2,12 +2,24 @@
 set -eu
 session_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$HOME"
+export OCTOFOX_SWAY_SETTINGS="${XDG_CONFIG_HOME:-$HOME/.config}/octofox/sway.d"
+mkdir -p "$OCTOFOX_SWAY_SETTINGS"
 export OCTOFOX_WINDOW_MANAGER=sway
+export OCTOFOX_OWN_SEAT=0
+if [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && [ -n "${XDG_SEAT:-}" ]; then
+    export OCTOFOX_OWN_SEAT=1
+fi
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=octofox-desktop
 export XDG_CURRENT_DESKTOP=OctoFox:sway
+export XDG_DATA_DIRS="@CMAKE_INSTALL_FULL_DATADIR@:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export OCTOFOX_DESKTOP_BINDIR="@CMAKE_INSTALL_FULL_BINDIR@"
 export OCTOFOX_DESKTOP_LIBEXEC="$session_dir"
-command -v sway >/dev/null || { echo 'OctoFox Desktop requires sway.' >&2; exit 1; }
+for tool in sway swaymsg swaylock swayidle dbus-update-activation-environment; do
+    command -v "$tool" >/dev/null || { echo "OctoFox Desktop requires $tool." >&2; exit 1; }
+done
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    export OCTOFOX_PRIVATE_ACTIVATION=1
     exec dbus-run-session -- sway -c "$session_dir/sway.conf"
 fi
 exec sway -c "$session_dir/sway.conf"

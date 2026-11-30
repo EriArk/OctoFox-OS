@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+session_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    export WLR_BACKENDS=wayland
+elif [ -n "${DISPLAY:-}" ]; then
+    export WLR_BACKENDS=x11
+else
+    echo "Open Desktop Preview from an existing graphical session." >&2
+    exit 1
+fi
+# One real nested compositor, a private bus and a separate shell profile.
+# Neither the host session nor the regular OctoFox database belongs to preview.
+unset SWAYSOCK I3SOCK XDG_SESSION_ID XDG_SEAT XDG_VTNR
+export OCTOFOX_PRIVATE_ACTIVATION=1
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/octofox-preview"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/octofox-preview"
+export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/octofox-preview"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}/octofox-preview"
+exec dbus-run-session -- "$session_dir/session"

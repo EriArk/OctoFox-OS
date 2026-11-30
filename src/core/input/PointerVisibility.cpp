@@ -7,7 +7,7 @@ namespace trainer {
 PointerVisibility::PointerVisibility(QWindow& window, bool dedicatedSession)
     : QObject(&window), window_(window), dedicatedSession_(dedicatedSession) {
     window_.installEventFilter(this);
-    hide();
+    if (dedicatedSession_) hide();
 }
 void PointerVisibility::hide() {
     hidden_ = true;

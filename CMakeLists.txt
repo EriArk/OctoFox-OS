@@ -403,7 +403,7 @@ if(TRAINER_BUILD_BAZAAR_TEST_HOST)
     target_link_libraries(bazaar_trade_lab PRIVATE trainer_core Qt6::Quick)
     qt_add_resources(bazaar_trade_lab market_review PREFIX "/market-lab" FILES src/qml/MarketCheckoutWindow.qml)
 endif()
-qt_add_executable(traineros src/app/Main.cpp src/app/GamescopeOutput.cpp src/app/GamescopeOutput.h)
+qt_add_executable(traineros src/app/Main.cpp src/app/GamescopeOutput.cpp src/app/GamescopeOutput.h src/app/DesktopSurface.cpp src/app/DesktopSurface.h)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     pkg_check_modules(GAMESCOPE_XCB REQUIRED IMPORTED_TARGET xcb)
     target_link_libraries(traineros PRIVATE PkgConfig::GAMESCOPE_XCB)
@@ -513,6 +513,9 @@ qt_add_qml_module(traineros
         src/qml/FilesIcon.qml
         src/qml/FilesControlTab.qml
         src/qml/FilesPopup.qml
+        src/qml/LinuxSettings.qml
+        src/qml/DesktopSettings.qml
+        src/qml/WorkspacePage.qml
         src/qml/AppsPage.qml
         src/qml/CratesPage.qml
         src/qml/CratesCataloguePage.qml
@@ -807,6 +810,9 @@ if(BUILD_TESTING)
         add_test(NAME remote_play_group COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/RemotePlayGroupTests.py)
         add_test(NAME overlay_helper COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/OverlayHelperTests.py)
         add_test(NAME ngpc_link COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/NgpcLinkTests.py)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            add_test(NAME desktop_devices COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_desktop_devices.py)
+        endif()
         add_test(NAME apps_service COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_apps_service.py)
         add_test(NAME emulator_support_install COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/EmulatorSupportInstallTests.py)
         add_test(NAME emulator_core_bundle COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/EmulatorCoreBundleTests.py)
@@ -1156,7 +1162,7 @@ endif()
 install(FILES assets/avatar/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/avatar)
 install(FILES packaging/crates/catalogue.py packaging/crates/catalogue-key.pem packaging/crates/installer.py
     packaging/crates/launch.py packaging/crates/packages.json DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/crates)
-install(FILES packaging/integrations/apps-service.py packaging/integrations/sway_workspace.py packaging/integrations/overlay_support.py
+install(FILES packaging/integrations/apps-service.py packaging/integrations/sway_workspace.py packaging/integrations/desktop_devices.py packaging/integrations/linux_settings.py packaging/integrations/overlay_support.py
     packaging/integrations/keyboard_input.py packaging/integrations/game_input.py
     packaging/integrations/steam_session.py packaging/integrations/steam_library.py
     packaging/integrations/apps_input.py packaging/integrations/adventure-overlay.py DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/integrations)
@@ -1175,10 +1181,14 @@ endif()
 install(TARGETS traineros RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 option(OCTOFOX_DESKTOP_SESSION "Install the standalone OctoFox Wayland session (requires Sway)" OFF)
 if(OCTOFOX_DESKTOP_SESSION AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(LayerShellQt REQUIRED)
+    target_link_libraries(traineros PRIVATE LayerShellQt::Interface)
+    set_source_files_properties(src/app/DesktopSurface.cpp PROPERTIES COMPILE_DEFINITIONS OCTOFOX_LAYER_SHELL)
     configure_file(packaging/desktop/session octofox-desktop/session @ONLY)
     configure_file(packaging/desktop/octofox-desktop.desktop.in octofox-desktop.desktop @ONLY)
-    install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/octofox-desktop/session" packaging/desktop/start-shell
+    install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/octofox-desktop/session" packaging/desktop/start-shell packaging/desktop/start-services packaging/desktop/preview
         DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/octofox-desktop)
+    install(FILES packaging/desktop/octofox-portals.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal)
     install(FILES packaging/desktop/sway.conf DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/octofox-desktop)
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/octofox-desktop.desktop" DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 endif()

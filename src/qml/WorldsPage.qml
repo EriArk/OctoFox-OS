@@ -88,6 +88,7 @@ Item {
         MountedPanel {
             y: adventuresHeader.height; width: parent.width; height: parent.height - y; color: Theme.surfaceColor("#d4e2d6")
             LibraryWheel {
+            onContextRequested: gameId => root.shell.pointerGameContext(gameId)
                 objectName: "adventure-list"
                 anchors.fill: parent
                 entries: root.worlds.adventures; entry: root.worlds.detail; selectionIndex: root.worlds.adventureIndex

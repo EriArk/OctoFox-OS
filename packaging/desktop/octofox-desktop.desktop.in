@@ -1,6 +1,7 @@
 [Desktop Entry]
 Name=OctoFox Desktop
 Comment=OctoFox OS desktop workspace
+DesktopNames=OctoFox;sway;
 Type=Application
 Exec=@CMAKE_INSTALL_FULL_LIBEXECDIR@/octofox-desktop/session
 TryExec=@CMAKE_INSTALL_FULL_LIBEXECDIR@/octofox-desktop/session

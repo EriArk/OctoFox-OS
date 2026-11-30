@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+# Activation variables belong to the login session. A nested compositor must
+# never redirect portals or lock another desktop belonging to the same user.
+if [ "${OCTOFOX_PRIVATE_ACTIVATION:-0}" = 1 ]; then
+    dbus-update-activation-environment WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_DATA_DIRS XDG_SESSION_TYPE XDG_SESSION_DESKTOP
+fi
+[ -n "${XDG_SESSION_ID:-}" ] || exit 0
+[ "$(loginctl show-session "$XDG_SESSION_ID" -p Type --value)" = wayland ] || exit 0
+[ "${OCTOFOX_OWN_SEAT:-0}" = 1 ] || exit 0
+dbus-update-activation-environment --systemd XDG_DATA_DIRS WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP
+systemctl --user start --no-block xdg-desktop-autostart.target || :
+for agent in /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 /usr/bin/lxqt-policykit-agent /usr/libexec/polkit-kde-authentication-agent-1; do
+    if [ -x "$agent" ]; then "$agent" & break; fi
+done
+# PAM and the Wayland session-lock protocol own authentication and input.
+exec swayidle -w timeout 600 'swaylock -f -c 123737' lock 'swaylock -f -c 123737' before-sleep 'swaylock -f -c 123737'

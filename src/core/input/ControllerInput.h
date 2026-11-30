@@ -48,6 +48,7 @@ public:
     QString deviceName() const { return physicalName_.isEmpty()?sample_.name:physicalName_; }
     QString profileError() const { return profileError_; }
     QVariantMap profile() const { return profile_.json(); }
+    Q_INVOKABLE void forwardControlKey(QObject* control, int key);
     Q_INVOKABLE bool setProfile(const QVariantMap&);
     Q_INVOKABLE void resetProfile() { setProfile(ControllerProfile{}.json()); }
     Q_INVOKABLE QString glyph(const QString& semanticHint) const;
@@ -90,6 +91,7 @@ private:
     void deliver(Action action, bool fromController);
     std::optional<Action> direction(float x, float y, const std::array<bool, SDL_CONTROLLER_BUTTON_MAX>& buttons);
     bool pointerMode_=false;
+    bool forwardingControlKey_=false;
     bool nativeKeyboard_=false;
     bool browserMode_=false;
     bool holdConfirmEnabled_ = false, confirmPending_ = false;

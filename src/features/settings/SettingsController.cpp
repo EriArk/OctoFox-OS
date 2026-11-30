@@ -16,13 +16,13 @@ void SettingsController::setCrates(CratesController* value){
     connect(value,&CratesController::preferenceError,this,[this](QString message){error_=message;emit changed();});
 }
 namespace {
-const QStringList pageIds{"appearance","audio","media","feedback","trainer","system","credits","controller","library","saves","connections","clock","nearby","communication","scraper","software","game-input","online-services"};
-const QList<QList<int>> sectionPages{{0,2},{1,7,16,10,3},{4,13,12},{8,9,14,17},{15},{5,11,6}};
+const QStringList pageIds{"appearance","audio","media","feedback","trainer","system","credits","controller","library","saves","connections","clock","nearby","communication","scraper","software","game-input","online-services","desktop-windows","monitors","input-devices","sound-devices","default-apps","power-profiles","system-tools","autostart","portal-access"};
+const QList<QList<int>> sectionPages{{0,2},{1,7,16,10,3},{4,13,12,26},{8,9,14,17},{15,22,25},{5,11,6,23,24},{18,19,20,21}};
 }
 QVariantList SettingsController::sections() const {
     return {QVariantMap{{"id","personalization"},{"title","Personalization"}},QVariantMap{{"id","device"},{"title","Device"}},
         QVariantMap{{"id","accounts"},{"title","Accounts & communication"}},QVariantMap{{"id","games"},{"title","Games & library"}},
-        QVariantMap{{"id","software"},{"title","Installed software"}},QVariantMap{{"id","system"},{"title","System"}}};
+        QVariantMap{{"id","software"},{"title","Installed software"}},QVariantMap{{"id","system"},{"title","System"}},QVariantMap{{"id","desktop"},{"title","Desktop & devices"}}};
 }
 int SettingsController::sectionIndex() const {
     for(int i=0;i<sectionPages.size();++i)if(sectionPages[i].contains(category_))return i;
@@ -31,7 +31,7 @@ int SettingsController::sectionIndex() const {
 QString SettingsController::categoryId() const {return pageIds.value(category_,"software");}
 QVariantList SettingsController::pages() const {
     QVariantList result;
-    for(const int page:sectionPages[sectionIndex()])result.append(QVariantMap{{"id",pageIds[page]},{"title",page==16?QString("Game input"):page==15?QString("Software"):categories()[page]}});
+    for(const int page:sectionPages[sectionIndex()])result.append(QVariantMap{{"id",pageIds[page]},{"title",categories()[page]}});
     return result;
 }
 void SettingsController::selectSection(int index) {
@@ -39,6 +39,18 @@ void SettingsController::selectSection(int index) {
     index=std::clamp(index,0,int(sectionPages.size())-1);
     if(index==4) {if(storage_.busy()||clock_.busy())return;clock_.leave();communication_.leave();storage_.close();updatesOpen_=false;updates_.closeNotes();category_=15;row_=0;pane_=false;emit changed();}
     else selectCategory(sectionPages[index][0],false);
+}
+QVariantList SettingsController::searchPages(const QString& query) const {
+    const QString needle=query.trimmed();
+    QVariantList matches;
+    if (needle.isEmpty()) return matches;
+    const QStringList keywords{"theme color size brightness TV","volume speaker microphone","video preview","haptics vibration","profile name avatar","update diagnostics","license","gamepad calibration mapping","games storage SD ROM","save backup","network Wi-Fi Bluetooth Ethernet","timezone date region","LAN multiplayer","voice chat friends","metadata art","apps crates updates","bindings controller games","accounts matchmaking","overlay workspace tile floating","monitor scale rotate resolution refresh display","keyboard mouse pointer touchpad layout repeat","application mixer audio microphone recording output input","preferred browser mail document MIME PDF","battery performance balanced power saver","VPN network disks drives permissions passwords software distribution updates","login startup applications","privacy permission camera portal access"};
+    const auto names=categories();
+    for (int i=0;i<pageIds.size();++i) {
+        if ((names.value(i)+" "+keywords.value(i)).contains(needle,Qt::CaseInsensitive))
+            matches.append(QVariantMap{{"title",names.value(i)},{"id",pageIds[i]}});
+    }
+    return matches;
 }
 void SettingsController::selectPage(const QString& id,bool enter) {const int index=pageIds.indexOf(id);if(index>=0)selectCategory(index,enter);}
 SettingsController::SettingsController(QObject* parent):QObject(parent),updates_(this) {
@@ -318,6 +330,11 @@ void SettingsController::dispatch(Action action) {
         if(action==Action::Up) selectSection(sectionIndex()-1);
         else if(action==Action::Down) selectSection(sectionIndex()+1);
         else if(action==Action::Confirm || action==Action::Right) {pane_=true;emit changed();}
+        return;
+    }
+    if(category_>=18) {
+        const QMap<Action,int> keys{{Action::Up,Qt::Key_Up},{Action::Down,Qt::Key_Down},{Action::Left,Qt::Key_Left},{Action::Right,Qt::Key_Right},{Action::Confirm,Qt::Key_Space}};
+        if (keys.contains(action)) emit formKey(keys[action]);
         return;
     }
     if(category_==5 && (action==Action::Up || action==Action::Down)) {

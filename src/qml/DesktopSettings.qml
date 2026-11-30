@@ -1,0 +1,137 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ScrollView {
+    id: root
+    required property var apps
+    required property string page
+    readonly property bool supported: !!apps.workspace.mode
+    readonly property var monitors: apps.desktopDevices.monitors || []
+    readonly property var inputs: apps.desktopDevices.inputs || []
+    readonly property var monitor: monitors[monitorList.currentIndex] || ({})
+    readonly property var device: inputs[inputList.currentIndex] || ({})
+    readonly property var libinput: device.libinput || ({})
+    function configure() { if (supported) apps.windowAction("device-page","",visible ? "open" : "closed") }
+    onVisibleChanged: configure()
+    onSupportedChanged: configure()
+    Component.onCompleted: configure()
+    Component.onDestruction: if (supported) apps.windowAction("device-page","","closed")
+    function preview(key,value) { const update={}; update[key]=value; apps.windowAction("display-preview",monitor.name,JSON.stringify(update)) }
+    function inputSetting(key,value) { apps.windowAction("input",device.id,JSON.stringify([key,String(value)])) }
+    contentWidth: availableWidth
+    ColumnLayout {
+        width: root.availableWidth; spacing: 10
+        Label { visible: !root.supported; text: "Managed by the current Linux session. Window and monitor controls are available in OctoFox Desktop."; Layout.fillWidth:true; wrapMode:Text.WordWrap; color:Theme.muted }
+        ColumnLayout {
+            Layout.fillWidth: true; visible: root.supported && root.page==="desktop-windows"
+            Label { text:"Window organization"; color:Theme.ink }
+            ComboBox { model:["Workspace","Overlay"]; currentIndex:root.apps.workspace.mode==="overlay"?1:0; onActivated:root.apps.windowAction("mode","",currentIndex===1?"overlay":"workspace") }
+            RowLayout {
+                Label { text: "Space between windows"; color:Theme.ink }
+                ComboBox { model:["0","4","8","12","16"]; currentIndex:model.indexOf(String(root.apps.workspace.gap || 0)); onActivated:root.apps.windowAction("gap","",currentText) }
+            }
+            Repeater {
+                model:root.apps.workspace.shortcuts || []
+                RowLayout {
+                    required property var modelData
+                    Label { Layout.preferredWidth:170; color:Theme.ink; text:({"showDesktop":"Show desktop","switchRoom":"Previous workspace","float":"Float or tile","fullscreen":"Fullscreen","close":"Close window"})[modelData.id] }
+                    ComboBox { model:modelData.choices; currentIndex:modelData.choices.indexOf(modelData.value); onActivated:root.apps.windowAction("shortcut",modelData.id,currentText) }
+                }
+            }
+            Label { Layout.fillWidth:true; wrapMode:Text.WordWrap; text:root.apps.workspace.mode==="overlay"?"Application windows stay above the tab you are using. Use the Show desktop shortcut to hide or restore them.":"Apps → Workspace holds your open windows. Return there to continue where you left off."; color:Theme.muted }
+        }
+        ColumnLayout {
+            Layout.fillWidth:true; visible:root.supported && root.page==="monitors"
+            Rectangle {
+                id: arrangement
+                Layout.fillWidth:true; Layout.preferredHeight:134
+                color:Theme.surface; border.color:Theme.divider; radius:8
+                readonly property real minX:Math.min(0,...root.monitors.map(o=>o.x))
+                readonly property real minY:Math.min(0,...root.monitors.map(o=>o.y))
+                readonly property real dx:Math.max(1,...root.monitors.map(o=>o.x+o.width))-minX
+                readonly property real dy:Math.max(1,...root.monitors.map(o=>o.y+o.height))-minY
+                readonly property real fit:Math.min((width-32)/dx,(height-24)/dy)
+                Repeater {
+                    model:root.monitors
+                    Rectangle {
+                        id:displayTile
+                        required property var modelData
+                        required property int index
+                        x:(arrangement.width-arrangement.dx*arrangement.fit)/2+(modelData.x-arrangement.minX)*arrangement.fit+drag.deltaX
+                        y:(arrangement.height-arrangement.dy*arrangement.fit)/2+(modelData.y-arrangement.minY)*arrangement.fit+drag.deltaY
+                        width:Math.max(1,modelData.width*arrangement.fit); height:Math.max(1,modelData.height*arrangement.fit)
+                        radius:4; color:index===monitorList.currentIndex?Theme.selection:Theme.paper; border.color:Theme.accent
+                        Label { anchors.centerIn:parent; width:parent.width-6; text:displayTile.modelData.name; elide:Text.ElideRight; horizontalAlignment:Text.AlignHCenter; color:Theme.ink }
+                        TapHandler { onTapped:monitorList.currentIndex=displayTile.index }
+                        DragHandler {
+                            id:drag; target:null; enabled:root.monitors.length>1 && !root.apps.desktopDevices.preview
+                            property real deltaX:active?activeTranslation.x:0
+                            property real deltaY:active?activeTranslation.y:0
+                            onActiveChanged: {
+                                if (active) monitorList.currentIndex=displayTile.index
+                                else if(activeTranslation.x || activeTranslation.y) {
+                                    const o=displayTile.modelData
+                                    const pos=[o.x+Math.round(activeTranslation.x/arrangement.fit),o.y+Math.round(activeTranslation.y/arrangement.fit)]
+                                    root.apps.windowAction("display-preview",o.name,JSON.stringify({position:pos}))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            ComboBox { id:monitorList; model:root.monitors; textRole:"name"; Layout.fillWidth:true }
+            Label { color:Theme.ink; text:[root.monitor.label,root.monitor.mode,root.monitor.scale ? Math.round(root.monitor.scale*100)+"%" : ""].filter(Boolean).join("   ·   ") }
+            RowLayout {
+                visible: !!root.monitor.name && !root.apps.desktopDevices.preview
+                ComboBox { model:root.monitor.modes || []; displayText:"Resolution"; onActivated:root.preview("mode",currentText) }
+                ComboBox { model:["0.75","1","1.25","1.5","1.75","2","2.5","3","4"]; displayText:"Output scale"; onActivated:root.preview("scale",Number(currentText)) }
+                ComboBox { model:["normal","90","180","270"]; displayText:"Rotation"; onActivated:root.preview("transform",currentText) }
+            }
+            RowLayout { visible:root.monitors.length>1 && !root.apps.desktopDevices.preview
+                Label { text:"Position"; color:Theme.ink }
+                SpinBox { id:posX; from:-32768; to:32768; value:root.monitor.x || 0; editable:true }
+                SpinBox { id:posY; from:-32768; to:32768; value:root.monitor.y || 0; editable:true }
+                Button { text:"Preview"; onClicked:root.preview("position",[posX.value,posY.value]) }
+            }
+            RowLayout { visible:!!root.apps.desktopDevices.preview
+                Label { text:"Reverts in 15 seconds"; color:Theme.ink }
+                Button { text:"Keep"; onClicked:root.apps.windowAction("display-keep") }
+                Button { text:"Revert"; onClicked:root.apps.windowAction("display-revert") }
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth:true; visible:root.supported && root.page==="input-devices"
+            ComboBox { id:inputList; model:root.inputs; textRole:"name"; Layout.fillWidth:true }
+            Label { visible:root.inputs.length===0; text:"No keyboards or pointing devices connected"; color:Theme.muted }
+            ColumnLayout { visible:root.device.type==="keyboard"
+                Label { text:root.device.layout || ""; color:Theme.ink }
+                RowLayout {
+                    TextField { id:layoutName; placeholderText:"Layouts (us,ru)"; maximumLength:15; Layout.preferredWidth:160 }
+                    Button { text:"Set layouts"; onClicked:root.inputSetting("xkb_layout",layoutName.text.trim()) }
+                }
+                ComboBox { visible:count>1; model:root.device.layouts || []; displayText:root.device.layout || "Active layout"; onActivated:root.inputSetting("xkb_switch_layout",String(currentIndex)) }
+                RowLayout {
+                    ComboBox { id:switchLayout; model:["Alt+Shift","Super+Space"] }
+                    ComboBox { id:composeKey; model:["Compose on Right Alt","Compose on Menu","Compose on Right Super"] }
+                    Button { text:"Apply keys"; onClicked:root.inputSetting("xkb_options",["grp:alt_shift_toggle","grp:win_space_toggle"][switchLayout.currentIndex]+","+["compose:ralt","compose:menu","compose:rwin"][composeKey.currentIndex]) }
+                }
+                RowLayout { Label { text:"Repeat rate"; color:Theme.ink }
+                    SpinBox { from:1;to:100;value:root.device.rate || 25;onValueModified:root.inputSetting("repeat_rate",value) }
+                    Label { text:"Delay (ms)";color:Theme.ink }
+                    SpinBox { from:100;to:1800;stepSize:25;value:root.device.delay || 600;onValueModified:root.inputSetting("repeat_delay",value) }
+                }
+            }
+            Repeater {
+                model:[["tap","Tap to click"],["natural_scroll","Natural scrolling"],["left_handed","Left-handed buttons"]]
+                CheckBox { required property var modelData; visible:root.libinput[modelData[0]]!==undefined; text:modelData[1]; checked:root.libinput[modelData[0]]==="enabled"; onClicked:root.inputSetting(modelData[0],checked?"enabled":"disabled") }
+            }
+            ComboBox { visible:!!root.libinput.accel_profile; model:["flat","adaptive"]; displayText:"Acceleration · "+(root.libinput.accel_profile || ""); onActivated:root.inputSetting("accel_profile",currentText) }
+            RowLayout { visible:root.libinput.accel_speed!==undefined
+                Label { text:"Pointer speed";color:Theme.ink }
+                Slider { from:-1;to:1;stepSize:.5;value:root.libinput.accel_speed || 0;onMoved:root.inputSetting("pointer_accel",value) }
+            }
+        }
+        Label { visible:!!text; text:root.apps.workspaceError; wrapMode:Text.WordWrap; color:Theme.ink; Layout.fillWidth:true }
+    }
+}

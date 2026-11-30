@@ -1,6 +1,7 @@
 #pragma once
 #include "core/input/Action.h"
 #include <QObject>
+#include <QPointF>
 #include <QProcess>
 #include <QTimer>
 #include <QVariantList>
@@ -11,10 +12,15 @@
 namespace trainer {
 class AppsController final : public QObject {
     Q_OBJECT
+    Q_PROPERTY(QVariantMap linuxSettings READ linuxSettings NOTIFY changed)
+    Q_PROPERTY(QVariantMap desktopDevices READ desktopDevices NOTIFY changed)
+    Q_PROPERTY(QVariantMap workspace READ workspace NOTIFY changed)
+    Q_PROPERTY(QString workspaceError READ workspaceError NOTIFY changed)
     Q_PROPERTY(QVariantList rows READ rows NOTIFY changed)
     Q_PROPERTY(QVariantList rail READ rail NOTIFY changed)
     Q_PROPERTY(int gridColumns MEMBER gridColumns_ NOTIFY gridColumnsChanged)
     Q_PROPERTY(int favoriteCapacity READ favoriteCapacity WRITE setFavoriteCapacity NOTIFY changed)
+    Q_PROPERTY(QVariantMap menuTarget READ menuTarget NOTIFY changed)
     Q_PROPERTY(QVariantList menu READ menu NOTIFY changed)
     Q_PROPERTY(int focusIndex READ focusIndex NOTIFY changed)
     Q_PROPERTY(int menuIndex READ menuIndex NOTIFY changed)
@@ -37,12 +43,21 @@ public:
     std::function<QString()> webLaunchGuard;
     std::function<QString(const QString&)> launchManagedGame;
     void setGameState(const QVariantMap& game, bool minimized);
-    bool hasDesktopId(const QString& id) const;
+    Q_INVOKABLE bool hasDesktopId(const QString& id) const;
     QVariantList rows() const;
+    QVariantMap linuxSettings() const { return linuxSettings_; }
+    Q_INVOKABLE void systemSetting(const QString& page,const QString& op,const QString& target={},const QString& value={});
+    QVariantMap desktopDevices() const { return desktopDevices_; }
+    QVariantMap workspace() const { return workspace_; }
+    QString workspaceError() const { return workspaceError_; }
+    Q_INVOKABLE void windowAction(const QString& action,const QString& target={},const QString& value={});
     QVariantList rail() const;
     int favoriteCapacity() const { return favoriteCapacity_; }
     void setFavoriteCapacity(int);
     QVariantList menu() const;
+    QVariantMap menuTarget() const;
+    Q_INVOKABLE void pointerOptions(const QString& id,bool rail,QPointF scenePosition);
+
     int focusIndex() const{return railFocused_?railFocus_:focus_;}
     int menuIndex() const{return menuFocus_;}
     bool railFocused() const{return railFocused_;}
@@ -61,7 +76,7 @@ public:
     static inline const QString shipDesktopId = QStringLiteral("art.abysstail.octofox.ship-home.desktop");
     std::function<QString()> shipPlayer;
     bool takeShipLaunchKey(const QString& key);
-    void openDesktopId(const QString& id);
+    Q_INVOKABLE void openDesktopId(const QString& id);
     void watchInstaller(qint64 pid,const QString& title);
     void finishInstaller();
     void resumeInstaller();
@@ -77,6 +92,8 @@ public:
     Q_INVOKABLE void control(int index);
     void leave(bool preserveLocation=false);
 signals:
+    void logoutRequested();
+    void pointerMenuAt(QPointF scenePosition);
     void keyboardEvent(QJsonObject packet);
     void changed();
     void gridColumnsChanged();
@@ -102,7 +119,8 @@ private:
     QUrl queuedWebUrl_;
     QByteArray buffer_;
     QVariantList catalogue_;
-    QVariantMap game_;
+    QVariantMap linuxSettings_,desktopDevices_,workspace_,game_;
+    QString workspaceError_;
     bool gameMinimized_=false;
     QSet<QString> favorites_,hiddenIds_,running_;
     QString preferences_,menuId_,current_,status_="Applications are available on Armada.",launching_,python_,helper_;

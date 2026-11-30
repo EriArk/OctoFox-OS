@@ -9,11 +9,14 @@ import argparse
 import ctypes as c
 import json
 import os
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import select
 import shlex
 import re
 import sys
+import subprocess
 import tempfile
 import time
 # Software updates carry this controller beside the shell. Shared input/window
@@ -48,13 +51,14 @@ def catalogue(Gio):
         app_id = app.get_id()
         if not app_id or app.get_boolean('Terminal'):
             continue  # A terminal host is a separate integration, not a hidden failed launch.
-        if app_id == 'org.traineros.TrainerOS.desktop' or app_id.startswith(('traineros', 'armada-return-', 'armada-installer')):
+        if app_id in ('org.traineros.TrainerOS.desktop','art.abysstail.octofox.desktop-preview.desktop') or app_id.startswith(('traineros', 'armada-return-', 'armada-installer')):
             continue
         icon = app.get_icon()
         icon_name = icon.get_names()[0] if isinstance(icon,Gio.ThemedIcon) and icon.get_names() else (
             icon.get_file().get_path() if isinstance(icon,Gio.FileIcon) else '')
         result[app_id] = (app, dict(id=app_id, name=app.get_display_name(),
             description=app.get_description() or '', icon=icon_name or '',
+            newWindow='new-window' in (app.list_actions() or []),
             startupClass=app.get_startup_wm_class() or '',gameId=steam_game_id(app)))
     return result
 
@@ -176,6 +180,12 @@ class Service:
         self.lease = None
         self.buffer = b''
         self.heartbeat = time.monotonic()
+        self.settings_worker = ThreadPoolExecutor(max_workers=1)
+        self.settings_job = None
+        self.settings_changes = deque()
+        self.settings_page = ''
+        self.settings_previous = None
+        self.settings_next = 0.
         self.context = GLib.MainContext.default()
         self.monitor = Gio.AppInfoMonitor.get()
         self.monitor.connect('changed', self.catalogue_changed)
@@ -346,8 +356,40 @@ class Service:
         record=session['windows'].get(active)
         return bool(record and self.windows.valid(active,record))
 
+    def poll_settings(self):
+        if self.settings_job:
+            if not self.settings_job.done(): return
+            try: data=self.settings_job.result()
+            except Exception as error: data={'error':str(error)[:200]}
+            data['page']=self.settings_job_page
+            if self.settings_job_page==self.settings_page and data!=self.settings_previous:
+                emit('linux-settings',state=data)
+                self.settings_previous=data
+            self.settings_job=None
+        if not self.settings_changes and (not self.settings_page or time.monotonic()<self.settings_next):return
+        from linux_settings import apply,read
+        page,mutation=self.settings_changes.popleft() if self.settings_changes else (self.settings_page,None)
+        def task():
+            if mutation:apply(page,*mutation,self.Gio)
+            return read(page,self.Gio)
+        self.settings_job_page=page
+        self.settings_next=time.monotonic()+3
+        self.settings_job=self.settings_worker.submit(task)
+
     def command(self, message):
         op, app_id = message.get('command'), message.get('id', '')
+        if op=='linux-settings':
+            page=message.get('page','')
+            if page not in ('','sound-devices','default-apps','power-profiles','autostart','portal-access'):return
+            if page!=self.settings_page:
+                self.settings_previous=None
+            self.settings_page=page
+            self.settings_next=0.
+            if page and message.get('op')!='read':
+                if len(self.settings_changes)>=16: raise ValueError('Wait for pending settings changes.')
+                self.settings_changes.append((page,(message.get('op'),message.get('target',''),message.get('value',''))))
+            self.poll_settings()
+            return
         if op == 'keyboard-close':
             self.close_keyboard_output()
             if self.lease and self.lease.keyboard:self.lease.resume()
@@ -389,7 +431,7 @@ class Service:
             self.heartbeat = time.monotonic()
             if self.lease: self.lease.ping()
         elif op == 'refresh': self.apps = catalogue(self.Gio); self.publish()
-        elif op in ('launch', 'open-file', 'open-url') and not self.pending:
+        elif op in ('launch', 'open-file', 'open-url', 'new-window') and not self.pending:
             uris = []
             if op in ('open-file', 'open-url'):
                 from urllib.parse import urlsplit
@@ -410,7 +452,7 @@ class Service:
                 app_id = handler.get_id()
                 if app_id not in self.apps: self.apps = catalogue(self.Gio)
                 uris = [uri]
-            elif app_id in self.sessions: self.activate(app_id); return
+            elif op=='launch' and app_id in self.sessions: self.activate(app_id); return
             if app_id not in self.apps: raise ValueError('This application is no longer installed.')
             if self.apps[app_id][1].get('gameId'):
                 raise ValueError('Open this game through OctoFox OS game controls.')
@@ -438,8 +480,11 @@ class Service:
                 except OSError: pass
             try:
                 flags = self.GLib.SpawnFlags.SEARCH_PATH | self.GLib.SpawnFlags.STDOUT_TO_DEV_NULL
-                app.launch_uris_as_manager(uris, context, flags,
-                                           None, None, started, None)
+                if op=='new-window':
+                    if not self.native_workspace or 'new-window' not in (app.list_actions() or []):
+                        raise ValueError('This app does not offer a new-window action.')
+                    app.launch_action('new-window',context)
+                else: app.launch_uris_as_manager(uris, context, flags, None, None, started, None)
             except Exception:
                 self.release(); raise
             if op in ('open-url', 'open-file') and app_id in self.sessions and self.sessions[app_id]['windows']:
@@ -483,6 +528,7 @@ class Service:
                         try: self.command(json.loads(line))
                         except Exception as error: emit('error', message=str(error)[:240])
                 if time.monotonic() >= next_scan:
+                    self.poll_settings()
                     self.scan(); next_scan = time.monotonic() + .2
                 if self.lease:
                     self.lease.poll(emit)
@@ -512,13 +558,18 @@ class WorkspaceService(Service):
     native_workspace = True
 
     def window_backend(self):
+        from desktop_devices import DisplayPreview
         from sway_workspace import SwayWorkspace
+        self.preview = DisplayPreview()
+        self.device_page = False
+        self.device_refresh = 0.0
         return SwayWorkspace()
 
     def restore_sessions(self):
         # The compositor retains windows and layout across shell restarts.
         self.view_keys = {}
         self.shell_view = None
+        self.last_layout = None
 
     def disconnect_windows(self):
         self.windows.disconnect()
@@ -528,16 +579,36 @@ class WorkspaceService(Service):
         if not windows:
             return
         window = next(iter(windows))
+        if self.windows.locations.get(window, ('',))[0] == '__i3_scratch':
+            self.windows.request(window,'scratchpad show')
         self.windows.request(window, 'focus')
         self.current = app_id
         emit('foreground', id=app_id, pid=windows[window].get('pid', 0))
 
     def command(self, message):
         op = message.get('command')
+        if op == 'workspace':
+            try:
+                action=message.get('action')
+                target=message.get('target',''); value=message.get('value','')
+                if action=='device-page':
+                    self.device_page=value=='open'; self.device_refresh=0
+                elif action=='display-preview':
+                    self.preview.apply(target,json.loads(value)); self.device_refresh=0
+                elif action in ('display-keep','display-revert'):
+                    self.preview.finish(action=='display-keep'); self.device_refresh=0
+                elif action=='input':
+                    from desktop_devices import set_input
+                    opt,val=json.loads(value)
+                    set_input(target,opt,val); self.device_refresh=0
+                else:self.windows.perform(action,target,value)
+            except (ValueError, OSError, subprocess.SubprocessError) as error:
+                emit('workspace-error', message=str(error)[:180])
+            return
         if op in ('minimize', 'close', 'resume'):
             if op == 'minimize':
-                if self.shell_view is not None:
-                    self.windows.request(self.shell_view, 'focus')
+                group=self.sessions.get(message.get('id') or self.current,{})
+                for wid in group.get('windows',{}):self.windows.request(wid, 'move scratchpad')
                 emit('shell')
             else:
                 key = message.get('id') or self.current
@@ -554,9 +625,31 @@ class WorkspaceService(Service):
     def scan(self):
         from sway_workspace import SHELL_APP
         windows = self.windows.all()
+        if getattr(self,'device_page',False) and time.monotonic() >= self.device_refresh:
+            from desktop_devices import devices,monitors
+            self.device_refresh=time.monotonic()+1
+            try:
+                state=dict(monitors=monitors(), inputs=devices(), preview=self.preview.active())
+                if state != getattr(self,'device_state',None):
+                    self.device_state=state;emit('desktop-devices',devices=state)
+            except (OSError,ValueError,subprocess.SubprocessError) as error:emit('workspace-error',message=str(error)[:160])
+        if self.windows.hotkeys:
+            keys,self.windows.hotkeys=self.windows.hotkeys,[]
+            for key in keys:
+                try:
+                    if key=='logout': emit('logout-requested')
+                    else: self.windows.perform(key)
+                except (ValueError,subprocess.SubprocessError,OSError) as error:
+                    emit('workspace-error',message=str(error)[:180])
+            windows=self.windows.all()
         if windows is getattr(self, 'last_snapshot', None) and not self.pending:
             return
         self.last_snapshot = windows
+        self.windows.arrange_new_windows(windows)
+        layout = self.windows.state()
+        if layout != self.last_layout:
+            self.last_layout=layout
+            emit('workspace', layout=layout)
         old_rows = {k: v['row'] for k, v in self.sessions.items()}
         installer = self.sessions.get('traineros-pc-installer')
         sessions = {}
@@ -602,6 +695,7 @@ class WorkspaceService(Service):
                 row = installer['row']
             session = sessions.setdefault(key, dict(row=dict(row, workspaceWindow=True), windows={}))
             session['windows'][wid] = view
+            session['row']['minimized']=self.windows.locations.get(wid,('',))[0]=='__i3_scratch'
             keys[wid] = key
             if view.get('focused'):
                 current = key

@@ -6,13 +6,19 @@ ChassisDrawer {
     objectName: "quick-apps-drawer"
     expanded: shell.quickAppsOpen
     expandedWidth: Math.min(Theme.screenBounds.width, 1080)
-    expandedHeight: 100
+    expandedHeight: root.shell.apps.workspace.mode ? 142 : 100
     contentTop: 12
     button: "X"; label: "Quick Apps"; toggleName: "quick-apps-handle"
     onToggled: shell.toggleQuickApps()
     Binding {
         target: root.shell.apps; property: "favoriteCapacity"
         value: Math.max(0,Math.floor((root.expandedWidth-38-20)/62)-2)
+    }
+    CapButton {
+        parent: root.contentItem; anchors.horizontalCenter: parent.horizontalCenter; y: 78
+        visible: root.expanded && !!root.shell.apps.workspace.mode
+        width: 210; height: 36; centered: true; label: root.shell.apps.workspace.hidden ? "Restore windows" : "Show desktop"
+        onActivated: { root.shell.apps.windowAction("toggle"); root.shell.toggleQuickApps() }
     }
     AppsDock {
         parent: root.contentItem

@@ -92,7 +92,21 @@ Item {
             readonly property bool grouped: !!previous && !modelData.system && !previous.system && !!modelData.author && previous.author === modelData.author && !!modelData.timestamp && Math.abs(Date.parse(modelData.timestamp)-Date.parse(previous.timestamp)) < 300000
             width: log.width; height: content.height + (root.streamChat ? 4 : grouped ? 2 : 12)
             Rectangle { anchors.fill: parent; radius: 5; color: root.social.reading && root.padControl<0 && index === log.currentIndex ? Qt.rgba(Theme.rim.r,Theme.rim.g,Theme.rim.b,.15) : "transparent" }
-            MouseArea { anchors.fill: parent; onClicked: { root.focusRequested(); root.social.selectMessage(root.sourceIndex(index)) } onPressAndHold: { if (root.compact || root.readOnlyChat) return; root.social.selectMessage(root.sourceIndex(index)); root.anchorMenu(messageRow); if(root.embeddedRoom)root.social.lobbyChatTools();else root.social.options() } }
+            function openTools() {
+                if (root.compact || root.readOnlyChat) return
+                root.social.selectMessage(root.sourceIndex(index))
+                root.anchorMenu(messageRow)
+                if (root.embeddedRoom) root.social.lobbyChatTools()
+                else root.social.options()
+            }
+            MouseArea {
+                anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) messageRow.openTools()
+                    else { root.focusRequested(); root.social.selectMessage(root.sourceIndex(index)) }
+                }
+                onPressAndHold: messageRow.openTools()
+            }
             AccountAvatar { x: 2; y: 6; width: 28; visible: !root.streamChat && !messageRow.grouped && !modelData.system
                 name: modelData.name; source: modelData.avatar || ""
                 MouseArea { anchors.fill: parent; enabled: !root.compact && !root.readOnlyChat; onClicked: root.social.profile(modelData.author) }

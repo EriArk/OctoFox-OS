@@ -41,7 +41,7 @@ AppsController::AppsController(QObject* parent):QObject(parent) {
     });
     const auto lost=[this,recovery]{
         const bool foreground=!current_.isEmpty(), launching=!launching_.isEmpty(), web=webPending_, reconnectable=ready_||recovery->attempts>0;
-        heartbeat_.stop();ready_=false;controls_=false;current_.clear();processId_=0;launching_.clear();
+        linuxSettings_.clear(); desktopDevices_.clear(); workspace_.clear(); heartbeat_.stop();ready_=false;controls_=false;current_.clear();processId_=0;launching_.clear();
         status_="Application connection stopped. Open Apps again to reconnect.";
         if(reconnectable && !helper_.isEmpty() && recovery->attempts++<3) {
             status_="Reconnecting application controls…";heartbeat_.start(1500);
@@ -106,10 +106,23 @@ void AppsController::send(const QJsonObject& packet) {
     }
     process_.write(QJsonDocument(message).toJson(QJsonDocument::Compact)+'\n');
 }
+void AppsController::systemSetting(const QString& page,const QString& op,const QString& target,const QString& value) {
+    if (ready_) emit commandRequested({{"command","linux-settings"},{"page",page},{"op",op},{"target",target},{"value",value}});
+}
+void AppsController::windowAction(const QString& action,const QString& target,const QString& value) {
+    if (workspace_.isEmpty() || !ready_) return;
+    workspaceError_.clear();
+    emit commandRequested({{"command","workspace"},{"action",action},{"target",target},{"value",value}});
+}
 void AppsController::accept(const QJsonObject& packet) {
     const auto previous=railFocused_?selected():QString{};
     const auto previousGrid=railFocused_?QString{}:selected();
     const auto event=packet["event"].toString();
+    if(event=="desktop-devices") {desktopDevices_=packet["devices"].toObject().toVariantMap();emit changed();return;}
+    if(event=="logout-requested" && !workspace_.isEmpty()) {emit logoutRequested();return;}
+    if(event=="linux-settings") {linuxSettings_=packet["state"].toObject().toVariantMap();emit changed();return;}
+    if(event=="workspace") {workspace_=packet["layout"].toObject().toVariantMap();emit changed();return;}
+    if(event=="workspace-error") {workspaceError_=packet["message"].toString();emit changed();return;}
     if(event=="catalogue") {
         catalogue_.clear();QSet<QString> ids;
         for(const auto& value:packet["rows"].toArray()) {
@@ -152,8 +165,7 @@ void AppsController::accept(const QJsonObject& packet) {
 QVariantMap AppsController::decorated(const QVariantMap& source) const {
     auto row=source;const auto id=row["id"].toString();row["favorite"]=favorites_.contains(id);
     row["hidden"]=hiddenIds_.contains(id);row["running"]=running_.contains(id)||current_==id;row["launching"]=launching_==id;
-    row["minimized"]=row["running"].toBool() && current_!=id
-        && !source.value("workspaceWindow").toBool();
+    row["minimized"]=source.value("workspaceWindow").toBool() ? source.value("minimized").toBool() : row["running"].toBool() && current_!=id;
     if(!game_.isEmpty() && row["gameId"]==game_["gameId"]) {row["running"]=true;row["minimized"]=gameMinimized_;}
     return row;
 }
@@ -278,6 +290,24 @@ void AppsController::open(int index,bool rail) {
     launchDesktop(id,false);
 }
 void AppsController::options(int index,bool rail){if(index<0||index>=(rail?this->rail():rows()).size())return;select(index,rail);menuId_=selected();menuFocus_=0;emit changed();}
+QVariantMap AppsController::menuTarget() const {
+    if (menuId_.isEmpty()) return {};
+    for (const auto& entry : railFocused_ ? rail() : rows()) {
+        const auto row = entry.toMap();
+        if (row.value("id").toString() == menuId_) return row;
+    }
+    return {};
+}
+void AppsController::pointerOptions(const QString& id,bool dock,QPointF scenePosition) {
+    const auto entries = dock ? rail() : rows();
+    for (int i = 0; i < entries.size(); ++i) {
+        if (entries.at(i).toMap().value("id").toString() == id) {
+            options(i,dock);
+            emit pointerMenuAt(scenePosition);
+            return;
+        }
+    }
+}
 QVariantList AppsController::menu() const {
     if(menuId_.isEmpty())return {};
     if(menuId_.startsWith("window:"))return {QVariantMap{{"label",tr("Close window")}},QVariantMap{{"label",tr("Back")}}};
@@ -290,6 +320,8 @@ QVariantList AppsController::menu() const {
         for (const auto& entry : catalogue_) {
             const auto row = entry.toMap();
             if (row["id"] == menuId_ && row["gameId"].toString().isEmpty()) {
+                if (!workspace_.isEmpty() && row.value("newWindow").toBool())
+                    items.append(QVariantMap{{"label",tr("New window")},{"action","new-window"}});
                 items.append(QVariantMap{{"label",tr("Close window")},{"action","close"}});
                 break;
             }
@@ -322,6 +354,8 @@ void AppsController::menuAction(int index) {
     }
     else if(index==1){if(!hidden.remove(menuId_))hidden.insert(menuId_);persist(favorites,hidden);}
     else if(index==2){showHidden();return;}
+    else if (menu().value(index).toMap()["action"] == "new-window")
+        emit commandRequested({{"command","new-window"},{"id",menuId_}});
     else if (menu().value(index).toMap()["action"] == "close")
         emit commandRequested({{"command","close"},{"id",menuId_}});
     menuId_.clear();normalize(previous);emit changed();

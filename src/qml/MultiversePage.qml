@@ -72,6 +72,7 @@ Item {
             function onScrollRequested(direction) { if (root.takesFocus && browser.visible) browser.scrollDescription(direction) }
         }
         LibraryGrid {
+            onContextRequested: gameId => root.shell.pointerGameContext(gameId)
             emptyTitle: browser.emptyTitle; emptyDetail: browser.emptyDetail
             anchors.fill: parent
             readonly property bool selectedLayout: root.model.route === "games" && !root.emptyPc && root.model.viewStyle === "grid"
@@ -86,6 +87,7 @@ Item {
             onEmptyActivated: browser.emptyActivated()
         }
         LibraryShelves {
+            onContextRequested: gameId => root.shell.pointerGameContext(gameId)
             emptyTitle: browser.emptyTitle; emptyDetail: browser.emptyDetail
             anchors.fill: parent
             readonly property bool selectedLayout: root.model.route === "games" && !root.emptyPc && root.model.viewStyle === "shelves"
@@ -101,6 +103,7 @@ Item {
             onEmptyActivated: browser.emptyActivated()
         }
         LibraryWheel {
+            onContextRequested: gameId => root.shell.pointerGameContext(gameId)
             id: browser
             favoritesAvailable: true
             viewStyle: root.model.viewStyle; listPageSize: root.model.listPageSize

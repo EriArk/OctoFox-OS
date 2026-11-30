@@ -109,7 +109,8 @@ Item {
                 Text { visible: !root.state.grid; x: parent.width - parent.dateColumn; width: parent.dateColumn - 12; anchors.verticalCenter: parent.verticalCenter; text: modelData.modified; color: Theme.muted; font.pixelSize: 11; elide: Text.ElideRight }
                 Rectangle { visible: !root.state.grid; x: 9; y: parent.height-1; width: parent.width-18; height: 1; color: Theme.rim; opacity: .19 }
                 Text { visible: modelData.selected; x: parent.width-21; y: 5; text: "✓"; color: Theme.chassis; font.pixelSize: 15 }
-                TapHandler { onTapped: root.flow.activate(index); onLongPressed: root.flow.context(index) }
+                TapHandler { acceptedButtons: Qt.LeftButton; onTapped: root.flow.activate(index); onLongPressed: root.flow.context(index) }
+                TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.flow.context(index) }
             }
         }
         Column { anchors.centerIn: parent; width: parent.width-40; spacing: 8; visible: !files.count

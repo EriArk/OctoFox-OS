@@ -122,6 +122,7 @@ Item {
                 MouseArea {
                     id: mouse; anchors.fill: parent
                     onClicked: { shell.collectionScroll = collections.contentX / collections.cell; shell.openGamesRootItem("collections", modelData.id) }
+                    TapHandler { acceptedButtons: Qt.RightButton; onTapped: if(modelData.id.startsWith("user:"))shell.openContext("collection",modelData.id) }
                     onPressAndHold: if(modelData.id.startsWith("user:"))shell.openContext("collection", modelData.id)
                 }
             }

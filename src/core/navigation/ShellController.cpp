@@ -1,5 +1,6 @@
 #include <QUuid>
 #include <QDesktopServices>
+#include <QCursor>
 #include <cmath>
 #include "core/model/GameFavorite.h"
 #include "core/PerformanceTrace.h"
@@ -442,7 +443,14 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
     connect(&crates_,&CratesController::catalogueChanged,this,[this]{downloads_.publish("crates",crates_.downloadTasks());});
     connect(&crates_,&CratesController::downloadsRequested,&downloads_,&DownloadsController::begin);
     connect(&downloads_,&DownloadsController::commandRequested,this,[this](QString provider,QString id,QString command){if(provider=="crates")crates_.installer()->command(id,command);});
+    connect(&apps_, &AppsController::logoutRequested,this,[this]{
+        if (!keyboard_.isOpen() && notice_.isEmpty() && !localModalOpen()) systemAction("desktop");
+    });
     connect(&apps_, &AppsController::foregroundRequested, this, [this]{
+        if (service_=="settings" && !apps_.workspace().isEmpty() && settings_.categoryId()=="system-tools") service_.clear();
+        if (apps_.workspace().value("mode")=="workspace" && !serviceOpen() && !apps_.current().isEmpty()) {
+            openAppsFace("workspace");
+        }
         if(quickAppsOpen_){quickAppsOpen_=false;apps_.leave(true);emit changed();}
     });
     connect(&apps_, &AppsController::homeRequested, this, [this]{goToPage(0);});
@@ -754,8 +762,13 @@ void ShellController::openEmulators() {
     gamePreparation_.beginLauncher(gamesRootZone_=="platforms"?gamesPlatforms().value(gamesPlatformIndex()).toMap()["id"].toString():QString());
     emit changed();
 }
+QStringList ShellController::appFaces() const {
+    QStringList faces{"apps","crates","browser","files"};
+    if (!apps_.workspace().isEmpty()) faces.append("workspace");
+    return faces;
+}
 void ShellController::openAppsFace(const QString& face) {
-    if(!QStringList{"apps","crates","browser","files"}.contains(face) || navigationLocked(true) || keyboard_.isOpen() || localModalOpen())return;
+    if(!appFaces().contains(face) || navigationLocked(true) || keyboard_.isOpen() || localModalOpen())return;
     appsFace_=face;
     goToPage(AppsPage);
 }
@@ -783,7 +796,7 @@ void ShellController::selectFace(int index) {
         chatNavigationFocused_=false;
         if(socialActive())social_.setFace(socialSurface());
     } else if(page_==AppsPage){
-        const auto next=QStringList{"apps","crates","browser","files"}.value(index,"apps");
+        const auto next=appFaces().value(index,"apps");
         if(next==appsFace_)return;
         files_.leave();crates_.leave(true);appsFace_=next;
         if(appsFace_=="files")files_.enter();else if(appsFace_=="browser")browser_.enter();else if(appsFace_=="crates" && !restoringNavigation_)crates_.enter();
@@ -1023,7 +1036,11 @@ QStringList ShellController::faceNames() const {
         QStringList names;for(const auto& screen:experience_.descriptor().adapter.screens)names.append(screen.label);return names;
     }
     if(page_==OnlinePage)return {"Lobby","Bazaar","Chats"};
-    if(page_==AppsPage)return {"Apps","Crates","Browser","Files"};
+    if(page_==AppsPage) {
+        QStringList names{"Apps","Crates","Browser","Files"};
+        if (!apps_.workspace().isEmpty()) names.append("Workspace");
+        return names;
+    }
     return {};
 }
 int ShellController::faceIndex() const {
@@ -1032,7 +1049,7 @@ int ShellController::faceIndex() const {
     }
     if(page_==GameHubPage)return experience_.index();
     if(page_==OnlinePage)return QStringList{"lobby","bazaar","chats"}.indexOf(onlineFace_);
-    if(page_==AppsPage)return QStringList{"apps","crates","browser","files"}.indexOf(appsFace_);
+    if(page_==AppsPage)return appFaces().indexOf(appsFace_);
     return 0;
 }
 QString ShellController::trainerFace() const {return hubFace_=="ra"?QString("ra"):experience_.screen();}
@@ -1198,7 +1215,7 @@ void ShellController::restoreNavigation(const QJsonObject& state) {
         onlineFace_="lobby";
     }
     if(!QStringList{"lobby","bazaar","chats"}.contains(onlineFace_))onlineFace_="lobby";
-    if(!QStringList{"apps","crates","browser","files"}.contains(appsFace_))appsFace_="apps";
+    if(!appFaces().contains(appsFace_))appsFace_="apps";
     if(target=="worlds" || target=="collections" || target=="multiverse")target="games";
     if(oldFirst || oldSecond){target="gamehub";hubFace_="adapter";}
     socialFace_=state["socialFace"].toString("chats");
@@ -1479,7 +1496,7 @@ void ShellController::systemAction(const QString& id){
 QStringList ShellController::menuItems() const {
     if (powerMenu_) {
         QStringList items{"Sleep", powerControl_.keepAwake()?"Keep awake: On":"Keep awake: Off", "Restart", "Power off", "Cancel"};
-        if (!platform_.dedicatedSession()) items.append(platform_.canSwitchSession() ? "Enter OctoFox OS Mode" : "Exit Development App");
+        if (!platform_.dedicatedSession()) items.append(!apps_.workspace().isEmpty() ? "Log out" : platform_.canSwitchSession() ? "Enter OctoFox OS Mode" : "Exit Development App");
         return items;
     }
     // Stable action IDs: slot 1 retired when Controller moved into Settings.
@@ -1600,7 +1617,13 @@ void ShellController::editCollection(int index) {
     if(index<0 || index>=collections().size() || !collectionsRoot_ || !pairedNavigationAvailable())return;
     collectionFocus_=index;openContext("collection",collections().value(index).toMap()["id"].toString());
 }
+void ShellController::pointerGameContext(const QString& id) {
+    if (id.isEmpty() || libraryTools_.isOpen()) return;
+    openContext("game",id);
+    if (libraryTools_.isOpen()) { pointerContextAt_=QCursor::pos(); emit changed(); }
+}
 void ShellController::openContext(const QString& type,const QString& target) {
+    pointerContextAt_=QPointF(-1,-1);
     if(navigationLocked() || homeMenuOpen_ || menuOpen_ || serviceOpen() || keyboard_.isOpen() || localModalOpen() || !notice_.isEmpty())return;
 
     if(type.isEmpty() && page_==HomePage && dashboard_.focus()=="widget"){editHomeWidget();return;}
@@ -1793,7 +1816,8 @@ void ShellController::confirm() {
             if (menuFocus_ == 1) { powerControl_.toggleKeepAwake(); return; }
             if (menuFocus_ == 4) { powerMenu_ = menuOpen_ = false; return; }
             if (menuFocus_ == 5) {
-                if (platform_.canSwitchSession()) { mode_ = "traineros"; notice_ = "Enter the OctoFox OS session?"; }
+                if (!apps_.workspace().isEmpty()) {mode_="desktop-logout"; notice_="Save your work and return to the login screen?";}
+                else if (platform_.canSwitchSession()) { mode_ = "traineros"; notice_ = "Enter the OctoFox OS session?"; }
                 else { mode_ = "development-exit"; notice_ = "Close the development app?"; }
                 return;
             }
@@ -1802,6 +1826,12 @@ void ShellController::confirm() {
         }
         if (menuFocus_ >= 7) { if(menuFocus_<9 || !network_.busy())device_.adjustQuick(menuFocus_ - 7, Action::Confirm); return; }
         if (menuFocus_ == 6) { powerMenu_ = true; menuFocus_ = 0; return; }
+        if ((menuFocus_==4 || menuFocus_==5) && !apps_.workspace().isEmpty()) {
+            if (menuFocus_==5) { apps_.windowAction("lock"); return; }
+            mode_="desktop-logout";
+            notice_="Save your work and return to the login screen to choose another session?";
+            return;
+        }
         if (menuFocus_ >= 4 && platform_.canSwitchSession()) {
             mode_ = menuFocus_ == 5 ? "steam" : "desktop";
             notice_ = mode_ == "steam" ? "Open Steam Gaming Mode? Your Trainer data will be saved first."
@@ -2579,6 +2609,10 @@ void ShellController::dispatch(Action action) {
         if(dispatchGameHub(action))return;
         if (page_ == AppsPage) {
             if(appsFace_=="apps")apps_.dispatch(action);
+            else if(appsFace_=="workspace" && action!=Action::Back) {
+                const QMap<Action,int> keys{{Action::Up,Qt::Key_Up},{Action::Down,Qt::Key_Down},{Action::Left,Qt::Key_Left},{Action::Right,Qt::Key_Right},{Action::Confirm,Qt::Key_Space}};
+                if(keys.contains(action)) emit workspaceKey(keys[action]);
+            }
             else if(appsFace_=="files")files_.dispatch(action);
             else if(appsFace_=="crates"){if(!crates_.dispatch(action)&&action==Action::Back)selectFace(0);}
             else if(action==Action::Back)selectFace(0);

@@ -8,6 +8,7 @@ Item {
     required property bool takesFocus
     required property int columns
     signal focusRequested(int index)
+    signal contextRequested(string gameId)
     signal activated(int index)
     signal favoriteRequested(string gameId)
     required property string emptyTitle
@@ -90,6 +91,7 @@ Item {
                     selected: root.takesFocus && gameIndex===root.selectionIndex
                     active: root.takesFocus && shelfRow.y+shelfRow.height>shelves.contentY && shelfRow.y<shelves.contentY+shelves.height
                     onActivated: root.activated(gameIndex)
+                    TapHandler { acceptedButtons: Qt.RightButton; enabled: parent.active; onTapped: root.contextRequested(parent.entry.id) }
                     onFavoriteRequested: gameId => root.favoriteRequested(gameId)
                 }
             }

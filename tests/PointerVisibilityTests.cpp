@@ -33,7 +33,7 @@ Item {
         item->setParentItem(window.contentItem());
         item->setParent(&window);
         PointerVisibility cursor(window, dedicated);
-        QCOMPARE(window.cursor().shape(), Qt::BlankCursor);
+        QCOMPARE(window.cursor().shape(), dedicated ? Qt::BlankCursor : Qt::ArrowCursor);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         const QPoint point(100, 50);

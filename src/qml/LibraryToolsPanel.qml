@@ -8,10 +8,17 @@ Item {
     readonly property bool reviews: tools.route === "reviews"
     readonly property bool gameMenu: tools.route === "game"
     Rectangle { anchors.fill: parent; color: Theme.surfaceColor("#660d2525") }
-    TapHandler { onTapped: {} }
+    readonly property bool pointerMenu: gameMenu && !!shell.pointerContextAt && shell.pointerContextAt.x!==-1
+    readonly property point anchorPoint: pointerMenu ? mapFromGlobal(shell.pointerContextAt.x,shell.pointerContextAt.y) : Qt.point(0,0)
+    TapHandler { onTapped: if(root.pointerMenu) root.tools.close() }
     Rectangle {
         visible: root.gameMenu
-        anchors.centerIn: parent; width: Math.min(790,parent.width-40); height: Math.min(464,parent.height-36)
+        transformOrigin: Item.TopLeft
+        scale: root.pointerMenu ? .84 : 1
+        width: Math.min(790,parent.width-40); height: Math.min(464,parent.height-36)
+        x: root.pointerMenu ? Math.max(6,Math.min(root.anchorPoint.x,parent.width-width*scale-6)) : (parent.width-width)/2
+        y: root.pointerMenu ? Math.max(6,Math.min(root.anchorPoint.y,parent.height-height*scale-6)) : (parent.height-height)/2
+        MouseArea { anchors.fill:parent }
         radius: 28; color: Theme.paper; border.color: Theme.divider; border.width: 1
         SocialIconButton { anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 15; glyph: "close"; label: "Close"; onClicked: root.tools.close() }
         Rectangle {

@@ -69,6 +69,7 @@
 #include <QPainter>
 #include <QGuiApplication>
 #include "GamescopeOutput.h"
+#include "DesktopSurface.h"
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -1337,7 +1338,7 @@ int main(int argc, char* argv[]) {
         bindings.connect(&shell, &ShellController::modeRequested, &session, [&](const QString& mode) {
             if(shell.gamePreparation()->busy()){shell.showNotice("Finish or cancel game preparation before restarting or powering off.");return;}
             if (adventureLaunch.active()) return;
-            if ((mode=="desktop" || mode=="steam") && shell.apps()->hasRunningApps()) {
+            if ((mode=="desktop" || mode=="steam" || mode=="desktop-logout") && shell.apps()->hasRunningApps()) {
                 shell.showNotice("Close running apps in Quick Apps before switching environments. Your open windows are kept.");return;
             }
             pendingMode = mode; session.requestExit();
@@ -1351,6 +1352,12 @@ int main(int argc, char* argv[]) {
             if (pendingMode.isEmpty()) { app.exit(); return; }
             if (transitionStarted) return;
             transitionStarted = true;
+            if (pendingMode=="desktop-logout" && !shell.apps()->workspace().isEmpty()) {
+                if (!shell.apps()->hasRunningApps() && QProcess::startDetached("swaymsg", {"exit"})) return;
+                transitionStarted=false; pendingMode.clear(); session.cancelPendingExit();
+                shell.showNotice("Could not end the session. Check your open applications.");
+                return;
+            }
             platform.switchMode(pendingMode);
         });
         bindings.connect(&platform, &ArmadaPlatformService::transitionFinished, &session, [&](bool success) {
@@ -1372,6 +1379,7 @@ int main(int argc, char* argv[]) {
         const bool handheldSession = displayHint == "handheld" || displayHint == "tv"
             || (displayHint.isEmpty() && platform.dedicatedSession());
         GamescopeOutput gamescopeOutput(handheldSession && app.platformName() == "xcb");
+        DesktopSurface desktopSurface;
         QQmlApplicationEngine engine;
         // Built-in adapters import the shared module from compiled resources.
         // The installed executable has no build-directory qmldir beside it.
@@ -1410,11 +1418,14 @@ int main(int argc, char* argv[]) {
         engine.rootContext()->setContextProperty("achievementCelebration", &achievementCelebration);
         engine.rootContext()->setContextProperty("playerOverlay", &playerOverlay);
         engine.rootContext()->setContextProperty("powerStatus", &powerStatus);
+        engine.rootContext()->setContextProperty("desktopSurface", &desktopSurface);
+        if (desktopSurface.available()) engine.setInitialProperties({{"visible", false}});
         engine.load(QUrl("qrc:/TrainerOS/Main.qml"));
         if (engine.rootObjects().isEmpty()) {qCritical().noquote()<<"Shell UI did not load:"<<diagnostics.join('\n');result = 2;}
         else {
             auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
             if (!window) {qCritical()<<"Shell root is not a window:"<<engine.rootObjects().first()->metaObject()->className();return 2;}
+            desktopSurface.attach(window);
             releaseHiddenShellGraphics(window, &engine);
             // Home and other overlays own independent scene graphs. Their
             // previous frames must not keep accumulating after returning to a game.

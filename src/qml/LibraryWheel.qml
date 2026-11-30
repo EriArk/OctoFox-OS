@@ -25,6 +25,7 @@ Item {
     property bool actionVisible: true
     property string emptyTitle: "No matching titles"
     property string emptyDetail: "Reset search and filter"
+    signal contextRequested(string gameId)
     signal activated(int index)
     signal favoriteRequested(string gameId)
     property bool favoritesAvailable: false
@@ -53,6 +54,7 @@ Item {
         visible: root.viewStyle === "list"
         entries: root.entries; selectionIndex: root.selectionIndex; pageSize: root.listPageSize
         takesFocus: root.takesFocus && root.wheelFocused && visible
+        onContextRequested: gameId => root.contextRequested(gameId)
         onActivated: index => root.activated(index)
         onFocusRequested: index => root.focusRequested(index)
     }
@@ -177,6 +179,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                 }
+                TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.contextRequested(modelData.id) }
                 MouseArea { anchors.fill: parent; onClicked: root.activated(index) }
             }
         }

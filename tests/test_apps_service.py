@@ -273,6 +273,8 @@ class NativeWorkspaceTests(unittest.TestCase):
         editor = 'org.example.Editor.desktop'
         self.backend.apps = {editor: (None, dict(id=editor, name='Editor', startupClass='Editor'))}
         self.backend.windows = unittest.mock.Mock()
+        self.backend.windows.hotkeys = []
+        self.backend.windows.locations = {}
         self.editor = editor
 
     def scan(self, *ids):

@@ -19,6 +19,20 @@ Item {
 
     Item {
         anchors.fill: parent; anchors.margins: 12
+        TextField {
+            id: pageSearch; z:3; anchors.right: parent.right; width: Math.min(240,parent.width/3); height:34
+            placeholderText:"Search settings"; selectByMouse:true
+            onAccepted: if (results.count) { root.settings.selectPage(results.model[0].id); clear(); focus=false }
+            Keys.onEscapePressed: { clear(); focus=false }
+        }
+        Rectangle {
+            z:4; anchors.top:pageSearch.bottom; anchors.right:pageSearch.right; width:pageSearch.width
+            visible:pageSearch.activeFocus && pageSearch.text.length>0; height:Math.min(240,Math.max(36,results.contentHeight)); color:Theme.paper; border.color:Theme.divider; radius:6
+            ListView { id:results; anchors.fill:parent; clip:true; model:root.settings.searchPages(pageSearch.text)
+                delegate:ItemDelegate { required property var modelData; width:ListView.view.width; height:36; text:modelData.title; onClicked:{ root.settings.selectPage(modelData.id); pageSearch.clear();pageSearch.focus=false } }
+                Label { visible:results.count===0; anchors.centerIn:parent;text:"No matching settings";color:Theme.muted }
+            }
+        }
         PageHeader { id: heading; compact: true; title: "Settings"; height: 40 }
         Rectangle {
             y: heading.height; width: parent.width; height: parent.height-y; color: Theme.surface; radius: 8
@@ -60,6 +74,12 @@ Item {
                         }
                     }
                 }
+                Connections {
+                    target:root.settings
+                    function onFormKey(key) { if(root.takesFocus) root.Window.window.navigateForm(root.settings.category>=21 ? linuxForm : desktopForm,key) }
+                }
+                DesktopSettings { id:desktopForm; anchors.fill:parent; apps:root.shell.apps; page:root.settings.categoryId; visible:root.settings.category>=18 && root.settings.category<=20 }
+                LinuxSettings { id:linuxForm; anchors.fill:parent; apps:root.shell.apps; page:root.settings.categoryId; visible:root.settings.category>=21 }
                 SystemSettingsPane { anchors.fill: parent; shell: root.shell; visible: root.settings.category===5 && !root.settings.updatesOpen; takesFocus: root.takesFocus && root.settings.controlsFocused }
                 UpdatesPane { anchors.fill: parent; flow: root.settings.updates; visible: root.settings.updatesOpen; takesFocus: root.takesFocus && root.settings.controlsFocused }
                 GameInputPane { anchors.fill: parent; flow: root.settings.gameInput; takesFocus: visible && root.takesFocus && root.settings.controlsFocused; visible: root.settings.categoryId==="game-input" }
@@ -77,7 +97,7 @@ Item {
                 }
                 Flickable {
                     ScrollBar.vertical: SettingsScrollBar {}
-                    id: controlsViewport; visible: !root.settings.updatesOpen && root.settings.category!==5 && root.settings.categoryId!=="controller" && root.settings.categoryId!=="game-input" && root.settings.category!==6 && root.settings.category!==10 && root.settings.category!==11 && root.settings.category!==13 && root.settings.category!==14 && !root.settings.storage.open; x: 0; y: 10
+                    id: controlsViewport; visible: root.settings.category<18 && !root.settings.updatesOpen && root.settings.category!==5 && root.settings.categoryId!=="controller" && root.settings.categoryId!=="game-input" && root.settings.category!==6 && root.settings.category!==10 && root.settings.category!==11 && root.settings.category!==13 && root.settings.category!==14 && !root.settings.storage.open; x: 0; y: 10
                     width: parent.width; height: Math.max(0,parent.height-y-(root.statusText.length?64:10)); clip: true
                     contentHeight: controlsColumn.height+8; boundsBehavior: Flickable.StopAtBounds
                     function followFocus() {

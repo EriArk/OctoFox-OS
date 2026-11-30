@@ -113,8 +113,8 @@ Rectangle {
             MouseArea { anchors.fill: parent }
             Text { x: 25; y: 23; text: "Switch environment"; font.family: Theme.displayFamily; font.pixelSize: 24; color: Theme.ink }
             SocialIconButton { anchors.right: parent.right; anchors.rightMargin: 17; y: 17; icon: "x"; label: "Cancel"; onClicked: root.board.back() }
-            ActivityRow { flat:true; x: 24; y: 76; width: parent.width-48; label: "Desktop"; detail: "Maintenance and desktop apps"; glyph: "desktop"; selected: root.board.switchIndex===0; onActivated: root.board.activate("desktop") }
-            ActivityRow { flat:true; x: 24; y: 140; width: parent.width-48; label: "Steam Gaming Mode"; glyph: "game-controller"; selected: root.board.switchIndex===1; onActivated: root.board.activate("steam") }
+            ActivityRow { flat:true; x: 24; y: 76; width: parent.width-48; label: root.shell.apps.workspace.mode ? "Choose another session" : "Desktop"; detail: root.shell.apps.workspace.mode ? "Return to the login screen" : "Maintenance and desktop apps"; glyph: "desktop"; selected: root.board.switchIndex===0; onActivated: root.board.activate("desktop") }
+            ActivityRow { flat:true; x: 24; y: 140; width: parent.width-48; label: root.shell.apps.workspace.mode ? "Lock screen" : "Steam Gaming Mode"; glyph: root.shell.apps.workspace.mode ? "shield" : "game-controller"; selected: root.board.switchIndex===1; onActivated: root.board.activate("steam") }
         }
     }
 

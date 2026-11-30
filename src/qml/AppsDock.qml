@@ -73,7 +73,12 @@ Item {
             }
             MouseArea {
                 id: pointer; anchors.fill: parent
-                onClicked: root.flow.open(railIndex, true)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton)
+                        root.flow.pointerOptions(modelData.id, true, mapToItem(null, mouse.x, mouse.y))
+                    else root.flow.open(railIndex, true)
+                }
                 onPressAndHold: root.flow.options(railIndex, true)
             }
         }

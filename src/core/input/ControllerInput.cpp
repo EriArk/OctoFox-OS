@@ -2,6 +2,9 @@
 #include "ControllerMappings.h"
 #include "RemoteGamePad.h"
 #include <QKeyEvent>
+#include <QCoreApplication>
+#include <QPointer>
+#include <QScopedValueRollback>
 #include <QDebug>
 #include <cmath>
 #include <algorithm>
@@ -376,7 +379,19 @@ void ControllerInput::poll() {
     }
     previous_ = buttons;
 }
+void ControllerInput::forwardControlKey(QObject* control, int key) {
+    if (!control || forwardingControlKey_) return;
+    QScopedValueRollback<bool> guard(forwardingControlKey_,true);
+    QPointer<QObject> receiver(control);
+    QKeyEvent press(QEvent::KeyPress,key,Qt::NoModifier);
+    QCoreApplication::sendEvent(control,&press);
+    if (receiver) {
+        QKeyEvent release(QEvent::KeyRelease,key,Qt::NoModifier);
+        QCoreApplication::sendEvent(receiver,&release);
+    }
+}
 bool ControllerInput::eventFilter(QObject* target, QEvent* event) {
+    if (forwardingControlKey_) return false;
     if(target && target->property("trainerBrowserKey").toBool())return false;
     if (event->type() != QEvent::KeyPress) return false;
     const auto* key = static_cast<QKeyEvent*>(event);

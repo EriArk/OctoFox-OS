@@ -6,6 +6,7 @@ Item {
     required property var entries
     required property int selectionIndex
     required property bool takesFocus
+    signal contextRequested(string gameId)
     signal activated(int index)
     signal focusRequested(int index)
     required property int pageSize
@@ -98,6 +99,13 @@ Item {
                 else if (Math.abs(mouse.x - downX) < 15 && Math.abs(dy) < 15) {
                     const i = root.first + Math.floor(mouse.y / root.rowHeight)
                     if (i >= root.first && i < Math.min(root.entries.length, root.first + root.pageSize)) root.activated(i)
+                }
+            }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: (eventPoint) => {
+                    const row = root.first + Math.floor(eventPoint.position.y / root.rowHeight)
+                    if (root.entries[row]) root.contextRequested(root.entries[row].id)
                 }
             }
             onWheel: wheel => {

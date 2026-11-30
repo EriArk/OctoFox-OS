@@ -13,6 +13,6 @@ protected:
 private:
     QWindow& window_;
     bool dedicatedSession_;
-    bool hidden_ = true;
+    bool hidden_ = false;
 };
 }

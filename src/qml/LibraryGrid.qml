@@ -9,6 +9,7 @@ Item {
     readonly property int columns: Theme.fittedColumns(tiles.width, 155)
     readonly property int visibleRows: Math.max(2,Math.floor(tiles.height/160))
     signal focusRequested(int index)
+    signal contextRequested(string gameId)
     signal activated(int index)
     signal favoriteRequested(string gameId)
     required property string emptyTitle
@@ -97,6 +98,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             }
             MouseArea { anchors.fill: parent; enabled: root.takesFocus; onClicked: root.activated(tile.index) }
+            TapHandler { acceptedButtons: Qt.RightButton; enabled: root.takesFocus; onTapped: root.contextRequested(tile.modelData.id) }
             FavoriteStar {
                 objectName: "grid-favorite-"+tile.index
                 x: frame.x+frame.width-width-2; y: frame.y+2

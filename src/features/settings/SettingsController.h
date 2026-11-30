@@ -86,13 +86,14 @@ public:
     int category() const { return category_; }
     int rowFocus() const { return category_==16?gameInput_.focusIndex():row_; }
     bool controlsFocused() const { return pane_; }
-    QStringList categories() const { return {"Appearance", "Sound", "Media", "Feedback", "Trainer", "System", "Credits", "Controller", "Library", "Saves", "Connections", "Date & time", "Nearby play", "Communication", "ScreenScraper", "Software", "Game input", "Online services"}; }
+    QStringList categories() const { return {"Appearance", "Sound", "Media", "Feedback", "Trainer", "System", "Credits", "Controller", "Library", "Saves", "Connections", "Date & time", "Nearby play", "Communication", "ScreenScraper", "Software", "Game input", "Online services", "Windows", "Displays", "Input devices", "Mixer", "Default apps", "Power profiles", "System tools", "Startup apps", "App permissions"}; }
     QVariantList controls() const;
     QVariantList sections() const;
     QVariantList pages() const;
     int sectionIndex() const;
     QString categoryId() const;
     Q_INVOKABLE void selectSection(int index);
+    Q_INVOKABLE QVariantList searchPages(const QString& query) const;
     Q_INVOKABLE void selectPage(const QString& id, bool enter=true);
     Q_INVOKABLE void selectCategory(int index, bool enter = true);
     Q_INVOKABLE void activateRow(int index);
@@ -125,6 +126,7 @@ public:
     void dispatch(Action);
     void activate(int index);
 signals:
+    void formKey(int key);
     void gamePreparationRequested();
     void changed();
     void closeRequested();

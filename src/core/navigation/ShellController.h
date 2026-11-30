@@ -257,6 +257,7 @@ public:
     QString primaryId() const;
     QString hubFace() const { return hubFace_; }
     QString overviewFace() const { return overviewFace_; }
+    QStringList appFaces() const;
     QString appsFace() const { return appsFace_; }
     QString onlineFace() const { return onlineFace_; }
     bool chatNavigationFocused() const { return chatNavigationFocused_; }
@@ -304,6 +305,9 @@ public:
     void setLiveGame(const QVariantMap& game);
     void presentPostGamePrizes();
     Q_INVOKABLE void returnToLiveGame(bool options=false) { if(!liveGame_.isEmpty())emit liveGameRequested(options); }
+    Q_PROPERTY(QPointF pointerContextAt READ pointerContextAt NOTIFY changed)
+    QPointF pointerContextAt() const { return pointerContextAt_; }
+    Q_INVOKABLE void pointerGameContext(const QString& id);
     Q_INVOKABLE void openContext(const QString& type={}, const QString& id={});
     Q_INVOKABLE void pressButton(const QString& button);
     QString trainerFace() const;
@@ -351,6 +355,7 @@ public:
     Q_INVOKABLE void goToTrainerFace(const QString& face);
     Q_INVOKABLE void activate(int index, const QString& area = {});
 signals:
+    void workspaceKey(int key);
     void notificationsChanged();
     void gameControlsClosed(bool resumeGame);
     void gameSystemRequested(QString id);
@@ -364,6 +369,7 @@ signals:
     void modeRequested(const QString& mode);
     void homeLaunchPressed();
 private:
+    QPointF pointerContextAt_{-1,-1};
     ExperienceModule* activeModule_ = nullptr;
     QPointer<ExperienceModule> textModule_;
     quint64 textGeneration_ = 0;

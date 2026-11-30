@@ -28,6 +28,7 @@ Item {
             y: root.cardsTop+Math.floor(index/3)*(root.cardHeight+root.gap)
             width: root.cardWidth; height: root.cardHeight
             selected: root.active && !root.flow.detailOpen && root.flow.projectIndex===modelData.index
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.flow.openProject(modelData.index) }
             onActivated: root.flow.openProject(modelData.index)
         }
     }
