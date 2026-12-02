@@ -1164,6 +1164,13 @@ endif()
 install(FILES assets/avatar/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/avatar)
 install(FILES packaging/crates/catalogue.py packaging/crates/catalogue-key.pem packaging/crates/installer.py
     packaging/crates/launch.py packaging/crates/packages.json DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/crates)
+set(OCTOFOX_SHIP_HOME_PACKAGE "" CACHE PATH "Ship Home ARM64 release directory from build-software.py")
+if(OCTOFOX_SHIP_HOME_PACKAGE)
+    install(PROGRAMS "${OCTOFOX_SHIP_HOME_PACKAGE}/ship-home" DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/ship-home)
+    install(FILES "${OCTOFOX_SHIP_HOME_PACKAGE}/ship-home.pck" "${OCTOFOX_SHIP_HOME_PACKAGE}/launch.py"
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/ship-home)
+    install(DIRECTORY "${OCTOFOX_SHIP_HOME_PACKAGE}/licenses" DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/ship-home)
+endif()
 install(FILES packaging/integrations/apps-service.py packaging/integrations/sway_workspace.py packaging/integrations/desktop_devices.py packaging/integrations/linux_settings.py packaging/integrations/desktop_bus.py packaging/integrations/desktop_system.py packaging/integrations/overlay_support.py
     packaging/integrations/keyboard_input.py packaging/integrations/game_input.py
     packaging/integrations/steam_session.py packaging/integrations/steam_library.py

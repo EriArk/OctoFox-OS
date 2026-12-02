@@ -60,6 +60,22 @@ def catalogue(Gio):
             description=app.get_description() or '', icon=icon_name or '',
             newWindow='new-window' in (app.list_actions() or []),
             startupClass=app.get_startup_wm_class() or '',gameId=steam_game_id(app)))
+    # The Home button always resolves against the active, rollback-safe Software tree.
+    ship = Path(__file__).resolve().parents[1] / 'ship-home'
+    ship_id = 'art.abysstail.octofox.ship-home.desktop'
+    installed = result.get(ship_id)
+    if (ship/'ship-home').is_file() and not (installed and installed[0].get_boolean('X-OctoFox-Ship-Development')):
+        from gi.repository import GLib
+        entry = GLib.KeyFile()
+        entry.set_string('Desktop Entry', 'Type', 'Application')
+        entry.set_string('Desktop Entry', 'Name', 'OctoFox Ship Home')
+        launcher = str(ship/'launch.py')
+        quoted = ''.join(chr(92) + ch if ch in ('"', chr(92), '$', chr(96)) else ch for ch in launcher)
+        entry.set_string('Desktop Entry', 'Exec', '/usr/bin/python3 "' + quoted.replace('%', '%%') + '"')
+        app = Gio.DesktopAppInfo.new_from_keyfile(entry)
+        if app:
+            result[ship_id] = (app, dict(id=ship_id, name=app.get_name(), description='Your personal ship',
+                icon='applications-games', newWindow=False, startupClass='', gameId=''))
     return result
 
 
