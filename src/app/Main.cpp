@@ -218,6 +218,9 @@ private:
 };
 
 int main(int argc, char* argv[]) {
+    // Older managed bootstraps also run this shell after an OTA update.
+    if (qEnvironmentVariableIsSet("TRAINEROS_SOFTWARE_MANAGED"))
+        qputenv("PYTHONDONTWRITEBYTECODE", "1");
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 #ifdef TRAINER_WEBENGINE
     QtWebEngineQuick::initialize();

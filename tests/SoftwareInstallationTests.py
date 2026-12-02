@@ -341,14 +341,30 @@ class InstallationTests(unittest.TestCase):
                 finally:
                     path.write_bytes(content)
 
-    def executable_release(self, sequence, script):
+    def executable_release(self, sequence, script, module=None):
         payload = self.root / ('executable-' + str(sequence)); (payload / 'bin').mkdir(parents=True)
         executable = payload / 'bin/traineros'; executable.write_bytes(b'#!/usr/bin/python3\n' + script.encode()); executable.chmod(0o755)
+        if module is not None:
+            (payload/'bin/helper.py').write_text(module)
         out = self.root / ('executable-out-' + str(sequence))
         manifest = sw.build(payload, out, self.key, 'fixture-' + str(sequence), sequence, 'c' * 40, self.archive_url,
                             {'sqlite': {'min': 0, 'max': 16}, 'firstRun': {'min': 0, 'max': 2}})
         return sw.prepare(manifest, self.public, self.cache, progress=lambda *args: None,
                           opener=lambda req, timeout: Response((out / 'traineros.tar.gz').read_bytes(), url=req.full_url))
+
+    @unittest.skipUnless(sys.platform == 'linux', 'Requires the real managed launcher')
+    def test_import_keeps_installed_tree_valid_on_next_boot(self):
+        program = "import helper, os\nos.write(int(os.environ['TRAINEROS_READY_FD']), helper.ready)\n"
+        prepared = self.executable_release(7, program, module="ready = b'R'\n")
+        install.install_prepared(self.installation, prepared)
+        env = os.environ.copy()
+        for setting in ('PYTHONDONTWRITEBYTECODE', 'PYTHONPYCACHEPREFIX'):
+            env.pop(setting, None)
+        for _ in range(2):
+            result = subprocess.run([sys.executable, str(SOURCE/'packaging/software/launcher.py'),
+                                     '--root', str(self.installation)], env=env, capture_output=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            self.assertEqual(install.receipt(self.installation)['health'], 'first-frame-confirmed')
 
     @unittest.skipUnless(sys.platform == 'linux', 'Requires Linux child adoption')
     def test_managed_launcher_reaps_game_while_shell_stays_open(self):

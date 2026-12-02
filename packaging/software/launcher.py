@@ -35,7 +35,8 @@ def run(root, arguments=()):
             install.host.compatible(release, install.host.schemas(config['dataDirectory']))
             payload = root / 'versions' / current['active'] / 'payload'
             reader, writer = os.pipe()
-            env = dict(os.environ, TRAINEROS_SOFTWARE_ROOT=str(root), TRAINEROS_READY_FD=str(writer),
+            # Imports by shell helpers must not add .pyc files to the signed payload.
+            env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', TRAINEROS_SOFTWARE_ROOT=str(root), TRAINEROS_READY_FD=str(writer),
                        TRAINEROS_SOFTWARE_MANAGED='1', TRAINEROS_SOFTWARE_CHANNEL=install.selected_channel(root))
             runtimes = install.read(root/'runtimes/receipt.json', {})
             env.pop('TRAINEROS_RUNTIME_HOME', None)
