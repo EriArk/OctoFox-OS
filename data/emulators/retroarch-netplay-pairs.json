@@ -1,0 +1,26 @@
+{
+  "desktopRuntime": "bbb36a2293ddeb8492b1b17ecb9cbf5720d4a89f0ae0fbb732bc882c8d1ec46b",
+  "handheldRuntime": "8d57b47c88d416c05145187c8c906b7ab0013edb7e45af69d9b6bb841aea4a24",
+  "platforms": {
+    "nes": {
+      "core": "fceumm",
+      "desktop": "3cf6b3df4a46e47fff3787472de4555f70e03727c376b8edd38876fbcb59a24d",
+      "handheld": "1b13b00d4680394dad8000d5175f97be727107e0945bc9b412da91d70c07b267"
+    },
+    "snes": {
+      "core": "snes9x",
+      "desktop": "369b5fb4000939f87c1d746c94bcbe6ce88db95cfe8bc4468af0e0a7efbc81ba",
+      "handheld": "e8d8f5cf93898c7be3ca2590d4d75dc8e9a89b891589c2da1a7917fa27411d21"
+    },
+    "megadrive": {
+      "core": "genesis_plus_gx",
+      "desktop": "a9a16173f1f4a3f32bcecf6ab3cfcc99adecf4aacf84b88167f46f4e430e950b",
+      "handheld": "de8ad971eee89fa5e4e00dd1c048f0a8cc53cd9558b8c143aa022f5d7623d273"
+    },
+    "psx": {
+      "core": "pcsx_rearmed",
+      "desktop": "d312af0e090c62d3c91673a4f2cc3b7e35898a8b752f51ea0f16063949efff2f",
+      "handheld": "25bfeb6336d7ef573903775fe53733af974c90edd268cf4fb9afa497e188609d"
+    }
+  }
+}

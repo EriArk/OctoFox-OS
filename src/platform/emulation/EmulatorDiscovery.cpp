@@ -679,8 +679,8 @@ EmulatorDiscovery prepareEmulators(const EmulatorEnvironment& env) {
     // The adapter consumes this live local observation. Never persist a device
     // identity in a game, an integration file, or a network invitation.
     auto ra=result.profiles.find("retroarch");
-    if (env.managed && ra!=result.profiles.end() && !env.controllerName.isEmpty()
-        && ra.value().contains("initialConfigDirectory"))
+    if (ra!=result.profiles.end() && !env.controllerName.isEmpty()
+        && ((env.managed && ra.value().contains("initialConfigDirectory")) || ra.value().value("detectLocalPad").toBool()))
         ra.value()["localPad"]=QJsonObject{{"name",env.kernelPadName},{"sdlName",env.controllerName},{"vendor",env.padVendor},{"product",env.padProduct}};
     return result;
 }

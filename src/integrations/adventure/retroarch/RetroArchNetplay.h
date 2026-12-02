@@ -40,6 +40,7 @@ struct NetplayDigestCache : QHash<QString, QString> {
 QJsonObject netplayProfile(QString platform,QString core,QString contentDigest,int players = 2);
 QStringList netplayControllerArguments(const QJsonObject& identity);
 QByteArray netplayControllers(const QJsonObject& identity, bool host, int slot);
+void applyDesktopNetplayPair(QJsonObject& identity, const QString& platform, const QString& coreId);
 QJsonObject netplayIdentity(const AdventureRegistration&, const RetroArchInstallation&,
                            const std::atomic_bool& cancelled, NetplayDigestCache* cache = nullptr,int players = 2);
 QString prepareNetplay(ProcessCommand&, const AdventureRegistration&,

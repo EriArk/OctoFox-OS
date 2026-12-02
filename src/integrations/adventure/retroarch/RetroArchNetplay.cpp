@@ -520,6 +520,21 @@ QString netplayRelayEndpoint(const QByteArray& response) {
        !QRegularExpression("^[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*$").match(host).hasMatch())return {};
     return host+'|'+QString::number(port); // RetroArch's custom-relay host|port format.
 }
+// Use the existing handheld wire identity so released clients can join. Local
+// paths and executable bytes are still verified by netplayIdentity at launch.
+void applyDesktopNetplayPair(QJsonObject& identity, const QString& platform, const QString& coreId) {
+    static const auto pairs = [] {
+        QFile file(QStringLiteral(":/emulators/retroarch-netplay-pairs.json"));
+        if (!file.open(QIODevice::ReadOnly)) return QJsonObject{};
+        return QJsonDocument::fromJson(file.readAll()).object();
+    }();
+    const auto pair = pairs.value("platforms").toObject().value(platform).toObject();
+    if (pair.isEmpty() || pair.value("core") != coreId
+            || identity.value("runtime") != pairs.value("desktopRuntime")
+            || identity.value("core") != pair.value("desktop")) return;
+    identity["runtime"] = pairs.value("handheldRuntime");
+    identity["core"] = pair.value("handheld");
+}
 QJsonObject netplayIdentity(const AdventureRegistration& r,const RetroArchInstallation& i,const std::atomic_bool& cancel,NetplayDigestCache* cache,int players) {
     observe(cache,r.contentPath);observe(cache,i.configFile);observe(cache,i.runtimeFile);
     for(const auto& core:i.cores)observe(cache,core);
@@ -646,6 +661,7 @@ QJsonObject netplayIdentity(const AdventureRegistration& r,const RetroArchInstal
         identity["firmware"]=QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(firmware).toJson(QJsonDocument::Compact),QCryptographicHash::Sha256).toHex());
     }
     identity["core"]=core;identity["runtime"]=runtime;
+    applyDesktopNetplayPair(identity, r.adventure.platformId, coreId);
     // This initial handoff route is the actual paired ARM64 runtime/core, not a
     // promise that every libretro frontend implements the inspected protocol.
     if(playStation&&runtime=="8d57b47c88d416c05145187c8c906b7ab0013edb7e45af69d9b6bb841aea4a24"&&

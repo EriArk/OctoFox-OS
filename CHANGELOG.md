@@ -1,5 +1,9 @@
 # OctoFox OS — Changelog
 
+## 2 декабря 2026 — мультиплеер ПК и портативок
+
+На PikaOS x86-64 доступны нативные ядра для общей сетевой игры с портативками на NES, SNES, Mega Drive и PlayStation. [Игры и результаты](docs/evidence/2026-12-02-desktop-netplay/README.md).
+
 ## 2 декабря 2026 — Alpha 10
 
 Опубликованы полный установщик и обновление по Wi-Fi до Software 77. В полном установщике обновлена ссылка на ARM64-сборку DuckStation. [Проверка релиза](docs/evidence/2026-12-02-alpha10/README.md).
