@@ -70,6 +70,40 @@
       ],
       "desktop": "e43ef3b2a47a6ff1936a0fe2be7859d48b0679d358196f84ed1658c00dffbc41",
       "handheld": "ffb37315a609317e1a00bf32c0e3d66c5a848d052d1260f4ab7f42da0f9fb9c3"
+    },
+    "DoubleCherryGB": {
+      "platforms": [
+        "gb",
+        "gbc"
+      ],
+      "desktop": "b38809a148ddea97d4e4b449be844c4d92f9e156e2689e88d57dc8373fa0b20c",
+      "handheld": "e49b43151b22b568ce64af80992e9abffa4dd48db9d906a792e5c69f8bd5d087"
+    },
+    "sameboy": {
+      "platforms": [
+        "gb",
+        "gbc"
+      ],
+      "desktop": "43b7d160bc164b2f4eddd09eeea26607a34b121e5da09e6d7511bdb7961d03f6",
+      "handheld": "f0f6d03669761544b90b95596894fec41dee311c3fe8be5c0ffd7fe7866b1533"
+    },
+    "gpsp": {
+      "platforms": [
+        "gba"
+      ],
+      "desktop": "a33eb35c7db5288105201d44af4db4fdac48057ed7554ee3274941ae555397f9",
+      "handheld": "bf0aee3cbb0bbb6d5dcee715a7b3a4da24631bf925a620ab02b937b43a626b4c"
+    },
+    "mgba_splitscreen": {
+      "platforms": [
+        "gba"
+      ],
+      "desktop": "80286bc8e96fe5a72d96f127a7eb295d54539f6a95c69a221d658f24334d44b8",
+      "handheld": "fbf14e74472aa9f298f9a8a964b6bd00cae37ccc6563f347a92d2a3f1a088977"
     }
+  },
+  "soloCores": {
+    "gambatte": "d352664c2c724361e27e3a1819a858e707e23a36b3ca3e02754b3190db71cd53",
+    "mgba": "451bcdba779e1046ada944e8d0bdced8d8f5b34aec1d6a9121d8b28a09f32d34"
   }
 }

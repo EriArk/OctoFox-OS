@@ -77,6 +77,21 @@ private slots:
             QCOMPARE(other, local);
         }
     }
+    void desktopBatteryPairPreservesUnknownPreparationBuilds() {
+        QFile file(":/emulators/retroarch-netplay-pairs.json");
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto manifest = QJsonDocument::fromJson(file.readAll()).object();
+        const auto core = manifest["cores"].toObject()["sameboy"].toObject();
+        QJsonObject profile{{"runtime", manifest["desktopRuntime"]}, {"core", core["desktop"]},
+                            {"settings", "sameboy-linked-pair-battery-v1"},
+                            {"preparation", QString(64, 'a')}};
+        auto unknown = profile;
+        retroarch::applyDesktopNetplayPair(unknown, "gbc", "sameboy");
+        QCOMPARE(unknown["preparation"], profile["preparation"]);
+        profile["preparation"] = QStringLiteral("935484a56ca4d5831ee1bc9b18e8181bce41078d58a027a2438175bf94048432");
+        retroarch::applyDesktopNetplayPair(profile, "gbc", "sameboy");
+        QCOMPARE(profile["preparation"].toString(), QStringLiteral("30e7225594b5217317b35adbc2f18a0a86c1f6f020e3c21fb05b516358f09dc4"));
+    }
     void recognizedPadWithoutUdevMappingFallsBackToSdl() {
         QTemporaryDir dir;
         RetroArchInstallation installation;installation.configFile=dir.filePath("retroarch.cfg");

@@ -534,6 +534,10 @@ void applyDesktopNetplayPair(QJsonObject& identity, const QString& platform, con
             || identity.value("core") != pair.value("desktop")) return;
     identity["runtime"] = pairs.value("handheldRuntime");
     identity["core"] = pair.value("handheld");
+    // Only the certificate display name and a comment changed in the rebrand.
+    if (requiresLinkedSavePreparation(identity) &&
+        identity["preparation"] == "935484a56ca4d5831ee1bc9b18e8181bce41078d58a027a2438175bf94048432")
+        identity["preparation"] = QStringLiteral("30e7225594b5217317b35adbc2f18a0a86c1f6f020e3c21fb05b516358f09dc4");
 }
 QJsonObject netplayIdentity(const AdventureRegistration& r,const RetroArchInstallation& i,const std::atomic_bool& cancel,NetplayDigestCache* cache,int players) {
     observe(cache,r.contentPath);observe(cache,i.configFile);observe(cache,i.runtimeFile);
@@ -570,6 +574,7 @@ QJsonObject netplayIdentity(const AdventureRegistration& r,const RetroArchInstal
         const auto runtime=digest(i.runtimeFile,512LL*1024*1024,cancel,cache);
         if(content.isEmpty()||core.isEmpty()||runtime.isEmpty())return {};
         handheld["content"]=content;handheld["core"]=core;handheld["runtime"]=runtime;
+        applyDesktopNetplayPair(handheld, r.adventure.platformId, coreId);
         return handheld;
     }
     const auto p=coreProfile(r.adventure.platformId,coreId);

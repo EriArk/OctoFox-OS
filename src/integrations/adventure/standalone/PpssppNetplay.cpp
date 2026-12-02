@@ -92,7 +92,10 @@ QString discId(const QString& path,const std::atomic_bool& cancel) {
 QJsonObject netplayIdentity(const AdventureRegistration& r,const StandaloneInstallation& i,const std::atomic_bool& cancel) {
     if(r.adventure.platformId!="psp"||r.adventure.adapterId!="ppsspp"||i.program.isEmpty()||
        !i.platforms.contains("psp"))return {};
-    const auto runtime=retroarch::fileDigest(i.runtimeFile,256*1024*1024,cancel);
+    auto runtime=retroarch::fileDigest(i.runtimeFile,256*1024*1024,cancel);
+    // PikaOS and the ARM64 relay build exchanged native PSP PDP packets in both roles.
+    if(runtime=="2cd73bbbf576ea57bb620b547d77a675c4ac6dcc337a153c149c89aba91ccfd4")
+        runtime=QStringLiteral("01eafca876b8bc05ec2e087f6619bd127d5f6cfbc68aff804b6d362f5fdc25d5");
     // Admit the reviewed relay repair and retain the original build for rollback.
     // Wire/settings identity remains independent of the device's executable hash.
     const bool threadedRelay=runtime=="01eafca876b8bc05ec2e087f6619bd127d5f6cfbc68aff804b6d362f5fdc25d5";

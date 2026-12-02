@@ -22,6 +22,7 @@ git -C "$work/source/ext/armips" submodule update --init --recursive --depth 1
 git -C "$work/source/ext/aemu_postoffice" fetch --depth 1 origin "$relay"
 git -C "$work/source/ext/aemu_postoffice" checkout --detach "$relay"
 python3 "$recipe/patches.py" "$work/source"
+if [ "${2:-}" = "--prepare-source" ]; then exit 0; fi
 cp "$recipe/relay-receive-test.c" "$work/relay-receive-test.c"
 cp "$recipe/relay-timeout-test.c" "$recipe/relay-retry-test.cpp" "$work/"
 cp "$recipe/coordination-stream-test.py" "$work/"
