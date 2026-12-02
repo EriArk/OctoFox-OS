@@ -6492,3 +6492,7 @@ Screens/возврат и сохранность истории. Визуаль�
 Изменение плана помечать как план; прошедшую сборку не называть установкой,
 а установку — полной приёмкой. Прежнюю историю сохранять и явно отмечать замену
 старого поведения. Номера выпусков появятся только вместе с настоящими релизами.
+
+### Ship Home flight instruments and Egregore rendering · 2 December 2026
+
+The pilot bridge now has two round instruments, two physical multifunction displays and a suspended locator. Contacts, drive, fire control and power open directly on the bridge. The field uses continuous direction-space currents, a regional shell and spatial fibres. Flight display settings include brightness, local fibres, effect intensity and bindings. Fixed selection of numeric catalogue contacts on the bridge. [Flight evidence](docs/evidence/2026-12-02-flight-deck-field/README.md)
