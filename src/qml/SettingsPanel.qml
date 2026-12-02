@@ -20,14 +20,14 @@ Item {
     Item {
         anchors.fill: parent; anchors.margins: 12
         TextField {
-            id: pageSearch; z:3; anchors.right: parent.right; width: Math.min(240,parent.width/3); height:34
+            id: pageSearch; visible: Theme.desktopLayout; z:3; anchors.right: parent.right; width: Math.min(240,parent.width/3); height:34
             placeholderText:"Search settings"; selectByMouse:true
             onAccepted: if (results.count) { root.settings.selectPage(results.model[0].id); clear(); focus=false }
             Keys.onEscapePressed: { clear(); focus=false }
         }
         Rectangle {
             z:4; anchors.top:pageSearch.bottom; anchors.right:pageSearch.right; width:pageSearch.width
-            visible:pageSearch.activeFocus && pageSearch.text.length>0; height:Math.min(240,Math.max(36,results.contentHeight)); color:Theme.paper; border.color:Theme.divider; radius:6
+            visible:pageSearch.visible && pageSearch.activeFocus && pageSearch.text.length>0; height:Math.min(240,Math.max(36,results.contentHeight)); color:Theme.paper; border.color:Theme.divider; radius:6
             ListView { id:results; anchors.fill:parent; clip:true; model:root.settings.searchPages(pageSearch.text)
                 delegate:ItemDelegate { required property var modelData; width:ListView.view.width; height:36; text:modelData.title; onClicked:{ root.settings.selectPage(modelData.id); pageSearch.clear();pageSearch.focus=false } }
                 Label { visible:results.count===0; anchors.centerIn:parent;text:"No matching settings";color:Theme.muted }

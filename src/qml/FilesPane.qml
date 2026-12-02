@@ -90,8 +90,8 @@ Item {
             delegate: Item {
                 required property var modelData; required property int index
                 width: files.cellWidth; height: files.cellHeight
-                readonly property real dateColumn: Math.min(172, width * .23)
-                readonly property real sizeColumn: Math.min(100, width * .16)
+                readonly property real dateColumn: Theme.desktopLayout ? Math.min(172, width * .23) : width * .23
+                readonly property real sizeColumn: Theme.desktopLayout ? Math.min(100, width * .16) : width * .18
                 Accessible.role: Accessible.Button; Accessible.name: modelData.name
                 Accessible.onPressAction: root.flow.activate(index)
                 Rectangle { anchors.fill: parent; anchors.margins: 3; radius: 8; color: modelData.selected ? Theme.surfaceColor("#22f4cc62") : "transparent"
@@ -100,13 +100,13 @@ Item {
                 }
                 FilesIcon { id: icon; x: root.state.grid ? (parent.width-width)/2 : 11; y: root.state.grid ? 7 : 6
                     width: root.state.grid ? 55 : 29; height: width; kind: modelData.directory ? "folder" : modelData.icon; preview: modelData.preview || "" }
-                Text { x: root.state.grid ? 8 : 51; y: root.state.grid ? 67 : 5; width: root.state.grid ? parent.width-16 : parent.width - parent.dateColumn - parent.sizeColumn - 70; height: root.state.grid ? 31 : 32
+                Text { x: root.state.grid ? 8 : 51; y: root.state.grid ? 67 : 5; width: root.state.grid ? parent.width-16 : (Theme.desktopLayout ? parent.width - parent.dateColumn - parent.sizeColumn - 70 : parent.width * .57 - 51); height: root.state.grid ? 31 : 32
                     text: modelData.name; textFormat: Text.PlainText; color: Theme.ink; font.pixelSize: 12
                     horizontalAlignment: root.state.grid ? Text.AlignHCenter : Text.AlignLeft; verticalAlignment: Text.AlignVCenter
                     wrapMode: root.state.grid ? Text.Wrap : Text.NoWrap; maximumLineCount: root.state.grid ? 2 : 1; elide: Text.ElideRight
                 }
-                Text { visible: !root.state.grid; x: parent.width - parent.dateColumn - parent.sizeColumn; width: parent.sizeColumn - 8; anchors.verticalCenter: parent.verticalCenter; text: modelData.sizeLabel; color: Theme.muted; font.pixelSize: 11; elide: Text.ElideRight }
-                Text { visible: !root.state.grid; x: parent.width - parent.dateColumn; width: parent.dateColumn - 12; anchors.verticalCenter: parent.verticalCenter; text: modelData.modified; color: Theme.muted; font.pixelSize: 11; elide: Text.ElideRight }
+                Text { visible: !root.state.grid; x: parent.width - parent.dateColumn - parent.sizeColumn; width: Theme.desktopLayout ? parent.sizeColumn - 8 : parent.width * .15; anchors.verticalCenter: parent.verticalCenter; text: modelData.sizeLabel; color: Theme.muted; font.pixelSize: 11; elide: Text.ElideRight }
+                Text { visible: !root.state.grid; x: parent.width - parent.dateColumn; width: Theme.desktopLayout ? parent.dateColumn - 12 : parent.width * .22; anchors.verticalCenter: parent.verticalCenter; text: modelData.modified; color: Theme.muted; font.pixelSize: 11; elide: Text.ElideRight }
                 Rectangle { visible: !root.state.grid; x: 9; y: parent.height-1; width: parent.width-18; height: 1; color: Theme.rim; opacity: .19 }
                 Text { visible: modelData.selected; x: parent.width-21; y: 5; text: "✓"; color: Theme.chassis; font.pixelSize: 15 }
                 TapHandler { acceptedButtons: Qt.LeftButton; onTapped: root.flow.activate(index); onLongPressed: root.flow.context(index) }
