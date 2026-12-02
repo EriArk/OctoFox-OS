@@ -63,7 +63,7 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
             capture(profile+(files ? "-files" : "-browser"));
             if (profile=="handheld") { setProfile("tv"); shell.openAppsFace("browser"); }
             else if (profile=="tv") { setProfile("desktop"); shell.openAppsFace("files"); }
-            else { setProfile(previousProfile); window->resize(originalSize); }
+            else { shell.openAppsFace("apps"); setProfile(previousProfile); window->resize(originalSize); }
             break;
         }
         case 0: {
