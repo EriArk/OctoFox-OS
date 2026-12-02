@@ -6,7 +6,7 @@ Item {
     required property var entries
     required property int selectionIndex
     required property bool takesFocus
-    readonly property int columns: Theme.fittedColumns(tiles.width, 155)
+    readonly property int columns: Theme.desktopLayout ? Theme.fittedColumns(tiles.width, 155) : Math.max(5, Math.min(6, Math.floor(tiles.width / 140)))
     readonly property int visibleRows: Math.max(2,Math.floor(tiles.height/160))
     signal focusRequested(int index)
     signal contextRequested(string gameId)

@@ -1,5 +1,6 @@
 #include "AppsSmokeScenario.h"
 #include <QTemporaryDir>
+#include <QSettings>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QIcon>
@@ -21,7 +22,15 @@ QQuickItem* appsItem(QQuickItem* parent,const QString& name) {
 }
 void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput& input,SDL_Joystick* joystick,
         const QString& directory,bool& completed,int& warnings,QStringList& diagnostics) {
-    auto temporary=std::make_shared<QTemporaryDir>();auto step=std::make_shared<int>(0);auto failed=std::make_shared<bool>(false);
+    auto temporary=std::make_shared<QTemporaryDir>();auto step=std::make_shared<int>(-4);auto failed=std::make_shared<bool>(false);
+    const auto previousProfile = QSettings().value("display/profile");
+    const auto originalSize = window->size();
+    const auto setProfile = [&shell](const QVariant& profile) {
+        QSettings settings;
+        if (profile.isValid()) settings.setValue("display/profile", profile);
+        else settings.remove("display/profile");
+        emit shell.settings()->changed();
+    };
     auto timer=new QTimer(window);timer->setInterval(350);
     QObject::connect(timer,&QTimer::timeout,window,[=,&shell,&input,&completed,&warnings,&diagnostics]{
         auto* flow=shell.apps();
@@ -29,6 +38,34 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
         const auto press=[&](SDL_GameControllerButton button){SDL_JoystickSetVirtualButton(joystick,button,1);input.poll();SDL_JoystickSetVirtualButton(joystick,button,0);input.poll();};
         const auto capture=[&](const QString& name){auto image=window->grabWindow();check(!image.isNull(),"Empty Apps frame");if(!directory.isEmpty())check(image.save(directory+'/'+name+".png"),"Failed to save Apps frame");};
         switch((*step)++) {
+        case -4:
+            window->resize(1440,810);
+            setProfile("handheld");
+            shell.openAppsFace("files");
+            break;
+        case -3: case -2: case -1: {
+            const auto profile = shell.settings()->displayProfile();
+            const bool desktop = profile == "desktop";
+            auto item = [&](const QString& name){ return appsItem(window->contentItem(),name); };
+            auto* tabs = item("primary-tabs");
+            auto* faces = item("navigation-chassis");
+            auto* viewport = item("viewport");
+            auto* grid = item("apps-grid");
+            const bool files = shell.appsFace()=="files";
+            auto* tools = item(files ? "files-tools-tab" : "browser-tools-tab");
+            auto* footer = item("chassis-footer");
+            check(tabs && viewport && (desktop ? tabs->property("keyWidth").toReal() <= 124 :
+                qAbs(tabs->x()+tabs->width()+12-viewport->width()) < 1), profile+" primary tab width");
+            check(desktop || (faces && !faces->property("inHeader").toBool()
+                && grid && grid->property("columns").toInt()==5), profile+" console navigation and grid");
+            check(tools && tools->isVisible() && footer && qAbs(tools->y()+tools->height()-footer->y())<1,
+                profile+" tools meet the footer");
+            capture(profile+(files ? "-files" : "-browser"));
+            if (profile=="handheld") { setProfile("tv"); shell.openAppsFace("browser"); }
+            else if (profile=="tv") { setProfile("desktop"); shell.openAppsFace("files"); }
+            else { setProfile(previousProfile); window->resize(originalSize); }
+            break;
+        }
         case 0: {
             flow->configure(temporary->path(),"apps-smoke");QJsonArray rows;
             for(int i=0;i<28;++i)rows.append(QJsonObject{{"id",QString("app-%1.desktop").arg(i,2,10,QChar('0'))},{"name",QString("Application %1").arg(i,2,10,QChar('0'))}});

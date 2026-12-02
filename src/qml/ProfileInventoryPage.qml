@@ -30,7 +30,7 @@ Item {
     Row {
         id: toolbar; width: parent.width; height: 30; spacing: 7
         Text { width: 90; height: 29; verticalAlignment: Text.AlignVCenter; text: "Inventory"; font.family: Theme.displayFamily; font.pixelSize: 21; color: Theme.ink }
-        Tool { objectName: "inventory-search"; width: Math.min(460, Math.max(100, root.width - 421)); action: 0; label: root.view.search || "Search…  R3" }
+        Tool { objectName: "inventory-search"; width: Theme.desktopLayout ? Math.min(460, Math.max(100, root.width - 421)) : Math.max(100, root.width - 421); action: 0; label: root.view.search || "Search…  R3" }
         Tool { objectName: "inventory-filter"; width: 76; action: 1; label: root.view.filter + " ↻" }
         Tool { objectName: "inventory-sort"; width: 82; action: 2; label: root.view.sort + " ↻" }
         Tool { objectName: "inventory-more"; width: 100; action: 3; label: root.view.loaded + " / " + root.view.total + (root.view.hasMore ? " ↓" : ""); enabled: root.view.hasMore && !root.view.busy; Accessible.name: "Load more items" }
@@ -116,9 +116,9 @@ Item {
     }
     GridView {
         id: grid; objectName: "inventory-grid"
-        y: sections.y + sections.height + 5; width: root.width - Math.min(410, Math.ceil(root.width * .39)); height: root.height - y - 42; clip: true
-        readonly property int columns: Math.max(6, Theme.fittedColumns(width - 9, 88))
-        readonly property int visibleRows: Math.max(5, Math.floor(height / 74))
+        y: sections.y + sections.height + 5; width: Theme.desktopLayout ? root.width - Math.min(410, Math.ceil(root.width * .39)) : Math.floor(root.width * .61); height: root.height - y - 42; clip: true
+        readonly property int columns: Theme.desktopLayout ? Math.max(6, Theme.fittedColumns(width - 9, 88)) : 6
+        readonly property int visibleRows: Theme.desktopLayout ? Math.max(5, Math.floor(height / 74)) : 5
         Binding { target: root.inventory; property: "gridColumns"; value: grid.columns }
         model: Math.max(columns * visibleRows, root.view.items.length)
         cellWidth: (width - 9) / columns; cellHeight: height / visibleRows

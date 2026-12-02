@@ -17,7 +17,7 @@ Item {
     function targetAt(i) { return crowded && i===2 ? "players" : "player:"+shown[i].id }
     readonly property real diameter: (crowded?32:48) * unit
     readonly property real gap: 8 * unit
-    readonly property real margin: (Theme.television ? 36 : 16) * unit
+    readonly property real margin: 16 * unit
     readonly property real panelWidth: count*(diameter+gap)+116*unit
     readonly property real panelHeight: (crowded?44:66)*unit
     readonly property real travelX: Math.max(0,width-margin*2-panelWidth)

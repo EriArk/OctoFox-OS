@@ -214,7 +214,8 @@ Window {
             id: primaryTabs
             objectName: "primary-tabs"
             readonly property int keyCount: shell.primaryNames.filter(name => name.length > 0).length
-            readonly property real keyWidth: Math.min(124, (viewport.width - x - 12 - spacing * (keyCount - 1)) / Math.max(1, keyCount))
+            readonly property real availableKeyWidth: (viewport.width - x - 12 - spacing * (keyCount - 1)) / Math.max(1, keyCount)
+            readonly property real keyWidth: Theme.desktopLayout ? Math.min(124, availableKeyWidth) : availableKeyWidth
             x: Theme.brandWidth; y: 0; spacing: Theme.tabSpacing
             z: 1 // Individual chassis-mounted keys; modal surfaces stay above them.
             Repeater {
@@ -325,7 +326,7 @@ Window {
             readonly property bool adapter: shell.primaryId === "gamehub"
             readonly property bool compact: gameBrowser || adapter
             readonly property real besideTabs: primaryTabs.x + primaryTabs.width + 24
-            readonly property bool inHeader: visible && window.effectiveDisplayProfile === "desktop"
+            readonly property bool inHeader: visible && Theme.desktopLayout
                 && besideTabs + implicitWidth + 24 <= viewport.width
             objectName: "navigation-chassis"
             x: inHeader ? besideTabs : 28 + (shell.primaryId === "online" ? onlinePage.x : 0)
@@ -379,18 +380,6 @@ Window {
             }
             FaceStep { objectName: "face-next"; forward: true; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("R2") }
         }
-        Item {
-            id: toolMount
-            readonly property bool filesActive: shell.primaryId === "apps" && shell.appsFace === "files"
-            width: filesActive ? filesTab.width : browserTab.width
-            height: Theme.adventureTabHeight
-            x: viewport.width - width - 16
-            readonly property bool firstRow: x >= (faceNavigation.inHeader
-                ? faceNavigation.x + faceNavigation.width : primaryTabs.x + primaryTabs.width) + 12
-            readonly property bool separateRow: !firstRow && !faceNavigation.inHeader && x < faceNavigation.x + faceNavigation.width + 12
-            y: browserPane.expanded ? 0 : firstRow ? Theme.topRimHeight
-                : Theme.brandHeight + Theme.screenBevel + (separateRow ? faceNavigation.height + 5 : 0)
-        }
         Text {
             id: headerInfo
             objectName: "header-context"
@@ -413,10 +402,12 @@ Window {
         Item {
             id: screen
             objectName: "primary-screen"
-            readonly property real pageTopInset: Math.max(!faceNavigation.visible || faceNavigation.inHeader
-                ? Theme.brandHeight + Theme.screenBevel - Theme.screenTop : Theme.contentTopInset,
-                (toolMount.filesActive || browserPane.active) && !browserPane.expanded
-                    ? toolMount.y + toolMount.height + 4 - Theme.screenTop : 0)
+            readonly property bool contentAtTop: Theme.desktopLayout
+                ? !faceNavigation.visible || faceNavigation.inHeader
+                : shell.primaryId === "home" || (shell.page === 1 && shell.collectionsRoot)
+                    || (shell.primaryId === "gamehub" && shell.adapterMenuOpen)
+            readonly property real pageTopInset: contentAtTop
+                ? Theme.brandHeight + Theme.screenBevel - Theme.screenTop : Theme.contentTopInset
             x: Theme.screenBounds.x; y: Theme.screenBounds.y
             width: Theme.screenBounds.width; height: Theme.screenBounds.height
             Item {
@@ -427,7 +418,7 @@ Window {
                 clip: true
                 anchors.bottomMargin: Theme.panelInset
                 HomeDashboard { id: experienceHost; anchors.centerIn: parent
-                    width: Math.min(parent.width, 1480); height: Math.min(parent.height, 820); shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "home" }
+                    width: Theme.desktopLayout ? Math.min(parent.width, 1480) : parent.width; height: Theme.desktopLayout ? Math.min(parent.height, 820) : parent.height; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "home" }
                 GameHubPage { id: gameHubPage; anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "gamehub" }
                 AppsPage { anchors.fill: parent; flow: shell.apps; active: shell.primaryId === "apps" && shell.appsFace === "apps"; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && active }
                 WorkspacePage {
@@ -439,7 +430,7 @@ Window {
                 }
                 FilesPane { id: filesPane; anchors.fill: parent; flow: shell.files; applicationStatus: shell.apps.status; visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"; takesFocus: visible && !shell.notice.length && !shell.drawerOpen && !shell.quickAppsOpen && !shell.keyboard.open && !shell.menuOpen && !shell.homeMenuOpen && !shell.files.view.menuOpen && !Object.keys(shell.files.dialog).length }
                 CratesPage {
-                    anchors.centerIn: parent; width: Math.min(1440, parent.width); height: Math.min(800, parent.height)
+                    anchors.centerIn: parent; width: Theme.desktopLayout ? Math.min(1440, parent.width) : parent.width; height: Theme.desktopLayout ? Math.min(800, parent.height) : parent.height
                     visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "apps" && shell.appsFace === "crates"
                     flow: shell.crates
                     active: visible && !shell.serviceOpen && !shell.drawerOpen && !shell.quickAppsOpen && !shell.menuOpen && !shell.homeMenuOpen && !shell.keyboard.open && !shell.notice.length
@@ -447,7 +438,7 @@ Window {
                 OnlinePage {
                     id: onlinePage
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: shell.onlineFace === "bazaar" || shell.social.stream.active ? parent.width : Math.min(parent.width, 1320)
+                    width: !Theme.desktopLayout || shell.onlineFace === "bazaar" || shell.social.stream.active ? parent.width : Math.min(parent.width, 1320)
                     height: parent.height; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "online" }
                 SeriesPage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && shell.collectionsRoot }
                 WorldsPage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && !shell.collectionsRoot && !shell.multiverseFace }
@@ -481,13 +472,17 @@ Window {
             Behavior on height { NumberAnimation {duration:Theme.motion(180);easing.type:Easing.InOutCubic} }
         }
         FilesControlTab {
-            id: browserTab
+            id: browserTab; objectName: "browser-tools-tab"
             flow: browserPane.toolFlow
             visible: browserPane.active
-            x: toolMount.x; y: toolMount.y
-            z: 2
+            x: browserPane.expanded ? (parent.width-width)/2 : Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
+            y: (browserPane.expanded ? parent.height : Theme.footerTop)-height
+            width: browserPane.expanded ? Math.min(430,parent.width-30) : Theme.screenBounds.x+Theme.screenBounds.width-x
+            z: browserPane.expanded ? 1.9 : 1
             takesFocus: browserPane.takesFocus
             recessed: !browserPane.takesFocus || shell.drawerOpen || shell.quickAppsOpen || (!!browserPane.popup && !browserPane.listPopover)
+            Behavior on x { NumberAnimation {duration:Theme.motion(180);easing.type:Easing.InOutCubic} }
+            Behavior on y { NumberAnimation {duration:Theme.motion(180);easing.type:Easing.InOutCubic} }
         }
         MouseArea {
             anchors.fill: parent; z: bazaarPreview.active || window.inventoryOpen ? 2.8 : browserPane.expanded ? 1.95 : 1
@@ -514,11 +509,13 @@ Window {
             otherPanelVisible: quickDrawer.panelVisible
         }
         FilesControlTab {
-            id: filesTab
-            x: toolMount.x; y: toolMount.y; flow: shell.files; z: 2
+            id: filesTab; objectName: "files-tools-tab"
+            x: Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
+            width: Theme.screenBounds.x + Theme.screenBounds.width - x
+            anchors.bottom: footer.top; flow: shell.files; z: 1
             visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"
             takesFocus: filesPane.takesFocus
-            recessed: !takesFocus || shell.drawerOpen || shell.quickAppsOpen || drawer.panelVisible || quickDrawer.panelVisible
+            recessed: shell.drawerOpen || shell.quickAppsOpen || drawer.panelVisible || quickDrawer.panelVisible
         }
         FilesPopup { anchors.fill: parent; z: 7; flow: shell.files }
         Item {
@@ -529,16 +526,15 @@ Window {
             Connections { target: controllerInput; function onPointerMoved(dx,dy) {
                 if(!filesPane.takesFocus)return
                 filesPointer.x=Math.max(Theme.screenBounds.x+3,Math.min(Theme.screenBounds.x+Theme.screenBounds.width-12,filesPointer.x+dx))
-                const overTools = filesPointer.x >= filesTab.x && filesPointer.x < filesTab.x + filesTab.width
-                filesPointer.y=Math.max(overTools ? filesTab.y : Theme.screenBounds.y+screen.pageTopInset,Math.min(Theme.footerTop-12,filesPointer.y+dy))
+                filesPointer.y=Math.max(Theme.screenBounds.y+screen.pageTopInset,Math.min(Theme.footerTop-12,filesPointer.y+dy))
                 pointerTimer.restart()
                 const point=filesPane.mapFromItem(filesPointer.parent,filesPointer.x,filesPointer.y)
-                if(overTools && filesPointer.y < filesTab.y + filesTab.height) filesTab.point(filesPointer.x-filesTab.x,filesPointer.y-filesTab.y)
+                if(filesPointer.x >= filesTab.x && filesPointer.y >= filesTab.y) filesTab.point(filesPointer.x-filesTab.x,filesPointer.y-filesTab.y)
                 else if(point.y>=0) filesPane.point(point.x,point.y)
             } }
         }
         Item {
-            id: footer
+            id: footer; objectName: "chassis-footer"
             visible: !adventureLaunch.preparing
             x: 0; y: Theme.footerTop; width: parent.width; height: Theme.footerHeight
             Row {
@@ -548,7 +544,7 @@ Window {
                 Controls.ToolButton {
                     id:trayButton
                     readonly property var items:shell.apps.desktopStatus.tray || []
-                    visible:items.length>0; width:34; height:27
+                    visible:Theme.desktopLayout && items.length>0; width:34; height:27
                     Accessible.name:"System tray"
                     contentItem: Text { text:"▴"; color:Theme.paper; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
                     onClicked:trayPopup.open()
@@ -750,8 +746,8 @@ Window {
             Loader {
                 readonly property int inset: parent.height < 500 ? 12 : 20
                 anchors.centerIn: parent
-                width: Math.min(parent.width - inset * 2, 1440)
-                height: Math.min(parent.height - inset * 2, 880)
+                width: Theme.desktopLayout ? Math.min(parent.width - inset * 2, 1440) : parent.width - inset * 2
+                height: Theme.desktopLayout ? Math.min(parent.height - inset * 2, 880) : parent.height - inset * 2
                 active: parent.visible
                 sourceComponent: PlayerProfilePanel { shell: shellController }
             }
@@ -780,13 +776,13 @@ Window {
             objectName: "settings-overlay"
             width: parent.width; height: Theme.footerTop; z: 2.2
             visible: shell.service === "settings"
-            readonly property bool bounded: width >= 1180 || height >= 850
-            Rectangle { anchors.fill: parent; color: settingsOverlay.bounded ? "#990d2728" : Theme.surface }
+            readonly property bool bounded: Theme.desktopLayout && (width >= 1180 || height >= 850)
+            Rectangle { anchors.fill: parent; color: settingsOverlay.bounded ? "#990d2728" : Theme.surfaceColor("#fafbf7") }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true }
             Item {
                 id: settingsSurface
                 objectName: "settings-surface"
-                anchors.centerIn: parent; width: Math.min(1100, parent.width-24); height: Math.min(790, parent.height)
+                anchors.centerIn: parent; width: Theme.desktopLayout ? Math.min(1100, parent.width-24) : parent.width-24; height: Theme.desktopLayout ? Math.min(790, parent.height) : parent.height
                 Rectangle {
                     anchors.fill: parent; anchors.margins: -1; visible: settingsOverlay.bounded
                     color: Theme.surface; border.color: Theme.divider; radius: 3
@@ -803,7 +799,9 @@ Window {
         }
         AccountProfilePanel { width: parent.width; height: Theme.footerTop; shell: shellController; z: 2.5 }
         AppsMenu {
-            anchors.fill: parent; anchors.bottomMargin: Theme.footerHeight
+            x: Theme.desktopLayout ? 0 : screen.x; y: Theme.desktopLayout ? 0 : screen.y
+            width: Theme.desktopLayout ? parent.width : screen.width
+            height: Theme.desktopLayout ? parent.height - Theme.footerHeight : screen.height
             flow: shell.apps; z: 3.2
             visible: shell.apps.menu.length > 0 && (!shell.serviceOpen || (window.inventoryOpen && shell.quickAppsOpen)) && !shell.menuOpen
         }

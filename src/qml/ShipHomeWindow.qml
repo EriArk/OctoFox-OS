@@ -16,7 +16,7 @@ Window {
     Item {
         anchors.centerIn: parent
         width: 960; height: 540
-        scale: Math.min(Theme.uiScale, root.width / width, root.height / height)
+        scale: Theme.desktopLayout ? Math.min(Theme.uiScale, root.width / width, root.height / height) : Math.min(root.width / width, root.height / height)
         Panel {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -13

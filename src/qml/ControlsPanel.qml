@@ -10,7 +10,7 @@ Rectangle {
     readonly property var selectedRadioData: selectedRadio<0 ? ({}) : (shell.device.radios[selectedRadio] || {})
     readonly property string selectedDescription: board.selectedTitle + (selectedRadio<0 ? "" : " · "+(selectedRadioData.level===1?"On":selectedRadioData.level===0?"Off":"Unavailable"))
     readonly property int displayRows: board.editing ? 4 : Math.max(2, ...board.widgets.map(w => w.y+w.h))
-    implicitWidth: Math.min(900, Math.max(760, Theme.viewportWidth * .66))
+    implicitWidth: Theme.desktopLayout ? Math.min(900, Math.max(760, Theme.viewportWidth * .66)) : 760
     implicitHeight: (board.editing ? 178 : 148) + displayRows*52
     radius: 18
     color: subpage ? "transparent" : Theme.paper

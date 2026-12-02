@@ -101,7 +101,8 @@ Window {
         GameOptions {
             objectName: "game-home-menu"
             anchors.centerIn: parent
-            width: Math.min(1120, parent.width * .92); height: Math.min(680, parent.height * .86)
+            width: Theme.desktopLayout ? Math.min(1120, parent.width * .92) : parent.width * .92
+            height: Theme.desktopLayout ? Math.min(680, parent.height * .86) : parent.height * .86
             visible: window.presentation.menuOpen && !playerOverlay.chatOpen && !shellController.gameControlsOpen && !shellController.social.incomingCall.id
             presentation: window.presentation
             shell: shellController

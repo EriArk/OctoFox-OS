@@ -69,7 +69,7 @@ FocusScope {
         Rectangle { anchors.fill: parent; color: Theme.surfaceColor("#edf2e4") }
         Rectangle { width: parent.width * 0.36; height: parent.height; color: Theme.surfaceColor("#d3e5dd"); border.color: Theme.surfaceColor("#b0c6b9") }
         Item {
-            width: Math.min(260, parent.width * 0.36 - 52); x: (parent.width * 0.36 - width) / 2; height: 194
+            width: Theme.desktopLayout ? Math.min(260, parent.width * 0.36 - 52) : parent.width * 0.36 - 68; x: (parent.width * 0.36 - width) / 2; height: 194
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -Theme.adventureCutoutHeight / 2
             scale: Math.min(1, Math.max(0.5, (parent.height - Theme.adventureCutoutHeight - 8) / height))
@@ -94,7 +94,7 @@ FocusScope {
         }
         Flickable {
             id: signInPane
-            width: Math.min(470, parent.width * 0.64 - 44)
+            width: Theme.desktopLayout ? Math.min(470, parent.width * 0.64 - 44) : parent.width * 0.64 - 64
             x: parent.width * 0.68 - width / 2; height: parent.height
             contentWidth: width; contentHeight: Math.max(height, signInBody.implicitHeight + 24)
             clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -193,7 +193,7 @@ FocusScope {
             wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: Theme.muted; font.pixelSize: 14 }
         ConversationPane {
             anchors { left: people.right; leftMargin: 29; right: parent.right; rightMargin: 20; top: parent.top; topMargin: 6; bottom: parent.bottom; bottomMargin: 4 }
-            id: selectedConversation; objectName: "chats-conversation"; messageWidthLimit: 660
+            id: selectedConversation; objectName: "chats-conversation"; messageWidthLimit: Theme.desktopLayout ? 660 : width
             visible: !root.friends && root.social.conversation && (root.faceIndex===1 ? root.social.communityOpen && !!root.social.conversationInfo.guild : !root.social.conversationInfo.guild && (root.social.conversationInfo.kind==="groups")===root.groups)
             social: root.social; active: root.takesFocus && root.connected && root.listSurface; showConnectionStatus: false
             onMenuAnchored: item => root.anchorMenu(item)

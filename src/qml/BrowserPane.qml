@@ -39,7 +39,7 @@ Item {
     property int dashboardFocus: -1
     property real controlsRight: width
     property real controlsLeft: width
-    property real controlsTop: 0
+    property real controlsTop: height
     property Item cursorParent: root
     onWidthChanged: if (pointerVisible) pointerX = Math.max(2, Math.min(width - 4, pointerX))
     onHeightChanged: if (pointerVisible) pointerY = Math.max(2, Math.min(height - 4, pointerY))
@@ -106,7 +106,7 @@ Item {
         toolsFocused=false;pointerVisible=true
         pointerX=Math.max(2,Math.min(width-4,pointerX+dx))
         const overControls = chrome && pointerX >= controlsLeft && pointerX < controlsRight
-        pointerY=Math.max(overControls ? Math.min(2, controlsTop) : 2, Math.min(height-4,pointerY+dy))
+        pointerY=Math.max(2, Math.min(overControls ? controlsTop + Theme.adventureTabHeight - 4 : height - 4, pointerY+dy))
         flow.pointerEvent(root,pointerX,pointerY,0)
     }
     function handle(action) {
@@ -220,7 +220,7 @@ Item {
     Loader {
         id:webLoader;anchors.fill:parent
         anchors.topMargin: root.chrome&&!root.typing ? 50 : 0
-        anchors.bottomMargin: 0
+        anchors.bottomMargin: root.chrome && !root.typing ? 24 : 0
         active:!!flow.profile&&flow.available;source:"BrowserEngine.qml"
         onLoaded:{item.flow=root.flow;item.surface=root;item.reconcile()}
     }
@@ -237,19 +237,25 @@ Item {
         }
         Item {
             anchors.fill: parent
-            anchors.topMargin: root.chrome ? 50 : 0
-            anchors.bottomMargin: root.chrome ? Theme.adventureTabHeight : 0
+            anchors.topMargin: Theme.desktopLayout && root.chrome ? 50 : 0
+            anchors.bottomMargin: Theme.desktopLayout && root.chrome ? Theme.adventureTabHeight : 0
             Column {
-                anchors.centerIn: parent; spacing: 12
-                width: Math.min(840, parent.width - 32)
+                anchors.centerIn: parent; spacing: Theme.desktopLayout ? 12 : 16
+                width: Theme.desktopLayout ? Math.min(840, parent.width - 32) : Math.min(580, parent.width - 40)
                 visible: flow.available
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: flow.bookmarks.length ? "Bookmarks" : "Shortcuts"; color: Theme.ink; font.family: Theme.displayFamily; font.pixelSize: 21 }
+                Text {visible: !Theme.desktopLayout; anchors.horizontalCenter:parent.horizontalCenter;text:"Your corner of the web";font.family:Theme.displayFamily;font.pixelSize:28;color:Theme.ink}
+                Text {visible: !Theme.desktopLayout; anchors.horizontalCenter:parent.horizontalCenter;text:"A quiet start. Choose where to go.";font.pixelSize:14;color:Theme.muted}
+                Rectangle {visible: !Theme.desktopLayout; anchors.horizontalCenter:parent.horizontalCenter;width:Math.min(440,parent.width);height:42;radius:21;color:Qt.alpha(Theme.chassis,.07);border.width:root.dashboardFocus<0?2:1;border.color:Qt.alpha(Theme.chassis,root.dashboardFocus<0?.5:.18)
+                    Text {anchors.centerIn:parent;text:"Search or enter an address";font.pixelSize:14;color:Theme.muted}
+                    MouseArea {anchors.fill:parent;onClicked:flow.requestAddress("")}
+                }
+                Text { visible: Theme.desktopLayout; anchors.horizontalCenter: parent.horizontalCenter; text: flow.bookmarks.length ? "Bookmarks" : "Shortcuts"; color: Theme.ink; font.family: Theme.displayFamily; font.pixelSize: 21 }
                 GridView {
                     id: dashboardTiles
-                    readonly property int columns: Math.max(1, Math.min(count, Math.floor(parent.width / 138)))
-                    width: columns * 138; anchors.horizontalCenter: parent.horizontalCenter
+                    readonly property int columns: Theme.desktopLayout ? Math.max(1, Math.min(count, Math.floor(parent.width / 138))) : Math.max(1, Math.min(4, count))
+                    width: columns * cellWidth; anchors.horizontalCenter: parent.horizontalCenter
                     height: Math.min(Math.ceil(count / columns) * cellHeight, 2 * cellHeight, Math.max(0, parent.parent.height - 50))
-                    cellWidth: 138; cellHeight: 94; clip: true; model: root.shortcuts
+                    cellWidth: Theme.desktopLayout ? 138 : 130; cellHeight: Theme.desktopLayout ? 94 : 98; clip: true; model: root.shortcuts
                     currentIndex: root.dashboardFocus
                     onColumnsChanged: Qt.callLater(revealSelection)
                     onHeightChanged: Qt.callLater(revealSelection)
@@ -271,8 +277,8 @@ Item {
         Text {anchors.centerIn:parent;visible:!flow.available;text:"This build has no embedded web engine.";color:Theme.ink}
     }
     Rectangle {
-        id:addressBar;objectName:"browser-address";visible:!root.typing;readonly property real lane: root.expanded ? root.controlsLeft : parent.width
-        x: (lane-width)/2; y:root.chrome?8:-height-4;width:Math.min(960,lane-16);height:34;radius:10;color:Qt.alpha(Theme.paper,.95);border.color: (root.toolsFocused && root.toolIndex === -2) || (root.startPage && root.takesFocus && !root.toolsFocused && root.dashboardFocus < 0) ? Theme.focusGlow : Qt.alpha(Theme.chassis,.24);z:2
+        id:addressBar;objectName:"browser-address";visible:!root.typing;readonly property real lane: parent.width
+        x: (lane-width)/2; y:root.chrome?8:-height-4;width:Theme.desktopLayout ? Math.min(960,lane-16) : lane-16;height:34;radius:10;color:Qt.alpha(Theme.paper,.95);border.color: (root.toolsFocused && root.toolIndex === -2) || (root.startPage && root.takesFocus && !root.toolsFocused && root.dashboardFocus < 0) ? Theme.focusGlow : Qt.alpha(Theme.chassis,.24);z:2
         Behavior on y {NumberAnimation {duration:Theme.motion(150);easing.type:Easing.OutCubic}}
         Text {x:12;width:parent.width-67;anchors.verticalCenter:parent.verticalCenter;text:root.startPage?"Search or enter an address":root.page.url.toString();font.pixelSize:13;color:Theme.ink;elide:Text.ElideMiddle;textFormat:Text.PlainText}
         MouseArea {anchors.fill:parent;anchors.rightMargin:48;onClicked:flow.requestAddress(root.page?root.page.url.toString():"")}
@@ -301,7 +307,7 @@ Item {
             width:Math.min(root.listPopover?370:540,parent.width-36)
             height:Math.min(root.listPopover?Math.max(116,Math.min(285,63+rows.count*46)):330,parent.height-24)
             x:root.listPopover?Math.max(8, Math.min(parent.width-16, root.controlsRight) - width):(parent.width-width)/2
-            y:root.listPopover?Math.max(4,Math.min(parent.height-height,root.controlsTop+Theme.adventureTabHeight+6)):(parent.height-height)/2
+            y:root.listPopover?Math.max(4,Math.min(parent.height-height,root.controlsTop-height-6)):(parent.height-height)/2
             radius:14;color:Theme.paper;border.width:2;border.color:Theme.rim
             Text {x:18;y:14;text:root.popup==="tabs"?"Your tabs":root.popup==="bookmarks"?"Bookmarks":root.popup==="history"?"History":root.popup==="permission"?root.questionTitle:"Page actions";color:Theme.ink;font.family:Theme.displayFamily;font.pixelSize:21}
             Text {anchors.right:close.left;anchors.rightMargin:18;y:16;text:root.popup==="tabs"?"+ New tab":root.popup==="bookmarks"?(root.currentBookmarked?"★ Saved":"☆ Save page"):"";font.pixelSize:13;color:Theme.ink

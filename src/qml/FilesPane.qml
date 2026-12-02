@@ -8,7 +8,7 @@ Item {
     property bool takesFocus: false
     property string applicationStatus: ""
     readonly property var state: flow.view
-    readonly property int columns: Math.max(1, Math.floor(contents.width / (root.width >= 1100 ? 148 : 120)))
+    readonly property int columns: Theme.desktopLayout ? Math.max(1, Math.floor(contents.width / (root.width >= 1100 ? 148 : 120))) : Math.max(3, Math.floor(contents.width / 120))
     function point(px,py) {
         if(px<sidebar.width && py>=sidebar.y) {
             const i=places.indexAt(px,py-sidebar.y+places.contentY);if(i>=0)flow.focus("places",i)
@@ -44,7 +44,7 @@ Item {
                 Repeater { id: breadcrumbRepeater; model: root.flow.breadcrumbs
                     Row { required property var modelData; required property int index; height: 28; spacing: 6
                         Text { text: index ? "›" : ""; color: Theme.muted; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: modelData.label; textFormat: Text.PlainText; width: Math.min(implicitWidth, breadcrumbScroll.width * .7); elide: Text.ElideMiddle; font.pixelSize: 13; color: root.takesFocus && root.state.area === "crumbs" && root.state.controlIndex === index ? Theme.chassis : Theme.ink; font.bold: root.takesFocus && root.state.area === "crumbs" && root.state.controlIndex === index; anchors.verticalCenter: parent.verticalCenter
+                        Text { text: modelData.label; textFormat: Text.PlainText; width: Math.min(implicitWidth, breadcrumbScroll.width * .7); elide: Text.ElideMiddle; font.pixelSize: Theme.desktopLayout ? 13 : 12; color: root.takesFocus && root.state.area === "crumbs" && root.state.controlIndex === index ? Theme.chassis : Theme.ink; font.bold: root.takesFocus && root.state.area === "crumbs" && root.state.controlIndex === index; anchors.verticalCenter: parent.verticalCenter
                             MouseArea { anchors.fill: parent; anchors.topMargin: -6; anchors.bottomMargin: -6; onClicked: root.flow.navigate(modelData.url) }
                         }
                     }
@@ -53,7 +53,7 @@ Item {
         }
     }
     Item {
-        id: sidebar; x: 0; y: crumbs.height+10; width: Math.min(236, Math.max(150, root.width * .18)); height: root.height-y-60
+        id: sidebar; x: 0; y: crumbs.height+10; width: Theme.desktopLayout ? Math.min(236, Math.max(150, root.width * .18)) : Math.min(170, root.width * .22); height: root.height-y-60
         ListView {
             id: places; anchors.fill: parent; clip: true; model: root.flow.places; spacing: 3
             currentIndex: root.state.placeIndex

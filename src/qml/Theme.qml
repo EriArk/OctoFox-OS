@@ -30,6 +30,7 @@ QtObject {
     property bool reducedMotion: false
     property string effectiveDisplayProfile: "desktop"
     readonly property bool television: effectiveDisplayProfile === "tv"
+    readonly property bool desktopLayout: effectiveDisplayProfile === "desktop"
     function fittedColumns(available, preferredWidth) {
         return Math.max(1, Math.round(available / preferredWidth))
     }
