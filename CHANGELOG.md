@@ -1,5 +1,9 @@
 # OctoFox OS — Changelog
 
+## 2 декабря 2026 — 15 платформ RetroArch на ПК
+
+На ПК добавлена сетевая совместимость с Flip 2 ещё для 11 платформ, включая Sega CD, 32X, PC Engine CD, Arcade и Neo Geo. При обновлении установщик добавляет недостающие ядра и сохраняет настройки пользователя. [Результаты по платформам](docs/evidence/2026-12-02-desktop-netplay-batch/README.md).
+
 ## 2 декабря 2026 — мультиплеер ПК и портативок
 
 На PikaOS x86-64 доступны нативные ядра для общей сетевой игры с портативками на NES, SNES, Mega Drive и PlayStation. [Игры и результаты](docs/evidence/2026-12-02-desktop-netplay/README.md).

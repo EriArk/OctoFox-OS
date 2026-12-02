@@ -45,29 +45,35 @@ private slots:
         QFile file(":/emulators/retroarch-netplay-pairs.json");
         QVERIFY(file.open(QIODevice::ReadOnly));
         const auto manifest = QJsonDocument::fromJson(file.readAll()).object();
-        const auto platforms = manifest["platforms"].toObject();
-        QCOMPARE(platforms.size(), 4);
-        for (auto it = platforms.begin(); it != platforms.end(); ++it) {
+        const auto cores = manifest["cores"].toObject();
+        QVERIFY(cores.contains("pcsx_rearmed"));
+        for (auto it = cores.begin(); it != cores.end(); ++it) {
             const auto pair = it.value().toObject();
-            const auto core = pair["core"].toString();
+            const auto core = it.key();
+            const auto platforms = pair["platforms"].toArray();
+            QVERIFY(!platforms.isEmpty());
+            const auto platform = platforms.first().toString();
             QJsonObject local{{"runtime", manifest["desktopRuntime"]}, {"core", pair["desktop"]},
                               {"content", "rom"}, {"firmware", "bios"}, {"settings", "two pads"}};
             auto expected = local;
             expected["runtime"] = manifest["handheldRuntime"];
             expected["core"] = pair["handheld"];
             auto admitted = local;
-            retroarch::applyDesktopNetplayPair(admitted, it.key(), core);
-            QCOMPARE(admitted, expected);
+            for (const auto& id : platforms) {
+                admitted = local;
+                retroarch::applyDesktopNetplayPair(admitted, id.toString(), core);
+                QCOMPARE(admitted, expected);
+            }
             for (const auto& field : {"runtime", "core"}) {
                 auto changed = local;
                 changed[field] = QString(64, '0');
                 const auto original = changed;
-                retroarch::applyDesktopNetplayPair(changed, it.key(), core);
+                retroarch::applyDesktopNetplayPair(changed, platform, core);
                 QCOMPARE(changed, original);
             }
             auto other = local;
-            retroarch::applyDesktopNetplayPair(other, "segacd", core);
-            retroarch::applyDesktopNetplayPair(other, it.key(), "unknown");
+            retroarch::applyDesktopNetplayPair(other, "unknown", core);
+            retroarch::applyDesktopNetplayPair(other, platform, "unknown");
             QCOMPARE(other, local);
         }
     }

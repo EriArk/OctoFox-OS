@@ -528,8 +528,8 @@ void applyDesktopNetplayPair(QJsonObject& identity, const QString& platform, con
         if (!file.open(QIODevice::ReadOnly)) return QJsonObject{};
         return QJsonDocument::fromJson(file.readAll()).object();
     }();
-    const auto pair = pairs.value("platforms").toObject().value(platform).toObject();
-    if (pair.isEmpty() || pair.value("core") != coreId
+    const auto pair = pairs.value("cores").toObject().value(coreId).toObject();
+    if (!pair.value("platforms").toArray().contains(platform)
             || identity.value("runtime") != pairs.value("desktopRuntime")
             || identity.value("core") != pair.value("desktop")) return;
     identity["runtime"] = pairs.value("handheldRuntime");
