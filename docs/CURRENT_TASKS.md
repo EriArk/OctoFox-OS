@@ -1,5 +1,11 @@
 # Задачи и условия готовности
 
+## Odin 2 загружается в KDE, возврат в OctoFox не срабатывает
+
+Открыто 2 декабря 2026. Владелец столкнулся с этим до установки Alpha 11. При включении Odin открыл KDE, а предложенный способ возврата в OctoFox не помог. Точная стадия сбоя и причина пока неизвестны.
+
+Когда Odin будет дома, до ремонта сохранить журналы SDDM и службы OctoFox за проблемную загрузку, проверить выбранную сессию и результат попытки возврата. После исправления проверить два пути на самом Odin — холодный старт до Home и переход из KDE до Home через штатный ярлык.
+
 **14 November — Apps lifecycle and removable libraries:** implementation adds
 managed Steam shortcuts, running PC/Crates games in Quick Apps, native minimize
 recovery, bounded helper reconnect, and mount-triggered cached-library refresh.
