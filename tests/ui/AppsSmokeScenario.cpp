@@ -22,7 +22,7 @@ QQuickItem* appsItem(QQuickItem* parent,const QString& name) {
 }
 void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput& input,SDL_Joystick* joystick,
         const QString& directory,bool& completed,int& warnings,QStringList& diagnostics) {
-    auto temporary=std::make_shared<QTemporaryDir>();auto step=std::make_shared<int>(-4);auto failed=std::make_shared<bool>(false);
+    auto temporary=std::make_shared<QTemporaryDir>();auto step=std::make_shared<int>(-7);auto failed=std::make_shared<bool>(false);
     const auto previousProfile = QSettings().value("display/profile");
     const auto originalSize = window->size();
     const auto setProfile = [&shell](const QVariant& profile) {
@@ -38,6 +38,30 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
         const auto press=[&](SDL_GameControllerButton button){SDL_JoystickSetVirtualButton(joystick,button,1);input.poll();SDL_JoystickSetVirtualButton(joystick,button,0);input.poll();};
         const auto capture=[&](const QString& name){auto image=window->grabWindow();check(!image.isNull(),"Empty Apps frame");if(!directory.isEmpty())check(image.save(directory+'/'+name+".png"),"Failed to save Apps frame");};
         switch((*step)++) {
+        case -7:
+            window->resize(960,540);
+            setProfile("desktop");
+            shell.goToPage(0);
+            break;
+        case -6: {
+            auto* viewport = appsItem(window->contentItem(), "viewport");
+            auto* lastTab = appsItem(window->contentItem(), "primary-tab-" + QString::number(shell.primaryNames().size()-1));
+            check(lastTab && lastTab->isVisible() && viewport
+                && qAbs(lastTab->mapToItem(viewport, QPointF(lastTab->width(), 0)).x() + 12 - viewport->width()) < 1,
+                "Last Home navigation key meets the right rim");
+            capture("compact-home");
+            shell.openAppsFace("files");
+            break;
+        }
+        case -5: {
+            auto* tabs=appsItem(window->contentItem(),"primary-tabs");
+            auto* viewport=appsItem(window->contentItem(),"viewport");
+            auto* faces=appsItem(window->contentItem(),"navigation-chassis");
+            check(tabs && viewport && qAbs(tabs->x()+tabs->width()+12-viewport->width())<1
+                && faces && !faces->property("inHeader").toBool(), "Compact header fills the top edge");
+            capture("compact-files");
+            break;
+        }
         case -4:
             window->resize(1440,810);
             setProfile("handheld");
@@ -56,6 +80,11 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
             auto* footer = item("chassis-footer");
             check(tabs && viewport && (desktop ? tabs->property("keyWidth").toReal() <= 124 :
                 qAbs(tabs->x()+tabs->width()+12-viewport->width()) < 1), profile+" primary tab width");
+            if (desktop)
+                check(tabs && faces && viewport && faces->property("inHeader").toBool()
+                    && faces->x() >= tabs->x()+tabs->width()+12
+                    && qAbs(viewport->width()-faces->x()-faces->width()-32)<1,
+                    "Desktop subtabs are anchored to the right edge");
             check(desktop || (faces && !faces->property("inHeader").toBool()
                 && grid && grid->property("columns").toInt()==5), profile+" console navigation and grid");
             check(tools && tools->isVisible() && footer && qAbs(tools->y()+tools->height()-footer->y())<1,

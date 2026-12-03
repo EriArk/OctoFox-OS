@@ -215,7 +215,7 @@ Window {
             objectName: "primary-tabs"
             readonly property int keyCount: shell.primaryNames.filter(name => name.length > 0).length
             readonly property real availableKeyWidth: (viewport.width - x - 12 - spacing * (keyCount - 1)) / Math.max(1, keyCount)
-            readonly property real keyWidth: Theme.desktopLayout ? Math.min(124, availableKeyWidth) : availableKeyWidth
+            readonly property real keyWidth: Theme.desktopHeader ? Math.min(124, Math.floor((viewport.width - x - 328) / Math.max(1, keyCount)) - spacing) : availableKeyWidth
             x: Theme.brandWidth; y: 0; spacing: Theme.tabSpacing
             z: 1 // Individual chassis-mounted keys; modal surfaces stay above them.
             Repeater {
@@ -227,7 +227,8 @@ Window {
                     objectName: "primary-tab-" + index
                     visible: modelData.length > 0
                     width: visible ? primaryTabs.keyWidth : 0
-                    height: Theme.tabBaseline + (shell.page === index ? Theme.activeTabOverlap : 0)
+                    height: Theme.desktopHeader ? (shell.page === index ? 61 : 53)
+                        : Theme.tabBaseline + (shell.page === index ? Theme.activeTabOverlap : 0)
                     Behavior on height { NumberAnimation { duration: Theme.motion(130); easing.type: Easing.OutCubic } }
                     function outline(offset, spread) {
                         // The last key's shadow stops at its joint with the
@@ -241,7 +242,22 @@ Window {
                             + " L " + (w - 10) + " " + (h - 3)
                             + " Q " + (w - 13) + " " + h + " " + (w - 17) + " " + h + left + " Z";
                     }
+                    Rectangle {
+                        visible: Theme.desktopHeader
+                        anchors.fill: parent; anchors.bottomMargin: -2
+                        radius: 9
+                        color: Theme.divider
+                    }
+                    Rectangle {
+                        visible: Theme.desktopHeader
+                        anchors.fill: parent
+                        radius: 9
+                        color: shell.page === index || tabPointer.containsMouse ? Theme.tabColors[index]
+                            : Qt.tint(Theme.paper, Qt.alpha(Theme.tabColors[index], .56))
+                        border.color: Qt.darker(color, 1.18)
+                    }
                     Shape {
+                        visible: !Theme.desktopHeader
                         anchors.fill: parent
                         // Local penumbra and contact shadow. Nothing spans the
                         // whole bank underneath the unchanged tab faces.
@@ -274,7 +290,7 @@ Window {
                         }
                     }
                     Rectangle {
-                        visible: index === 0
+                        visible: index === 0 && !Theme.desktopHeader
                         x: -2; y: 0; width: 2; height: parent.height - Theme.tabBevel
                         gradient: Gradient {
                             GradientStop { position: 0; color: Theme.surfaceColor("#90101e1d") }
@@ -283,6 +299,7 @@ Window {
                         }
                     }
                     Rectangle {
+                        visible: !Theme.desktopHeader
                         // Deep seams between adjacent keys, and a small contact
                         // seam inside the final key, clear of the chassis slope.
                         x: parent.width - (index === shell.primaryNames.length - 1 ? 1 : 0); y: 0
@@ -294,21 +311,23 @@ Window {
                             GradientStop { position: 1; color: Theme.surfaceColor("#00101e1d") }
                         }
                     }
-                    Rectangle { x: 2; y: 1; width: parent.width - 4; height: 2; color: Theme.surfaceColor("#90ffffff") }
-                    Rectangle { x: 2; y: 3; width: 1; height: parent.height - 17; color: Theme.surfaceColor("#55ffffff") }
+                    Rectangle { visible: !Theme.desktopHeader; x: 2; y: 1; width: parent.width - 4; height: 2; color: Theme.surfaceColor("#90ffffff") }
+                    Rectangle { visible: !Theme.desktopHeader; x: 2; y: 3; width: 1; height: parent.height - 17; color: Theme.surfaceColor("#55ffffff") }
                     Text {
                         anchors.centerIn: parent; anchors.verticalCenterOffset: Theme.topRimHeight / 2
                         width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                         text: modelData; color: Theme.ink; font.family: Theme.displayFamily; font.pixelSize: shell.page === index ? 18 : 17; font.weight: Font.DemiBold
                     }
-                    Rectangle { x: 18; y: parent.height - 8; width: parent.width - 36; height: 3; radius: 1.5; color: Theme.surfaceColor("#7a4a24"); visible: shell.page === index }
+                    Rectangle { x: 18; y: parent.height - 8; width: parent.width - 36; height: 3; radius: 1.5; color: Theme.desktopHeader ? Theme.ink : Theme.surfaceColor("#7a4a24"); visible: shell.page === index }
                     Rectangle {
                         visible: modelData === "Online" && (shell.social.account.unreadCount || 0) > 0
                         anchors.right: parent.right; anchors.rightMargin: 6; y: Theme.topRimHeight + 3
                         width: 23; height: 17; radius: 7; color: Theme.yellow; border.color: Theme.surfaceColor("#8e642e")
                         Text { anchors.centerIn: parent; text: Math.min(99, shell.social.account.unreadCount || 0); color: Theme.ink; font.bold: true; font.pixelSize: 11 }
                     }
-                    MouseArea { anchors.fill: parent; onClicked: shell.goToPage(index) }
+                    MouseArea { id: tabPointer; anchors.fill: parent; hoverEnabled: Theme.desktopHeader; onClicked: shell.goToPage(index) }
+                    Accessible.role: Accessible.PageTab; Accessible.name: modelData; Accessible.selected: shell.page === index
+                    Accessible.onPressAction: shell.goToPage(index)
                 }
             }
         }
@@ -320,18 +339,27 @@ Window {
             visible: !!notice.title && !shell.social.incomingCall.id && window.active && !sessionState.blocked && !shell.homeMenuOpen && (!adventureLaunch.active || adventureLaunch.minimized)
             z: 30; x: parent.width - width - 14; y: Theme.footerTop - height - 8
         }
+        Rectangle {
+            visible: faceNavigation.inHeader
+            x: faceNavigation.x - 5; y: faceNavigation.y - 4
+            width: faceNavigation.width + 10; height: faceNavigation.height + 8
+            radius: height / 2; z: 1
+            color: Theme.surface; border.color: Theme.divider
+        }
         Row {
             id: faceNavigation
             readonly property bool gameBrowser: shell.page === 1 && !shell.collectionsRoot
             readonly property bool adapter: shell.primaryId === "gamehub"
             readonly property bool compact: gameBrowser || adapter
             readonly property real besideTabs: primaryTabs.x + primaryTabs.width + 24
-            readonly property bool inHeader: visible && Theme.desktopLayout
-                && besideTabs + implicitWidth + 24 <= viewport.width
+            readonly property bool inHeader: visible && Theme.desktopHeader
+            readonly property real room: viewport.width - besideTabs - 32
+            readonly property int labelCount: compact ? (shell.faceNames.length === 1 ? 1 : 3) : Math.max(1, shell.faceNames.length)
+            readonly property real labelLimit: (room - (adapter ? 96 : 0) - (shell.faceNames.length > 1 ? 72 : 0)) / labelCount - 6
             objectName: "navigation-chassis"
-            x: inHeader ? besideTabs : 28 + (shell.primaryId === "online" ? onlinePage.x : 0)
+            x: inHeader ? viewport.width - width - 32 : 28 + (shell.primaryId === "online" ? onlinePage.x : 0)
             y: inHeader ? (Theme.topRimHeight + Theme.brandHeight - height) / 2 : Theme.brandHeight + Theme.screenBevel + 5
-            spacing: 12; z: 2
+            spacing: inHeader ? 3 : 12; z: 2
             visible: shell.faceNames.length > 0 && !browserPane.expanded && !(adapter && shell.adapterMenuOpen)
             Item {
                 objectName: "adapter-home-button"; visible: faceNavigation.adapter; width: visible ? 90 : 0; height: 26
@@ -341,18 +369,22 @@ Window {
                 Accessible.onPressAction: if (shell.pairedNavigationAvailable) shell.showAdapterMenu()
                 MouseArea { anchors.fill: parent; enabled: shell.pairedNavigationAvailable; onClicked: shell.showAdapterMenu() }
             }
-            FaceStep { objectName: "face-previous"; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("L2") }
+            FaceStep { desktop: faceNavigation.inHeader; objectName: "face-previous"; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("L2") }
             Row {
                 visible: faceNavigation.compact
-                spacing: 18
+                spacing: faceNavigation.inHeader ? 3 : 18
                 Repeater {
                     model: faceNavigation.compact ? (shell.faceNames.length > 1 ? [-1,0,1] : [0]) : []
                     Text {
+                        id: contextLabel
                         required property int modelData
                         readonly property int targetIndex: (shell.faceIndex + modelData + shell.faceNames.length) % Math.max(1,shell.faceNames.length)
                         objectName: modelData < 0 ? "browser-context-previous" : modelData > 0 ? "browser-context-next" : "browser-context-current"
                         text: shell.faceNames[targetIndex] || ""
-                        width: Math.min(implicitWidth, Math.max(70,(Theme.screenBounds.width-(faceNavigation.adapter ? 290 : 180))/3))
+                        FontMetrics { id: contextMetrics; font: contextLabel.font }
+                        width: faceNavigation.inHeader
+                            ? Math.min(contextMetrics.advanceWidth(text) + 2 * leftPadding + 1, faceNavigation.labelLimit)
+                            : Math.min(Math.ceil(contextMetrics.advanceWidth(text)), Math.max(70, (Theme.screenBounds.width - (faceNavigation.adapter ? 290 : 180)) / 3))
                         height: 26; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                         color: modelData === 0 ? Theme.ink : Theme.muted
                         opacity: modelData === 0 ? 1 : .72
@@ -361,29 +393,44 @@ Window {
                         Accessible.role: modelData === 0 ? Accessible.StaticText : Accessible.Button
                         Accessible.name: text
                         Accessible.onPressAction: if (shell.pairedNavigationAvailable && modelData !== 0) shell.selectFace(targetIndex)
-                        Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.bottomMargin: -2; height: 2; color: Theme.focusGlow; visible: modelData === 0 }
-                        MouseArea { anchors.fill: parent; anchors.topMargin: -5; anchors.bottomMargin: -5; enabled: shell.pairedNavigationAvailable && modelData !== 0; onClicked: shell.selectFace(parent.targetIndex) }
+                        leftPadding: faceNavigation.inHeader ? 10 : 0; rightPadding: leftPadding
+                        horizontalAlignment: faceNavigation.inHeader ? Text.AlignHCenter : Text.AlignLeft
+                        Rectangle { z: -1; anchors.fill: parent; radius: height / 2; visible: faceNavigation.inHeader
+                            color: modelData === 0 ? Theme.selection : pointer.containsMouse ? Theme.divider : "transparent" }
+                        Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.bottomMargin: -2; height: 2; color: Theme.focusGlow; visible: !faceNavigation.inHeader && modelData === 0 }
+                        MouseArea { id: pointer; hoverEnabled: faceNavigation.inHeader; anchors.fill: parent; anchors.topMargin: -5; anchors.bottomMargin: -5; enabled: shell.pairedNavigationAvailable && modelData !== 0; onClicked: shell.selectFace(parent.targetIndex) }
                     }
                 }
             }
             Repeater {model: faceNavigation.compact ? [] : shell.faceNames
                 Text {
+                    id: faceLabel
                     required property int index;required property string modelData
+                    Accessible.role: Accessible.PageTab; Accessible.name: modelData; Accessible.selected: shell.faceIndex === index
+                    Accessible.onPressAction: if (shell.pairedNavigationAvailable) shell.selectFace(index)
                     objectName: "face-tab-" + index
                     text:modelData;color:shell.faceIndex===index?Theme.ink:Theme.muted
                     height: 26; verticalAlignment: Text.AlignVCenter
-                    width: Math.min(implicitWidth,Math.max(65,(Theme.screenBounds.width-160)/Math.max(1,shell.faceNames.length)-12)); elide: Text.ElideRight
+                    FontMetrics { id: faceMetrics; font: faceLabel.font }
+                    width: faceNavigation.inHeader
+                        ? Math.min(faceMetrics.advanceWidth(text) + 2 * leftPadding + 1, faceNavigation.labelLimit)
+                        : Math.min(Math.ceil(faceMetrics.advanceWidth(text)), Math.max(65,(Theme.screenBounds.width-160)/Math.max(1,shell.faceNames.length)-12))
+                    elide: Text.ElideRight
                     font.family:Theme.displayFamily;font.pixelSize:15;font.bold:shell.faceIndex===index
-                    Rectangle {anchors.left:parent.left;anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.bottomMargin:-3;height:2;color:Theme.focusGlow;visible:shell.faceIndex===index}
-                    MouseArea { anchors.fill: parent; anchors.topMargin: -5; anchors.bottomMargin: -8; enabled: shell.pairedNavigationAvailable; onClicked: shell.selectFace(index) }
+                    leftPadding: faceNavigation.inHeader ? 10 : 0; rightPadding: leftPadding
+                    horizontalAlignment: faceNavigation.inHeader ? Text.AlignHCenter : Text.AlignLeft
+                    Rectangle { z: -1; anchors.fill: parent; radius: height / 2; visible: faceNavigation.inHeader
+                        color: shell.faceIndex === index ? Theme.selection : pointer.containsMouse ? Theme.divider : "transparent" }
+                    Rectangle {anchors.left:parent.left;anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.bottomMargin:-3;height:2;color:Theme.focusGlow;visible:!faceNavigation.inHeader && shell.faceIndex===index}
+                    MouseArea { id: pointer; hoverEnabled: faceNavigation.inHeader; anchors.fill: parent; anchors.topMargin: -5; anchors.bottomMargin: -8; enabled: shell.pairedNavigationAvailable; onClicked: shell.selectFace(index) }
                 }
             }
-            FaceStep { objectName: "face-next"; forward: true; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("R2") }
+            FaceStep { desktop: faceNavigation.inHeader; objectName: "face-next"; forward: true; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("R2") }
         }
         Text {
             id: headerInfo
             objectName: "header-context"
-            readonly property real space: viewport.width - 28 - faceNavigation.x - faceNavigation.width - 28
+            readonly property real space: faceNavigation.x - faceNavigation.besideTabs - 26
             text: {
                 if (!faceNavigation.inHeader || shell.serviceOpen) return ""
                 if (shell.primaryId === "online" && shell.social.account.state === "connected" && shell.social.account.name)
@@ -395,7 +442,7 @@ Window {
                 return ""
             }
             visible: text.length > 0 && implicitWidth <= space
-            anchors.right: parent.right; anchors.rightMargin: 28
+            anchors.right: faceNavigation.left; anchors.rightMargin: 22
             anchors.verticalCenter: faceNavigation.verticalCenter
             textFormat: Text.PlainText; color: Theme.muted; font.pixelSize: 14
         }
