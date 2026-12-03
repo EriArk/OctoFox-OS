@@ -124,9 +124,9 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
                 qAbs(tabs->x()+tabs->width()+12-viewport->width()) < 1), profile+" primary tab width");
             if (desktop)
                 check(tabs && faces && viewport && faces->property("inHeader").toBool()
-                    && qAbs(faces->x() - (tabs->x()+tabs->width()+12)) < 1
-                    && faces->x()+faces->width() <= viewport->width()-31,
-                    "Desktop subtabs sit next to the primary keys and fit inside the right rim");
+                    && qAbs((faces->x()-tabs->x()-tabs->width()) - (viewport->width()-23-faces->x()-faces->width())) <= 1
+                    && faces->x() >= tabs->x()+tabs->width()+5,
+                    "Desktop subtabs are centered between the primary keys and the inner rim");
             auto* statusHandle = item("desktop-status-handle");
             auto* quickHandle = item("quick-apps-drawer");
             check(statusHandle && statusHandle->isVisible() == desktop, profile + " status handle visibility");

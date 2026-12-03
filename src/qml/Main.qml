@@ -335,16 +335,36 @@ Window {
             readonly property bool adapter: shell.primaryId === "gamehub"
             readonly property bool compact: gameBrowser || adapter
             objectName: "navigation-chassis"
-            readonly property int stepWidth: inHeader && !window.controllerHints ? 32 : 46
+            readonly property int stepWidth: inHeader && !window.controllerHints ? (headerSpan < 380 ? 22 : 32) : 46
             readonly property bool inHeader: visible && Theme.desktopLayout
-            readonly property real besideTabs: primaryTabs.x + primaryTabs.width + 12
+            readonly property real headerStart: primaryTabs.x + primaryTabs.width
+            readonly property real headerEnd: Theme.screenBounds.x + Theme.screenBounds.width - Theme.screenBevel
+            readonly property real headerSpan: headerEnd - headerStart
             readonly property int labelCount: compact ? (shell.faceNames.length > 1 ? 3 : 1) : Math.max(1, shell.faceNames.length)
-            readonly property real labelLimit: Math.max(1, (viewport.width - 32 - besideTabs
-                - (adapter ? 90 + spacing : 0) - (shell.faceNames.length > 1 ? 2 * (faceNavigation.stepWidth + spacing) : 0)
-                - (labelCount - 1) * spacing) / labelCount)
-            x: inHeader ? besideTabs : 28
+            FontMetrics { id: faceMetrics; font.family: Theme.displayFamily; font.pixelSize: faceNavigation.compact ? 16 : 18 }
+            FontMetrics { id: activeFaceMetrics; font.family: Theme.displayFamily; font.pixelSize: 18; font.bold: true }
+            readonly property real labelLimit: {
+                if (!inHeader) return 0
+                const names = shell.faceNames
+                const shown = compact && names.length > 1
+                    ? [-1, 0, 1].map(offset => names[(shell.faceIndex + offset + names.length) % names.length])
+                    : names
+                let remaining = headerSpan - 12 - (adapter ? 90 + spacing : 0)
+                    - (names.length > 1 ? 2 * (stepWidth + spacing) : 0) - (labelCount - 1) * spacing
+                // Short labels give their spare width to the longer ones.
+                const activeLabel = compact && names.length > 1 ? 1 : shell.faceIndex
+                const widths = shown.map((name, index) => Math.ceil(
+                    (index === activeLabel ? activeFaceMetrics : faceMetrics).advanceWidth(name))).sort((a, b) => a - b)
+                for (let i = 0; i < widths.length; ++i) {
+                    const share = remaining / (widths.length - i)
+                    if (widths[i] > share) return Math.max(1, share)
+                    remaining -= widths[i]
+                }
+                return headerSpan
+            }
+            x: inHeader ? Math.round(headerStart + (headerSpan - width) / 2) : 28
             y: inHeader ? (Theme.topRimHeight + Theme.brandHeight - height) / 2 : Theme.brandHeight + Theme.screenBevel + 5
-            spacing: inHeader ? 10 : 12; z: 2
+            spacing: inHeader ? Math.min(16, Math.max(10, Math.floor(headerSpan / 30))) : 12; z: 2
             visible: shell.faceNames.length > 0 && !browserPane.expanded && !(adapter && shell.adapterMenuOpen)
             Item {
                 objectName: "adapter-home-button"; visible: faceNavigation.adapter; width: visible ? 90 : 0; height: 26
@@ -354,7 +374,7 @@ Window {
                 Accessible.onPressAction: if (shell.pairedNavigationAvailable) shell.showAdapterMenu()
                 MouseArea { anchors.fill: parent; enabled: shell.pairedNavigationAvailable; onClicked: shell.showAdapterMenu() }
             }
-            FaceStep { desktop:faceNavigation.inHeader; showHint:!desktop || window.controllerHints; objectName: "face-previous"; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("L2") }
+            FaceStep { width: faceNavigation.stepWidth; desktop:faceNavigation.inHeader; showHint:!desktop || window.controllerHints; objectName: "face-previous"; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("L2") }
             Row {
                 visible: faceNavigation.compact
                 spacing: faceNavigation.inHeader ? faceNavigation.spacing : 18
@@ -393,7 +413,7 @@ Window {
                     MouseArea { anchors.fill: parent; anchors.topMargin: -5; anchors.bottomMargin: -8; enabled: shell.pairedNavigationAvailable; onClicked: shell.selectFace(index) }
                 }
             }
-            FaceStep { desktop:faceNavigation.inHeader; showHint:!desktop || window.controllerHints; objectName: "face-next"; forward: true; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("R2") }
+            FaceStep { width: faceNavigation.stepWidth; desktop:faceNavigation.inHeader; showHint:!desktop || window.controllerHints; objectName: "face-next"; forward: true; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("R2") }
         }
         Text {
             id: headerInfo
