@@ -66,7 +66,7 @@ QVariantList ControlsDashboard::available() const {
 void ControlsDashboard::setOwner(const QString& owner){
     const auto key=owner.isEmpty()?QString():"controls/v1/"+QString::fromLatin1(QCryptographicHash::hash(owner.toUtf8(),QCryptographicHash::Sha256).toHex());
     if(key==key_&&!items_.isEmpty())return;
-    leave();key_=key;items_=defaults();external_.clear();externalLayout_.clear();page_=0;selected_="volume";
+    leave();key_=key;items_=defaults();external_.clear();emit contributionsChanged();externalLayout_.clear();page_=0;selected_="volume";
     if(!key_.isEmpty())externalLayout_=QSettings().value(key_+"/extensions").toMap();
     const auto data=key_.isEmpty()?QByteArray():QSettings().value(key_).toByteArray();
     if(data.size()<=8192){
@@ -127,6 +127,14 @@ void ControlsDashboard::save(){
     QSettings().setValue(key_,QJsonDocument(rows).toJson(QJsonDocument::Compact));
     QSettings().setValue(key_+"/extensions",externalLayout_);
 }
+QVariantList ControlsDashboard::desktopContributions() const {
+    QVariantList rows;
+    for(const auto& widget:external_)rows.append(widget);
+    return rows;
+}
+void ControlsDashboard::activateContribution(const QString& id) {
+    if(external_.contains(id))emit contributionActivated(id);
+}
 void ControlsDashboard::setExternalWidgets(const QVariantList& rows){
     QMap<QString,QVariantMap> next;
     for(const auto& value:rows){const auto row=value.toMap();const auto id=row["id"].toString();if(id.startsWith("sdk:"))next[id]=row;}
@@ -155,7 +163,7 @@ void ControlsDashboard::setExternalWidgets(const QVariantList& rows){
             items_.append(w);
         }
     }
-    external_=next;normalize();emit changed();
+    external_=next;normalize();emit contributionsChanged();emit changed();
 }
 void ControlsDashboard::normalize(){
     QList<int> used;for(const auto& w:items_)if(!w.hidden&&!used.contains(w.page))used.append(w.page);std::sort(used.begin(),used.end());

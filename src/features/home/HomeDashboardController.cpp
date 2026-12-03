@@ -68,9 +68,93 @@ void HomeDashboardController::setOwner(const QString& owner) {
     companion_.setOwner(owner);
     const auto key=owner.isEmpty()?QString():"home/widget/v1/"+QString::fromLatin1(QCryptographicHash::hash(owner.toUtf8(),QCryptographicHash::Sha256).toHex());
     if(key==ownerKey_)return;
+    desktopKey_="desktop/home/v1/"+(owner.isEmpty()?QStringLiteral("guest"):key.section('/',-1));
+    desktopFocus_.clear();
+    emit desktopLayoutChanged();
     ownerKey_=key;widgetId_=key.isEmpty()?QString():QSettings().value(key).toString();
     if(widgetId_=="companion")widgetId_="crates:home-companion:pet";
     widgetPicking_=false;widgetChoiceIndex_=0;emit changed();
+}
+QVariantList HomeDashboardController::defaultDesktopLayout() const {
+    return {QVariantMap{{"id","continue"},{"title","Continue"},{"w",4},{"h",3}},
+            QVariantMap{{"id","lobby"},{"title","Play together"},{"w",2},{"h",1}},
+            QVariantMap{{"id","widget:clock"},{"title","Clock"},{"w",1},{"h",1}},
+            QVariantMap{{"id","recent"},{"title","Recent games"},{"w",2},{"h",1}},
+            QVariantMap{{"id","widget:downloads"},{"title","Downloads"},{"w",1},{"h",1}}};
+}
+namespace {
+bool validDesktopLayout(const QVariantList& items) {
+    if(items.size()>512)return false;
+    QSet<QString> ids,folders;
+    for(const auto& value:items) {
+        const auto row=value.toMap();
+        const auto id=row.value("id").toString();
+        if(id.isEmpty() || ids.contains(id) || row.value("w").toInt()<1 || row.value("w").toInt()>6
+           || row.value("h").toInt()<1 || row.value("h").toInt()>4)return false;
+        if(id.startsWith("folder:")){
+            if(!row.value("folder").toString().isEmpty())return false;
+            folders.insert(id);
+        }
+        ids.insert(id);
+    }
+    for(const auto& item:items){
+        const auto parent=item.toMap().value("folder").toString();
+        if(!parent.isEmpty() && !folders.contains(parent))return false;
+    }
+    return true;
+}
+}
+QVariantList HomeDashboardController::desktopLayout() const {
+    QSettings settings;
+    const auto bytes=settings.value(desktopKey_).toByteArray();
+    const auto object=QJsonDocument::fromJson(bytes).object();
+    if(object["version"].toInt()!=1 || !object["items"].isArray())return defaultDesktopLayout();
+    const auto rows=object["items"].toArray().toVariantList();
+    return validDesktopLayout(rows)?rows:defaultDesktopLayout();
+}
+bool HomeDashboardController::saveDesktopLayout(const QVariantList& items) {
+    if(desktopKey_.isEmpty() || !validDesktopLayout(items))return false;
+    QSettings settings;
+    settings.setValue(desktopKey_,QJsonDocument(QJsonObject{{"version",1},{"items",QJsonArray::fromVariantList(items)}}).toJson(QJsonDocument::Compact));
+    settings.sync();
+    if(settings.status()!=QSettings::NoError)return false;
+    emit desktopLayoutChanged();
+    return true;
+}
+QVariantList HomeDashboardController::gameShortcuts() const {
+    QVariantList out;
+    for(const auto& game:library_.adventures()) {
+        const auto registration=library_.registration(game.id);
+        if(game.collectionOnly || (registration && registration->removed))continue;
+        out.append(QVariantMap{{"id","game:"+game.id},{"title",game.title},{"art",library_.artwork(game.id).value("cover")}});
+    }
+    return out;
+}
+void HomeDashboardController::openDesktopWidget(const QString& id) {
+    for(const auto& choice:widgetChoices()) {
+        const auto row=choice.toMap();
+        if(id.isEmpty() || id!=row["id"].toString())continue;
+        if(row["renderer"]=="avatar-care-v1") {
+            if(companion_.interacting())companion_.perform(companion_.focus());else companion_.begin();
+        } else emit widgetActivated(id);
+        return;
+    }
+}
+bool HomeDashboardController::routeDesktopInput(Action action) {
+    if(!desktopInputEnabled_)return false;
+    QString key;
+    switch(action) {
+    case Action::Left:key="left";break;
+    case Action::Right:key="right";break;
+    case Action::Up:key="up";break;
+    case Action::Down:key="down";break;
+    case Action::Confirm:key="open";break;
+    case Action::ContextMenu:key="edit";break;
+    case Action::Back:key="back";break;
+    default:return false;
+    }
+    emit desktopInput(key);
+    return true;
 }
 void HomeDashboardController::editWidget() {
     if(ownerKey_.isEmpty())return;

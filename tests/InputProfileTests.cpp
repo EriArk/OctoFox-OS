@@ -68,7 +68,8 @@ private slots:
     }
     void settingsSectionsKeepStableRoutes() {
         SettingsController settings;
-        QCOMPARE(settings.sections().size(),6);
+        QCOMPARE(settings.sections().size(),7);
+        settings.selectPage("monitors");QCOMPARE(settings.sectionIndex(),6);
         settings.selectPage("controller");QCOMPARE(settings.sectionIndex(),1);
         QCOMPARE(settings.categoryId(),QString("controller"));
         settings.dispatch(Action::Back);settings.dispatch(Action::Down);
