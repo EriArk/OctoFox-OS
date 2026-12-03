@@ -20,7 +20,7 @@ Item {
     Item {
         anchors.fill: parent; anchors.margins: 12
         TextField {
-            id: pageSearch; visible: Theme.desktopLayout; z:3; anchors.right: parent.right; width: Math.min(240,parent.width/3); height:34
+            id: pageSearch; visible: Theme.desktopProfile; z:3; anchors.right: parent.right; width: Math.min(240,parent.width/3); height:34
             placeholderText:"Search settings"; selectByMouse:true
             onAccepted: if (results.count) { root.settings.selectPage(results.model[0].id); clear(); focus=false }
             Keys.onEscapePressed: { clear(); focus=false }

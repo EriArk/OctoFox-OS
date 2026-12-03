@@ -10,6 +10,7 @@
 #include <QImage>
 #include <QQuickItem>
 #include <QtTest>
+#include <cmath>
 #include <memory>
 using namespace trainer;
 namespace {
@@ -78,6 +79,12 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
             const bool files = shell.appsFace()=="files";
             auto* tools = item(files ? "files-tools-tab" : "browser-tools-tab");
             auto* footer = item("chassis-footer");
+            auto* brand = item("brand-extension");
+            auto* home = item("primary-tab-0");
+            auto* apps = item("primary-tab-4");
+            check(brand && viewport && tabs && qAbs(brand->width() - std::min(332.0, std::floor(viewport->width() * .35))) < 1
+                && tabs->x() == brand->width() && home && home->height() == 53 && apps && apps->height() == 74,
+                profile + " original chassis and active key geometry");
             check(tabs && viewport && (desktop ? tabs->property("keyWidth").toReal() <= 124 :
                 qAbs(tabs->x()+tabs->width()+12-viewport->width()) < 1), profile+" primary tab width");
             if (desktop)

@@ -30,9 +30,9 @@ QtObject {
     property bool reducedMotion: false
     property string effectiveDisplayProfile: "desktop"
     readonly property bool television: effectiveDisplayProfile === "tv"
-    readonly property bool desktopLayout: effectiveDisplayProfile === "desktop"
-    // Reserve one header row only when both navigation levels have room.
-    readonly property bool desktopHeader: desktopLayout && viewportWidth >= 1120
+    readonly property bool desktopProfile: effectiveDisplayProfile === "desktop"
+    // A small desktop window uses the same console layout as a handheld.
+    readonly property bool desktopLayout: desktopProfile && viewportWidth >= 1120
     function fittedColumns(available, preferredWidth) {
         return Math.max(1, Math.round(available / preferredWidth))
     }
@@ -89,7 +89,7 @@ QtObject {
     readonly property int tabBaseline: 53
     readonly property int tabBevel: 13
     readonly property int activeTabOverlap: brandHeight + screenBevel - tabBaseline
-    readonly property int brandWidth: desktopHeader ? Math.min(288, Math.round(viewportWidth * .22)) : Math.min(332, Math.floor(viewportWidth * .35))
+    readonly property int brandWidth: Math.min(332, Math.floor(viewportWidth * .35))
     readonly property int brandBevel: 18
     readonly property int tabSpacing: 4
     readonly property int screenBevel: 11
