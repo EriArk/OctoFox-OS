@@ -18,6 +18,7 @@ class CratesController final : public QObject {
     Q_PROPERTY(QVariantMap current READ current NOTIFY changed)
     Q_PROPERTY(bool opened READ opened NOTIFY changed)
     Q_PROPERTY(bool opening READ opening NOTIFY changed)
+    Q_PROPERTY(int columns MEMBER columns_)
     Q_PROPERTY(bool reducedMotion MEMBER reducedMotion_)
     Q_PROPERTY(QVariantList projects READ projects NOTIFY catalogueChanged)
     Q_PROPERTY(int projectIndex READ projectIndex NOTIFY changed)
@@ -97,6 +98,7 @@ signals:
     void launchRequested(QString id,QString kind);
     void downloadsRequested();
 private:
+    int columns_=3;
     void refreshCatalogue(bool network);
     void checkAutomaticUpdates();
     QTimer automaticCheck_;

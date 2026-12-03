@@ -97,7 +97,8 @@ QtObject {
     readonly property int panelInset: 12
     readonly property int contentTopInset: brandHeight + screenBevel + 27 - screenTop
     readonly property int footerHeight: 37
-    readonly property int footerTop: viewportHeight - footerHeight
+    readonly property int bottomEdge: desktopProfile ? 7 : footerHeight
+    readonly property int footerTop: viewportHeight - bottomEdge
     readonly property int adventureTabWidth: 174
     readonly property int adventureTabHeight: 36
     readonly property int drawerHandleOverlap: 32

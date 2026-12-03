@@ -38,6 +38,7 @@ Window {
             next=after
         }
     }
+    property bool controllerHints: false
     property bool managingWindows: false
     readonly property bool inWorkspace: shell.primaryId === "apps" && shell.appsFace === "workspace"
     readonly property string desktopMode: shell.apps.workspace.mode || ""
@@ -51,9 +52,13 @@ Window {
             shell.apps.windowAction(inWorkspace ? "restore" : "hide")
         Qt.callLater(updateDesktopSurface)
     }
-    readonly property bool desktopRaised: !shell.apps.workspace.systemDialog && (trayPopup.visible || shell.serviceOpen || shell.libraryTools.open || shell.menuOpen || shell.homeMenuOpen || shell.quickAppsOpen || shell.drawerOpen || shell.notice.length > 0 || managingWindows || shell.keyboard.open || shell.apps.menu.length > 0)
+    readonly property bool desktopRaised: !shell.apps.workspace.systemDialog && (trayPopup.visible || calendar.visible || shell.serviceOpen || shell.libraryTools.open || shell.menuOpen || shell.homeMenuOpen || shell.quickAppsOpen || shell.drawerOpen || shell.notice.length > 0 || managingWindows || shell.keyboard.open || shell.apps.menu.length > 0)
+    readonly property int bottomReservation: Theme.desktopProfile ? Theme.bottomEdge + Theme.adventureTabHeight : Theme.footerHeight + 32
+    onBottomReservationChanged: Qt.callLater(updateDesktopSurface)
+    readonly property int topReservation: Theme.brandHeight + Theme.screenBevel + (inWorkspace ? 72 : Theme.desktopLayout ? 0 : 30)
+    onTopReservationChanged: Qt.callLater(updateDesktopSurface)
     function updateDesktopSurface() {
-        if (desktopSurface.available) desktopSurface.update(desktopRaised, Qt.size(Math.ceil((Theme.brandHeight + Theme.screenBevel + (shell.primaryId === "apps" && shell.appsFace === "workspace" ? 72 : 30))*uiScale), Math.ceil((Theme.footerHeight + 32)*uiScale)))
+        if (desktopSurface.available) desktopSurface.update(desktopRaised, Qt.size(Math.ceil(topReservation*uiScale), Math.ceil(bottomReservation*uiScale)))
     }
     onDesktopRaisedChanged: updateDesktopSurface()
     onUiScaleChanged: Qt.callLater(updateDesktopSurface)
@@ -122,6 +127,7 @@ Window {
     onClosing: function(close) { close.accepted = false; sessionState.requestExit() }
     Connections {
         target: controllerInput
+        function onObservedAction(action, fromController) { window.controllerHints=fromController }
         function onConfirmPressed() {
             const control = window.activeFocusItem;
             if (control && typeof control.pressFeedback === "function") control.pressFeedback();
@@ -140,7 +146,8 @@ Window {
         anchors.fill: parent
         visible: !sessionState.blocked
         enabled: !adventureLaunch.active || adventureLaunch.minimized
-        ChassisFrame { anchors.fill: parent }
+        PointHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onActiveChanged: if(active)window.controllerHints=false }
+        ChassisFrame { anchors.fill: parent; endOfKeys: primaryTabs.x+primaryTabs.width-1 }
         Item {
             id: brand
             objectName: "brand-extension"
@@ -328,15 +335,16 @@ Window {
             readonly property bool adapter: shell.primaryId === "gamehub"
             readonly property bool compact: gameBrowser || adapter
             objectName: "navigation-chassis"
+            readonly property int stepWidth: inHeader && !window.controllerHints ? 32 : 46
             readonly property bool inHeader: visible && Theme.desktopLayout
             readonly property real besideTabs: primaryTabs.x + primaryTabs.width + 24
             readonly property int labelCount: compact ? (shell.faceNames.length > 1 ? 3 : 1) : Math.max(1, shell.faceNames.length)
             readonly property real labelLimit: Math.max(1, (viewport.width - 32 - besideTabs
-                - (adapter ? 90 + spacing : 0) - (shell.faceNames.length > 1 ? 2 * (46 + spacing) : 0)
+                - (adapter ? 90 + spacing : 0) - (shell.faceNames.length > 1 ? 2 * (faceNavigation.stepWidth + spacing) : 0)
                 - (labelCount - 1) * spacing) / labelCount)
             x: inHeader ? viewport.width - width - 32 : 28
             y: inHeader ? (Theme.topRimHeight + Theme.brandHeight - height) / 2 : Theme.brandHeight + Theme.screenBevel + 5
-            spacing: inHeader ? 6 : 12; z: 2
+            spacing: inHeader ? 10 : 12; z: 2
             visible: shell.faceNames.length > 0 && !browserPane.expanded && !(adapter && shell.adapterMenuOpen)
             Item {
                 objectName: "adapter-home-button"; visible: faceNavigation.adapter; width: visible ? 90 : 0; height: 26
@@ -346,7 +354,7 @@ Window {
                 Accessible.onPressAction: if (shell.pairedNavigationAvailable) shell.showAdapterMenu()
                 MouseArea { anchors.fill: parent; enabled: shell.pairedNavigationAvailable; onClicked: shell.showAdapterMenu() }
             }
-            FaceStep { objectName: "face-previous"; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("L2") }
+            FaceStep { desktop:faceNavigation.inHeader; showHint:!desktop || window.controllerHints; objectName: "face-previous"; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("L2") }
             Row {
                 visible: faceNavigation.compact
                 spacing: faceNavigation.inHeader ? faceNavigation.spacing : 18
@@ -358,10 +366,10 @@ Window {
                         objectName: modelData < 0 ? "browser-context-previous" : modelData > 0 ? "browser-context-next" : "browser-context-current"
                         text: shell.faceNames[targetIndex] || ""
                         width: Math.min(implicitWidth, faceNavigation.inHeader ? faceNavigation.labelLimit : Math.max(70,(Theme.screenBounds.width-(faceNavigation.adapter ? 290 : 180))/3))
-                        height: 26; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                        height: faceNavigation.inHeader ? 36 : 26; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                         color: modelData === 0 ? Theme.ink : Theme.muted
                         opacity: modelData === 0 ? 1 : .72
-                        font.family: Theme.displayFamily; font.pixelSize: modelData === 0 ? 15 : 13
+                        font.family: Theme.displayFamily; font.pixelSize: (modelData === 0 ? 15 : 13) + (faceNavigation.inHeader ? 2 : 0)
                         font.bold: modelData === 0
                         Accessible.role: modelData === 0 ? Accessible.StaticText : Accessible.Button
                         Accessible.name: text
@@ -378,14 +386,14 @@ Window {
                     Accessible.onPressAction: if (shell.pairedNavigationAvailable) shell.selectFace(index)
                     objectName: "face-tab-" + index
                     text:modelData;color:shell.faceIndex===index?Theme.ink:Theme.muted
-                    height: 26; verticalAlignment: Text.AlignVCenter
+                    height: faceNavigation.inHeader ? 36 : 26; verticalAlignment: Text.AlignVCenter
                     width: Math.min(implicitWidth, faceNavigation.inHeader ? faceNavigation.labelLimit : Math.max(65,(Theme.screenBounds.width-160)/Math.max(1,shell.faceNames.length)-12)); elide: Text.ElideRight
-                    font.family:Theme.displayFamily;font.pixelSize:15;font.bold:shell.faceIndex===index
+                    font.family:Theme.displayFamily;font.pixelSize:faceNavigation.inHeader ? 17 : 15;font.bold:shell.faceIndex===index
                     Rectangle {anchors.left:parent.left;anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.bottomMargin:-3;height:2;color:Theme.focusGlow;visible:shell.faceIndex===index}
                     MouseArea { anchors.fill: parent; anchors.topMargin: -5; anchors.bottomMargin: -8; enabled: shell.pairedNavigationAvailable; onClicked: shell.selectFace(index) }
                 }
             }
-            FaceStep { objectName: "face-next"; forward: true; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("R2") }
+            FaceStep { desktop:faceNavigation.inHeader; showHint:!desktop || window.controllerHints; objectName: "face-next"; forward: true; visible: shell.faceNames.length>1; enabled: shell.pairedNavigationAvailable; onActivated: shell.pressButton("R2") }
         }
         Text {
             id: headerInfo
@@ -424,10 +432,21 @@ Window {
                 anchors.topMargin: screen.pageTopInset
                 clip: true
                 anchors.bottomMargin: Theme.panelInset
-                HomeDashboard { id: experienceHost; anchors.centerIn: parent
-                    width: Theme.desktopLayout ? Math.min(parent.width, 1480) : parent.width; height: Theme.desktopLayout ? Math.min(parent.height, 820) : parent.height; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "home" }
+                Loader {
+                    id: consoleHome
+                    anchors.fill: parent
+                    active: !Theme.desktopProfile
+                    visible: active && shell.primaryId === "home" && (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile")
+                    sourceComponent: HomeDashboard { shell: shellController }
+                }
+                Loader {
+                    anchors.fill: parent
+                    active: Theme.desktopProfile && shell.primaryId === "home"
+                    visible: active && !shell.serviceOpen
+                    sourceComponent: DesktopHome { shell: shellController }
+                }
                 GameHubPage { id: gameHubPage; anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "gamehub" }
-                AppsPage { anchors.fill: parent; flow: shell.apps; active: shell.primaryId === "apps" && shell.appsFace === "apps"; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && active }
+                AppsPage { anchors.fill: parent; flow: shell.apps; dashboard: shell.dashboard; active: shell.primaryId === "apps" && shell.appsFace === "apps"; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && active }
                 WorkspacePage {
                     id: workspacePage
                     Connections { target:shell; function onWorkspaceKey(key) { window.navigateForm(workspacePage,key) } }
@@ -484,7 +503,7 @@ Window {
             visible: browserPane.active
             x: browserPane.expanded ? (parent.width-width)/2 : Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
             y: (browserPane.expanded ? parent.height : Theme.footerTop)-height
-            width: browserPane.expanded ? Math.min(430,parent.width-30) : Theme.screenBounds.x+Theme.screenBounds.width-x
+            width: browserPane.expanded ? Math.min(430,parent.width-30) : Theme.screenBounds.x+Theme.screenBounds.width-x-(Theme.desktopProfile ? footerStatus.width+28 : 0)
             z: browserPane.expanded ? 1.9 : 1
             takesFocus: browserPane.takesFocus
             recessed: !browserPane.takesFocus || shell.drawerOpen || shell.quickAppsOpen || (!!browserPane.popup && !browserPane.listPopover)
@@ -518,7 +537,7 @@ Window {
         FilesControlTab {
             id: filesTab; objectName: "files-tools-tab"
             x: Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
-            width: Theme.screenBounds.x + Theme.screenBounds.width - x
+            width: Theme.screenBounds.x + Theme.screenBounds.width - x - (Theme.desktopProfile ? footerStatus.width + 28 : 0)
             anchors.bottom: footer.top; flow: shell.files; z: 1
             visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"
             takesFocus: filesPane.takesFocus
@@ -544,10 +563,33 @@ Window {
             id: footer; objectName: "chassis-footer"
             visible: !adventureLaunch.preparing
             x: 0; y: Theme.footerTop; width: parent.width; height: Theme.footerHeight
+            Shape {
+                visible: Theme.desktopProfile
+                x: footerStatus.x - 23; y: -Theme.adventureTabHeight
+                width: footerStatus.width + 37; height: Theme.adventureTabHeight + Theme.bottomEdge
+                ShapePath {
+                    strokeWidth: 1; strokeColor: Theme.edgeShadow
+                    fillGradient: LinearGradient {
+                        x1: 0; y1: 0; x2: 0; y2: Theme.adventureTabHeight
+                        GradientStop { position: 0; color: Theme.chassisCrown }
+                        GradientStop { position: 1; color: Theme.chassisFoot }
+                    }
+                    PathSvg { path: "M 0 37 Q 4 36 10 20 L 16 8 Q 20 1 30 1 H " + (footerStatus.width + 37) + " V 43 H 0 Z" }
+                }
+            }
             Row {
                 id: footerStatus; objectName: "footer-status"
-                anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter; verticalCenterOffset: Theme.desktopProfile ? -(Theme.adventureTabHeight + Theme.footerHeight)/2 : 0 }
                 spacing: 8
+                Item {
+                    visible:Theme.desktopProfile;width:30;height:27
+                    Accessible.role:Accessible.Button;Accessible.name:"System menu";activeFocusOnTab:visible
+                    Accessible.onPressAction:shell.pressButton("Start")
+                    Keys.onReturnPressed:shell.pressButton("Start")
+                    MenuGlyph {anchors.centerIn:parent;width:21;height:21;glyph:"settings";ink:"#b7c8c1"}
+                    MouseArea {id:systemPointer;anchors.fill:parent;hoverEnabled:true;onClicked:shell.pressButton("Start")}
+                    Controls.ToolTip.visible:systemPointer.containsMouse;Controls.ToolTip.text:"System menu"
+                }
                 Controls.ToolButton {
                     id:trayButton
                     readonly property var items:shell.apps.desktopStatus.tray || []
@@ -586,7 +628,7 @@ Window {
                     }
                 }
                 Item {
-                    id: footerNetwork; objectName: "footer-network"; width: 22; height: 27
+                    id: footerNetwork; activeFocusOnTab: Theme.desktopProfile; Keys.onReturnPressed: pressAction(); objectName: "footer-network"; width: 22; height: 27
                     readonly property var connection: shell.network.connection
                     function pressAction() { shell.systemAction("footer-wifi") }
                     MenuGlyph { anchors.centerIn: parent; width: 20; height: 20; glyph: parent.connection.kind==="ethernet"?"desktop":parent.connection.kind==="bluetooth"?"bluetooth":"wifi"; ink: parent.connection.connected?"#b7c8c1":"#61716d" }
@@ -596,16 +638,42 @@ Window {
                     Accessible.onPressAction: pressAction()
                     MouseArea { anchors.centerIn: parent; width: 30; height: parent.height; onClicked: footerNetwork.pressAction() }
                 }
-                BatteryGauge { status: powerStatus }
+                BatteryGauge { status: powerStatus; visible: !Theme.desktopProfile || powerStatus.available }
                 Text {
                     id: footerClock; objectName: "footer-clock"; width: 43; height: 27
                     text: Qt.formatTime(new Date(),"hh:mm"); color: "#b7c8c1"
                     font.family: Theme.brandFamily; font.pixelSize: 16; verticalAlignment: Text.AlignVCenter
                     Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: footer.visible && window.visible; onTriggered: footerClock.text=Qt.formatTime(new Date(),"hh:mm") }
-                    Accessible.role: Accessible.StaticText; Accessible.name: text
+                    function openClock() { if(calendar.opened)calendar.close();else calendar.open() }
+                    Controls.Popup {
+                        id:calendar
+                        x: Math.min(-width/2,footer.width-footerStatus.x-footerClock.x-width-12)
+                        y:-height-8;width:290;height:274;padding:12
+                        onOpened:{const today=new Date();monthGrid.month=today.getMonth();monthGrid.year=today.getFullYear()}
+                        contentItem:Column {
+                            spacing:4
+                            Row {
+                                Controls.ToolButton {text:"‹";Accessible.name:"Previous month";onClicked:monthGrid.shift(-1)}
+                                Text {width:170;height:38;verticalAlignment:Text.AlignVCenter;horizontalAlignment:Text.AlignHCenter;text:monthGrid.title;color:calendar.palette.windowText}
+                                Controls.ToolButton {text:"›";Accessible.name:"Next month";onClicked:monthGrid.shift(1)}
+                            }
+                            Controls.DayOfWeekRow {width:parent.width;height:22;locale:monthGrid.locale}
+                            Controls.MonthGrid {
+                                id:monthGrid;width:parent.width;height:140
+                                function shift(offset){const date=new Date(year,month+offset,1);year=date.getFullYear();month=date.getMonth()}
+                            }
+                            Controls.Button {text:"Date and time settings";onClicked:{calendar.close();shell.systemAction("settings");shell.settings.selectPage("clock",true)}}
+                        }
+                    }
+                    Accessible.role: Theme.desktopProfile ? Accessible.Button : Accessible.StaticText
+                    Accessible.name: Theme.desktopProfile ? "Date and time, " + text : text
+                    Accessible.onPressAction: if (Theme.desktopProfile) openClock()
+                    activeFocusOnTab: Theme.desktopProfile
+                    Keys.onReturnPressed: if (Theme.desktopProfile) openClock()
+                    MouseArea { anchors.fill: parent; enabled: Theme.desktopProfile; onClicked: footerClock.openClock() }
                 }
                 Item {
-                    id: footerBell; objectName: "footer-notification-bell"; width: 28; height: 27
+                    id: footerBell; activeFocusOnTab: Theme.desktopProfile; Keys.onReturnPressed: pressAction(); objectName: "footer-notification-bell"; width: 28; height: 27
                     function pressAction() { window.openNotificationsAt(true) }
                     enabled: shell.unobstructed || shell.notificationsOpen
                     Rectangle { anchors.fill: parent; radius: 7; color: "#18ffffff"; visible: footerBellPointer.containsMouse || shell.notificationsOpen }
@@ -620,7 +688,7 @@ Window {
                 id: controllerWarning
                 objectName: "controller-warning"
                 anchors.right: footerStatus.left; anchors.rightMargin: 12
-                y: 10; visible: !controllerInput.connected; text: "!  Connect a controller"
+                y: 10; visible: !Theme.desktopProfile && !controllerInput.connected; text: "!  Connect a controller"
                 color: Theme.textColor("#ffe29c"); font.pixelSize: 11
                 Accessible.role: Accessible.AlertMessage; Accessible.name: text
             }
@@ -692,7 +760,7 @@ Window {
                     result.push(h("Select",list ? "Game actions" : "Collection actions"))
                     return result
                 }
-                const experienceHints = experienceHost.hints(h)
+                const experienceHints = typeof consoleHome.item?.hints === "function" ? consoleHome.item.hints(h) : null
                 if (experienceHints) return experienceHints
                 if (shell.page === 0) return [h("A",shell.homeGame.id ? (shell.liveGame.id === shell.homeGame.id ? "Return" : shell.home.actionHint) : "Collections"),h("Select","Game actions"),h("B","Back")]
                 if (shell.primaryId === "apps" && shell.appsFace === "files") return shell.files.view.menuOpen || Object.keys(shell.files.dialog).length ? [h("A","Select"),h("B","Close")] : [h("A","Open"),h("Hold A","Actions"),h("Select","Controls"),h("R3","View"),h("B","Back")]
@@ -720,6 +788,7 @@ Window {
             }
             Row {
                 id: footerHints
+                visible: !Theme.desktopProfile
                 objectName: "shell-button-hints"
                 x: 18; anchors.verticalCenter: parent.verticalCenter
                 spacing: 9

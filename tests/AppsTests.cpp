@@ -17,6 +17,21 @@ class AppsTests:public QObject {
         apps.accept({{"event","ready"}});
     }
 private slots:
+    void desktopFolderUsesRealApplicationIdentity() {
+        AppsController apps;
+        seed(apps);
+        apps.setDesktopFolders({QVariantMap{{"id","folder:1"},{"name","Office"},{"folder",true},{"members",QStringList{"z.desktop"}}}});
+        apps.open(0);
+        QCOMPARE(apps.rows().size(),2);
+        QCOMPARE(apps.rows().last().toMap().value("id").toString(),QString("z.desktop"));
+        QSignalSpy requests(&apps,&AppsController::commandRequested);
+        apps.open(1);
+        QCOMPARE(requests.last().first().toJsonObject().value("id").toString(),QString("z.desktop"));
+        apps.dispatch(Action::Back);
+        QCOMPARE(apps.rows().first().toMap().value("id").toString(),QString("folder:1"));
+        apps.setDesktopFolders({});
+        QVERIFY(!apps.rows().first().toMap().value("folder").toBool());
+    }
     void quickAppsGroupsWindowsAndFocusesChosenWindowId() {
         AppsController apps;
         const QJsonArray choices{

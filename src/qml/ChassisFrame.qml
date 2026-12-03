@@ -3,6 +3,7 @@ import QtQuick.Shapes
 
 Rectangle {
     id: root
+    property real endOfKeys: width
     objectName: "chassis-frame"
     gradient: Gradient {
         GradientStop { position: 0; color: Theme.chassisCrown }
@@ -37,8 +38,14 @@ Rectangle {
         const diagonalOffset = inset * (Math.SQRT2 - 1);
         const diagonalTop = Theme.brandHeight - Theme.brandBevel + inset * Math.SQRT2;
         const diagonalLeft = Theme.brandWidth - Theme.brandBevel + diagonalOffset;
+        // Under the desktop subtabs the upper return meets the right inner wall.
+        const topRight = Theme.desktopLayout && endOfKeys < right-32
+            ? " H " + endOfKeys + " V " + (Theme.topRimHeight+inset-5)
+              + " Q " + endOfKeys + " " + (Theme.topRimHeight+inset) + " " + (endOfKeys+5) + " " + (Theme.topRimHeight+inset)
+              + " H " + (right-radius) + " Q " + right + " " + (Theme.topRimHeight+inset) + " " + right + " " + (Theme.topRimHeight+inset+radius)
+            : " H " + right;
         return "M " + brandRight + " " + top
-            + " H " + right
+            + topRight
             + " V " + (bottom - radius) + " Q " + right + " " + bottom + " " + (right - radius) + " " + bottom
             + " H " + left
             + " V " + (brandBottom + radius) + " Q " + left + " " + brandBottom + " " + (left + radius) + " " + brandBottom
