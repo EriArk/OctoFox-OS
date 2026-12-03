@@ -39,10 +39,14 @@ Rectangle {
         const diagonalTop = Theme.brandHeight - Theme.brandBevel + inset * Math.SQRT2;
         const diagonalLeft = Theme.brandWidth - Theme.brandBevel + diagonalOffset;
         // Under the desktop subtabs the upper return meets the right inner wall.
+        // Concentric quadrant arcs keep the bevel bands parallel through the turn.
+        const cornerRadius = Math.max(1, 18 - inset);
+        const rimY = Theme.topRimHeight + inset;
         const topRight = Theme.desktopLayout && endOfKeys < right-32
             ? " H " + endOfKeys + " V " + (Theme.topRimHeight+inset-5)
               + " Q " + endOfKeys + " " + (Theme.topRimHeight+inset) + " " + (endOfKeys+5) + " " + (Theme.topRimHeight+inset)
-              + " H " + (right-radius) + " Q " + right + " " + (Theme.topRimHeight+inset) + " " + right + " " + (Theme.topRimHeight+inset+radius)
+              + " H " + (right - cornerRadius) + " A " + cornerRadius + " " + cornerRadius
+              + " 0 0 1 " + right + " " + (rimY + cornerRadius)
             : " H " + right;
         return "M " + brandRight + " " + top
             + topRight

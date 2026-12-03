@@ -321,7 +321,7 @@ Window {
                 }
             }
         }
-        ChassisTopRim { z: 1.5 }
+        ChassisTopRim { z: 1.5; endOfKeys: primaryTabs.x + primaryTabs.width - 1 }
         PassiveNotice {
             objectName: "passive-notification"
             notice: shell.passiveNotice
@@ -337,12 +337,12 @@ Window {
             objectName: "navigation-chassis"
             readonly property int stepWidth: inHeader && !window.controllerHints ? 32 : 46
             readonly property bool inHeader: visible && Theme.desktopLayout
-            readonly property real besideTabs: primaryTabs.x + primaryTabs.width + 24
+            readonly property real besideTabs: primaryTabs.x + primaryTabs.width + 12
             readonly property int labelCount: compact ? (shell.faceNames.length > 1 ? 3 : 1) : Math.max(1, shell.faceNames.length)
             readonly property real labelLimit: Math.max(1, (viewport.width - 32 - besideTabs
                 - (adapter ? 90 + spacing : 0) - (shell.faceNames.length > 1 ? 2 * (faceNavigation.stepWidth + spacing) : 0)
                 - (labelCount - 1) * spacing) / labelCount)
-            x: inHeader ? viewport.width - width - 32 : 28
+            x: inHeader ? besideTabs : 28
             y: inHeader ? (Theme.topRimHeight + Theme.brandHeight - height) / 2 : Theme.brandHeight + Theme.screenBevel + 5
             spacing: inHeader ? 10 : 12; z: 2
             visible: shell.faceNames.length > 0 && !browserPane.expanded && !(adapter && shell.adapterMenuOpen)
@@ -369,7 +369,7 @@ Window {
                         height: faceNavigation.inHeader ? 36 : 26; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                         color: modelData === 0 ? Theme.ink : Theme.muted
                         opacity: modelData === 0 ? 1 : .72
-                        font.family: Theme.displayFamily; font.pixelSize: (modelData === 0 ? 15 : 13) + (faceNavigation.inHeader ? 2 : 0)
+                        font.family: Theme.displayFamily; font.pixelSize: (modelData === 0 ? 15 : 13) + (faceNavigation.inHeader ? 3 : 0)
                         font.bold: modelData === 0
                         Accessible.role: modelData === 0 ? Accessible.StaticText : Accessible.Button
                         Accessible.name: text
@@ -388,7 +388,7 @@ Window {
                     text:modelData;color:shell.faceIndex===index?Theme.ink:Theme.muted
                     height: faceNavigation.inHeader ? 36 : 26; verticalAlignment: Text.AlignVCenter
                     width: Math.min(implicitWidth, faceNavigation.inHeader ? faceNavigation.labelLimit : Math.max(65,(Theme.screenBounds.width-160)/Math.max(1,shell.faceNames.length)-12)); elide: Text.ElideRight
-                    font.family:Theme.displayFamily;font.pixelSize:faceNavigation.inHeader ? 17 : 15;font.bold:shell.faceIndex===index
+                    font.family:Theme.displayFamily;font.pixelSize:faceNavigation.inHeader ? 18 : 15;font.bold:shell.faceIndex===index
                     Rectangle {anchors.left:parent.left;anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.bottomMargin:-3;height:2;color:Theme.focusGlow;visible:shell.faceIndex===index}
                     MouseArea { anchors.fill: parent; anchors.topMargin: -5; anchors.bottomMargin: -8; enabled: shell.pairedNavigationAvailable; onClicked: shell.selectFace(index) }
                 }
@@ -398,7 +398,7 @@ Window {
         Text {
             id: headerInfo
             objectName: "header-context"
-            readonly property real space: faceNavigation.x - faceNavigation.besideTabs - 26
+            readonly property real space: viewport.width - 32 - (faceNavigation.x + faceNavigation.width) - 22
             text: {
                 if (!faceNavigation.inHeader || shell.serviceOpen) return ""
                 if (shell.primaryId === "online" && shell.social.account.state === "connected" && shell.social.account.name)
@@ -410,7 +410,7 @@ Window {
                 return ""
             }
             visible: text.length > 0 && implicitWidth <= space
-            anchors.right: faceNavigation.left; anchors.rightMargin: 22
+            anchors.right: parent.right; anchors.rightMargin: 32
             anchors.verticalCenter: faceNavigation.verticalCenter
             textFormat: Text.PlainText; color: Theme.muted; font.pixelSize: 14
         }
@@ -503,7 +503,7 @@ Window {
             visible: browserPane.active
             x: browserPane.expanded ? (parent.width-width)/2 : Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
             y: (browserPane.expanded ? parent.height : Theme.footerTop)-height
-            width: browserPane.expanded ? Math.min(430,parent.width-30) : Theme.screenBounds.x+Theme.screenBounds.width-x-(Theme.desktopProfile ? footerStatus.width+28 : 0)
+            width: browserPane.expanded ? Math.min(430,parent.width-30) : (Theme.desktopProfile ? statusHandle.x - 8 : Theme.screenBounds.x+Theme.screenBounds.width) - x
             z: browserPane.expanded ? 1.9 : 1
             takesFocus: browserPane.takesFocus
             recessed: !browserPane.takesFocus || shell.drawerOpen || shell.quickAppsOpen || (!!browserPane.popup && !browserPane.listPopover)
@@ -537,7 +537,7 @@ Window {
         FilesControlTab {
             id: filesTab; objectName: "files-tools-tab"
             x: Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
-            width: Theme.screenBounds.x + Theme.screenBounds.width - x - (Theme.desktopProfile ? footerStatus.width + 28 : 0)
+            width: (Theme.desktopProfile ? statusHandle.x - 8 : Theme.screenBounds.x + Theme.screenBounds.width) - x
             anchors.bottom: footer.top; flow: shell.files; z: 1
             visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"
             takesFocus: filesPane.takesFocus
@@ -563,23 +563,27 @@ Window {
             id: footer; objectName: "chassis-footer"
             visible: !adventureLaunch.preparing
             x: 0; y: Theme.footerTop; width: parent.width; height: Theme.footerHeight
-            Shape {
+            Item {
+                id: statusHandle
+                objectName: "desktop-status-handle"
                 visible: Theme.desktopProfile
-                x: footerStatus.x - 23; y: -Theme.adventureTabHeight
-                width: footerStatus.width + 37; height: Theme.adventureTabHeight + Theme.bottomEdge
-                ShapePath {
-                    strokeWidth: 1; strokeColor: Theme.edgeShadow
-                    fillGradient: LinearGradient {
-                        x1: 0; y1: 0; x2: 0; y2: Theme.adventureTabHeight
-                        GradientStop { position: 0; color: Theme.chassisCrown }
-                        GradientStop { position: 1; color: Theme.chassisFoot }
+                readonly property int padding: 28
+                x: footerStatus.x - padding
+                y: -Theme.adventureTabHeight
+                width: footerStatus.width + 2 * padding
+                height: Theme.adventureTabHeight
+                Item {
+                    x: -8; y: -8; width: parent.width + 16; height: parent.height + 8
+                    clip: true
+                    ChassisHandle {
+                        x: 8; y: 8; width: statusHandle.width; height: statusHandle.height
+                        transform: Scale { origin.x: statusHandle.width / 2; xScale: -1 }
                     }
-                    PathSvg { path: "M 0 37 Q 4 36 10 20 L 16 8 Q 20 1 30 1 H " + (footerStatus.width + 37) + " V 43 H 0 Z" }
                 }
             }
             Row {
                 id: footerStatus; objectName: "footer-status"
-                anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter; verticalCenterOffset: Theme.desktopProfile ? -(Theme.adventureTabHeight + Theme.footerHeight)/2 : 0 }
+                anchors { right: parent.right; rightMargin: Theme.desktopProfile ? Theme.screenBounds.x + statusHandle.padding : 14; verticalCenter: parent.verticalCenter; verticalCenterOffset: Theme.desktopProfile ? -(Theme.adventureTabHeight + Theme.footerHeight)/2 : 0 }
                 spacing: 8
                 Item {
                     visible:Theme.desktopProfile;width:30;height:27

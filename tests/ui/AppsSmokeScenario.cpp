@@ -124,9 +124,18 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
                 qAbs(tabs->x()+tabs->width()+12-viewport->width()) < 1), profile+" primary tab width");
             if (desktop)
                 check(tabs && faces && viewport && faces->property("inHeader").toBool()
-                    && faces->x() >= tabs->x()+tabs->width()+12
-                    && qAbs(viewport->width()-faces->x()-faces->width()-32)<1,
-                    "Desktop subtabs are anchored to the right edge");
+                    && qAbs(faces->x() - (tabs->x()+tabs->width()+12)) < 1
+                    && faces->x()+faces->width() <= viewport->width()-31,
+                    "Desktop subtabs sit next to the primary keys and fit inside the right rim");
+            auto* statusHandle = item("desktop-status-handle");
+            auto* quickHandle = item("quick-apps-drawer");
+            check(statusHandle && statusHandle->isVisible() == desktop, profile + " status handle visibility");
+            if (desktop && statusHandle && quickHandle && viewport) {
+                const auto left = quickHandle->mapToItem(viewport, QPointF(0,0));
+                const auto right = statusHandle->mapToItem(viewport, QPointF(statusHandle->width(),0));
+                check(qAbs(viewport->width()-right.x()-left.x()) < 1 && qAbs(left.y()-right.y()) < 1,
+                    "Lower handles share a baseline and equal outer margins");
+            }
             check(desktop || (faces && !faces->property("inHeader").toBool()
                 && grid && grid->property("columns").toInt()==5), profile+" console navigation and grid");
             check(tools && tools->isVisible() && footer && qAbs(tools->y()+tools->height()-footer->y())<1,
