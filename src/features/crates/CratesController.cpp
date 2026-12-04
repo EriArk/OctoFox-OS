@@ -153,6 +153,7 @@ QString CratesController::primaryLabel() const {
     const auto p=project();if(p["busy"].toBool())return "View progress";
     if(p["updateAvailable"].toBool())return "Update";
     if(!p["installedVersion"].toString().isEmpty())return p["kind"]=="game"?"Play":"Open";
+    if(p["releases"].toList().value(0).toMap()["compatibility"]=="incompatible")return "Not compatible";
     if(p["offline"].toBool())return "Connect to download";
     return p["canInstall"].toBool()?"Download":"Package coming soon";
 }
@@ -184,7 +185,8 @@ void CratesController::requestPackage(const QString& version){
     const auto p=project();const auto rows=p["releases"].toList();QVariantMap release;
     for(const auto& row:rows){const auto r=row.toMap();if(version.isEmpty()||r["version"]==version){release=r;break;}}
     if(release.isEmpty()||!p["canInstall"].toBool()||(release.contains("canRun")&&!release["canRun"].toBool()))return;
-    if(release["compatibility"]=="untested"||release["compatibility"]=="incompatible"){
+    if(release["compatibility"]=="incompatible")return;
+    if(release["compatibility"]=="untested"){
         pendingVersion_=release["version"].toString();actionsOpen_=true;actionIndex_=0;
         emit projectChanged();emit changed();return;
     }

@@ -53,6 +53,46 @@ private slots:
         {CratesController restored;restored.configureCatalogue({},temp.path());QVERIFY(!restored.automaticUpdates());}
 #endif
     }
+    void incompatibleReleaseCannotInstallOrReplaceAnInstalledGame() {
+        QTemporaryDir tmp;
+        CratesController flow;
+        QVERIFY(flow.loadCatalogue(cratesCatalogueFixture()));
+        auto* jobs = flow.installer();
+        jobs->configure("/not-executed", {}, tmp.path());
+        jobs->replacementGuard = [] { return QString("Hold worker"); };
+        const auto cpu = QSysInfo::currentCpuArchitecture();
+        QVariantMap release{{"id","preview-0"},{"version","2"},{"architecture",cpu == "arm64" ? QString("aarch64") : cpu},
+                            {"compatibility","incompatible"},{"compatibilityNote","Unsupported GPU"}};
+        jobs->useCatalogue({release}, {});
+        flow.open(1,true);
+        flow.openProject(0);
+        QCOMPARE(flow.primaryLabel(), "Not compatible");
+        QVERIFY(!flow.primaryEnabled());
+        flow.primary();
+        QVERIFY(!flow.actionsOpen());
+        jobs->request("preview-0","2");
+        QVERIFY(jobs->tasks().isEmpty());
+
+        QDir(tmp.path()).mkpath("active");
+        QFile receipt(tmp.filePath("active/preview-0.json"));
+        QVERIFY(receipt.open(QIODevice::WriteOnly));
+        receipt.write(R"({"id":"preview-0","version":"1","kind":"game"})");
+        receipt.close();
+        jobs->configure("/not-executed", {}, tmp.path());
+        QCOMPARE(flow.primaryLabel(), "Play");
+        QVERIFY(flow.primaryEnabled());
+        QCOMPARE(flow.updateCount(), 0);
+        flow.confirmUpdates(true);
+        QVERIFY(jobs->tasks().isEmpty());
+
+        release["compatibility"] = "untested";
+        jobs->useCatalogue({release}, {});
+        flow.primary();
+        QVERIFY(flow.actionsOpen());
+        QVERIFY(jobs->tasks().isEmpty());
+        flow.activateAction(0);
+        QCOMPARE(jobs->tasks().size(), 1);
+    }
     void updatePrimaryAndAutomaticQueueRespectInstalledState() {
         QTemporaryDir temp;QVERIFY(temp.isValid());QDir root(temp.path());QVERIFY(root.mkpath("active"));
         const auto write=[&](QString id,QString version){QSaveFile f(root.filePath("active/"+id+".json"));

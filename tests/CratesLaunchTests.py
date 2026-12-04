@@ -30,6 +30,9 @@ class LaunchTests(unittest.TestCase):
             self.assertEqual(env['SDL_GAMECONTROLLERCONFIG'],expected)
             game_controller_environment(env,'pocket-golf')
             self.assertEqual(env['SDL_GAMECONTROLLERCONFIG'],expected)
+            env['SDL_GAMECONTROLLERCONFIG']=other+'\n'+mapping
+            game_controller_environment(env,'button-wars')
+            self.assertEqual(env['SDL_GAMECONTROLLERCONFIG'],expected)
             env['SDL_GAMECONTROLLERCONFIG']=mapping
             game_controller_environment(env,'some-other-game')
             self.assertEqual(env['SDL_GAMECONTROLLERCONFIG'],mapping)
