@@ -43,6 +43,8 @@ class LaunchTests(unittest.TestCase):
             game_controller_environment(env,'pong')
             self.assertEqual(env['SDL_GAMECONTROLLERCONFIG'],mapping)
 
+    @unittest.skipUnless(hasattr(os, 'uname') and sys.platform.startswith('linux'),
+                         'Runs an extracted Linux package under its Linux shebang')
     def test_installed_process_discovers_host_and_keeps_private_data(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
