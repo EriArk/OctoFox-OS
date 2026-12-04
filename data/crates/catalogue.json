@@ -275,6 +275,20 @@
       "hero": "qrc:/crates/projects/bazaar.png",
       "screenshots": [],
       "releases": []
+    },
+    {
+      "id": "button-wars",
+      "title": "Button Wars",
+      "kind": "game",
+      "creator": "Serafim Safonov",
+      "license": "GPL-3.0-or-later",
+      "summary": "A five-round reaction duel for two.",
+      "description": "Wait for the signal and tap first. An early tap gives your opponent the point. Practise with a bot, share one device, or invite a friend through Lobby. Online matches are casual and network delay affects timing.",
+      "hero": "qrc:/crates/projects/button-wars.png",
+      "screenshots": [
+        "qrc:/crates/projects/button-wars.png"
+      ],
+      "releases": []
     }
   ],
   "contents": {
@@ -288,6 +302,7 @@
       "chain-reaction",
       "mini-racing",
       "tanks",
+      "button-wars",
       "pong",
       "snake-arena",
       "light-cycles",
@@ -309,6 +324,7 @@
       "chain-reaction",
       "mini-racing",
       "tanks",
+      "button-wars",
       "pong",
       "snake-arena",
       "light-cycles",
@@ -324,6 +340,7 @@
       "chain-reaction",
       "mini-racing",
       "tanks",
+      "button-wars",
       "pong",
       "snake-arena",
       "light-cycles",

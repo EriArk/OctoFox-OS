@@ -152,12 +152,12 @@ QVariantMap CratesInstaller::state(const QString& id) const {
     for(const auto& v:packages_){
         auto r=v.toMap();
         if(r["id"]!=id || r["withdrawn"].toBool() || !canRun(r))continue;
-        r["sizeBytes"]=r["size"];r["canRun"]=true;releases<<r;
+        r["sizeBytes"]=r["size"];r["canRun"]=r["compatibility"]!="incompatible";releases<<r;
     }
     const auto installed=inventory_.value(id);const auto latest=releases.value(0).toMap();
     QVariantMap out{{"installedVersion",installed["version"]},{"availableVersion",latest["version"]},{"packageReleases",releases},
         {"canInstall",online_&&!releases.isEmpty()&&!helper_.isEmpty()&&latest["canRun"].toBool()},
-        {"offline",!online_},{"updateAvailable",online_&&!helper_.isEmpty()&&newerRelease(installed["version"].toString(),releases)}};
+        {"offline",!online_},{"updateAvailable",online_&&!helper_.isEmpty()&&latest["canRun"].toBool()&&newerRelease(installed["version"].toString(),releases)}};
     for(const auto& v:jobs_){auto r=v.toMap();if(r["id"]==id){out["job"]=r;out["busy"]=!r["terminal"].toBool();}}
     return out;
 }
@@ -178,6 +178,7 @@ void CratesInstaller::request(const QString& id,const QString& version,const QSt
     if(operation!="remove"&&!online_)return;
     QVariantMap record;for(const auto& p:packages_){auto r=p.toMap();if(r["id"]==id&&!r["withdrawn"].toBool()&&canRun(r)&&(version.isEmpty()||r["version"]==version)){record=r;break;}}
     if(operation=="remove")record=inventory_.value(id);
+    if(operation!="remove"&&record.value("compatibility")=="incompatible")return;
     if(record.isEmpty()||state(id)["busy"].toBool())return;
     for(int i=jobs_.size()-1;i>=0;--i)if(jobs_[i].toMap()["id"]==id)jobs_.removeAt(i);
     jobs_<<QVariantMap{{"id",id},{"title",record["title"]},{"version",record["version"]},{"operation",operation},

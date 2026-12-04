@@ -18,7 +18,7 @@ from installer import Store, ID, safe_path
 PAD_GAMES = {
     '2048', 'hextris', 'breakout', 'pong', 'snake-arena', 'light-cycles',
     'falling-blocks', 'minesweeper-race', 'chain-reaction', 'mini-racing',
-    'tanks', 'pocket-artillery', 'micro-rally', 'pocket-golf', 'bazaar',
+    'tanks', 'button-wars', 'pocket-artillery', 'micro-rally', 'pocket-golf', 'bazaar',
 }
 
 def game_controller_environment(env, project):

@@ -100,6 +100,8 @@ def select_release(records, project, version, architecture):
     record = next((r for r in records if r['id'] == project and r['version'] == version
                    and r['architecture'] == architecture and not r.get('withdrawn', False)), None)
     if record is None: raise ValueError('No package for this version and device architecture')
+    if record.get('compatibility') == 'incompatible':
+        raise ValueError(record.get('compatibilityNote') or 'Package incompatible with this device')
     return record
 
 

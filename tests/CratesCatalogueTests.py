@@ -123,6 +123,9 @@ class CatalogueTests(unittest.TestCase):
         for arch,expected in [('aarch64',arm),('x86_64',desktop)]:
             self.assertEqual(select_release(value['packages'],arm['id'],arm['version'],arch),expected)
         with self.assertRaises(ValueError):select_release([desktop],arm['id'],arm['version'],'aarch64')
+        with self.assertRaisesRegex(ValueError, 'Unsupported GPU'):
+            select_release([dict(arm, compatibility='incompatible', compatibilityNote='Unsupported GPU')],
+                           arm['id'], arm['version'], 'aarch64')
         with self.assertRaises(ValueError):select_release([dict(arm,withdrawn=True)],arm['id'],arm['version'],'aarch64')
         with tempfile.TemporaryDirectory() as d:
             p=Path(d);c.atomic(p/'old.json',self.signed(self.base));c.atomic(p/'input.json',value)

@@ -456,7 +456,7 @@ qt_add_resources(traineros crates_art PREFIX "/crates" BASE assets/crates
 qt_add_resources(traineros crates_projects PREFIX "/crates" BASE assets/crates
     FILES assets/crates/projects/bazaar.png assets/crates/projects/micro-rally-3ff1f7d3ef02.png
           assets/crates/projects/session-timer.png assets/crates/projects/pocket-artillery.png assets/crates/projects/pocket-golf.png
-          assets/crates/projects/pong.png assets/crates/projects/snake-arena.png
+          assets/crates/projects/pong.png assets/crates/projects/button-wars.png assets/crates/projects/snake-arena.png
           assets/crates/projects/light-cycles.png
           assets/crates/projects/falling-blocks.png
           assets/crates/projects/minesweeper-race.png
