@@ -24,9 +24,9 @@ class CatalogueTests(unittest.TestCase):
         cls.key=cls.path/'key.pem';cls.pub=cls.path/'pub.pem'
         subprocess.run(['openssl','genpkey','-algorithm','ED25519','-out',str(cls.key)],check=True,capture_output=True)
         subprocess.run(['openssl','pkey','-in',str(cls.key),'-pubout','-out',str(cls.pub)],check=True,capture_output=True)
-        cls.base={'schema':1,'revision':1,'crates':json.loads((ROOT/'data/crates/showcase.json').read_text()),
-            'catalogue':json.loads((ROOT/'data/crates/catalogue.json').read_text()),
-            'packages':json.loads((ROOT/'packaging/crates/packages.json').read_text())['packages'],'assets':{}}
+        cls.base={'schema':1,'revision':1,'crates':json.loads((ROOT/'data/crates/showcase.json').read_text(encoding='utf-8')),
+            'catalogue':json.loads((ROOT/'data/crates/catalogue.json').read_text(encoding='utf-8')),
+            'packages':json.loads((ROOT/'packaging/crates/packages.json').read_text(encoding='utf-8'))['packages'],'assets':{}}
 
     @classmethod
     def tearDownClass(cls): cls.folder.cleanup()
