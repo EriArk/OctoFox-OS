@@ -1,6 +1,10 @@
-# Документация TrainerOS
+# Документация OctoFox OS
 
 [English](README.md) · Русский
+
+**Alpha 10 / Software 77:** [официальная инструкция установки на русском](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/INSTALL-RU.txt), [отчёт проверки и ограничений](evidence/2026-12-02-alpha10/README.md). Старые [инструкция Alpha 7](alpha-release/publications/GITHUB_RELEASE_RU.md) и [гайд тестера Alpha 7](alpha-release/publications/TESTER_GUIDE_RU.md) сохранены как архивные.
+
+[Обзор репозитория OctoFox OS и Crates: выводы, улучшения и границы приёмки](REPOSITORY_REVIEW_RU.md).
 
 [Начать внешнюю игру/программу/виджет](../sdk/README.md) — SDK v1 preview,
 [реализация и границы](PLATFORM_SDK.md).
@@ -24,6 +28,7 @@ R-ID готовности → S-владельцы → F-сценарии. Ст�
 | Как развивалось | [CHANGELOG](../CHANGELOG.md), [коммиты](https://github.com/EriArk/TrainerOS/commits/codex/apps-workspace/) |
 | Требования к функциям | [GitHub issues](https://github.com/EriArk/TrainerOS/issues) |
 | Как устроено/собрать | [ARCHITECTURE](ARCHITECTURE.md), [DEVELOPMENT](DEVELOPMENT.md) |
+| Что улучшить по всей ОС | [Обзор репозитория и Crates (Russian)](REPOSITORY_REVIEW_RU.md) |
 
 Текущий договор важнее старого отчёта; последние явные решения владельца важнее
 противоречащего issue. PRODUCT_SPEC содержит короткую таблицу таких замен.

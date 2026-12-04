@@ -1,5 +1,7 @@
 # OctoFox OS Alpha — дом для ваших игр на портативке
 
+> **Историческая инструкция Alpha 7.** Имена архивов и проверки на этой странице относятся к Alpha 7. Для текущего выпуска используйте [инструкцию Alpha 10](ALPHA10_INSTALL.md), официальный [файл установки на русском](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/INSTALL-RU.txt) и [отчёт проверки Alpha 10](../../evidence/2026-12-02-alpha10/README.md).
+
 Прежнее название — TrainerOS. В опубликованной Alpha 7 файлы, установщик и названия пунктов интерфейса пока сохраняют прежнее имя.
 
 [English](GITHUB_RELEASE.md) · Русский

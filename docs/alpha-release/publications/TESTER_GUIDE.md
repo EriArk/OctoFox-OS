@@ -1,5 +1,7 @@
 # OctoFox OS Alpha — Tester Guide
 
+> **Historical Alpha 7 guide.** Use the current [Alpha 10 tester guide](ALPHA10_TESTER_GUIDE.md) and its [verification record](../../evidence/2026-12-02-alpha10/README.md).
+
 > **OctoFox OS Alpha is experimental.** This release is for people to explore the system on real devices, try their own games and setups, and report what works or breaks. You don't need development skills or a long test checklist.
 
 English · [Russian](TESTER_GUIDE_RU.md)

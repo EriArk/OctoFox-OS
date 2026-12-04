@@ -1,10 +1,10 @@
 # OctoFox OS
 
-Formerly TrainerOS. Renamed on 13 November 2026 because the previous name was already in use. This is the same project. Alpha 8 displays OctoFox OS; older published downloads retain the previous branding. Existing data and package identities remain compatible. See [branding compatibility](docs/BRANDING.md).
+Formerly TrainerOS. Renamed on 13 November 2026 because the previous name was already in use. This is the same project. The current public release is OctoFox OS Alpha 10; older published downloads retain historical branding. Existing data and package identities remain compatible. See [branding compatibility](docs/BRANDING.md).
 
 **A controller-first handheld system built around your games, your progress and the people you play with — not emulator menus.**
 
-<img src="docs/alpha-release/publications/screenshots/alpha-7/odin-alpha7-home.png" alt="OctoFox OS Alpha 7 Home on AYN Odin 2">
+<img src="docs/alpha-release/publications/screenshots/alpha-7/odin-alpha7-home.png" alt="Archived OctoFox OS Alpha 7 Home screenshot on AYN Odin 2">
 
 OctoFox OS is the interface you boot into, browse your library from, talk to friends in, launch games from and come back to when you are done.
 
@@ -16,7 +16,7 @@ The first supported Adventure connects a creature-collecting RPG to the OS beyon
 
 OctoFox OS is still in active development, but the current build already runs as a dedicated handheld session on **Retroid Pocket Flip 2** and **AYN Odin 2**.
 
-[Current handheld screenshots — 11 November 2026](docs/alpha-release/publications/screenshots/alpha-7/README.md)
+[Archived Alpha 7 handheld screenshots — 11 November 2026](docs/alpha-release/publications/screenshots/alpha-7/README.md)
 
 [Interactive website demo](web-demo/README.md) — a mouse-driven interface tour
 with original fictional content and optional animated examples. The static bundle
@@ -28,9 +28,9 @@ It describes accepted behaviour; [project status](PROJECT_STATUS.md) distinguish
 
 ## Development status and getting started
 
-**Alpha 9 is an installer over existing ArmadaOS for AYN Odin 2 and Retroid
+**Alpha 10 is an installer over existing ArmadaOS for AYN Odin 2 and Retroid
 Pocket Flip 2.** Download `OctoFox-OS-Full-Setup.tar` from the
-[Alpha release](https://github.com/EriArk/OctoFox-OS/releases/tag/v0.1.0-alpha.9),
+[Alpha release](https://github.com/EriArk/OctoFox-OS/releases/tag/v0.1.0-alpha.10),
 extract the whole folder in Desktop, and run `Install OctoFox OS.sh` as your normal
 user. The release includes English and Russian installation instructions.
 Internet access and administrator authorization are needed for dependencies.
@@ -41,7 +41,11 @@ saved sessions from older installations. New players receive a temporary nicknam
 and can choose their nickname and avatar during setup. Managed installations
 receive Alpha updates through Settings → System → Software updates.
 
-Full Setup was tested in a fresh installation directory on Flip 2. Automatic desktop-to-OctoFox session switching on a freshly installed Armada system remains unverified for Alpha 9. See the [release verification and known limitations](docs/evidence/2026-11-22-alpha9/README.md).
+Alpha 10's public update from Software 76 to 77 was checked in a separate installation directory on Flip 2, including signature verification, first-frame readiness and retained test data. A clean installation and automatic desktop-to-OctoFox session switch remain unverified for Alpha 10. See the [release verification and known limitations](docs/evidence/2026-12-02-alpha10/README.md).
+
+Installation instructions: [English guide](docs/alpha-release/publications/ALPHA10_INSTALL.md), [official Russian guide](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/INSTALL-RU.txt). Tester guidance: [English](docs/alpha-release/publications/ALPHA10_TESTER_GUIDE.md), [Russian](docs/alpha-release/publications/ALPHA10_TESTER_GUIDE_RU.md).
+
+The latest source review, improvement priorities and the Crates mini-game work are summarized in the [repository review (Russian)](docs/REPOSITORY_REVIEW_RU.md).
 
 - [Build and run from source](docs/DEVELOPMENT.md)
 - [Project status (Russian)](PROJECT_STATUS.md) · [Changelog (Russian)](CHANGELOG.md) — current capabilities, evidence and dated changes for posts and the website.
@@ -54,7 +58,7 @@ Full Setup was tested in a fresh installation directory on Flip 2. Automatic des
 | Library, series and handheld shell | Installed device evidence; compatibility depends on available runtimes/content |
 | Semantic game integration | Exact supported game/build adapters, not all games on a platform |
 | Social and multiplayer | Implemented routes with bounded evidence; distinct-network, larger-group and human audio acceptance remain open |
-| Public distribution and updates | Alpha 9 for Armada ARM64. Odin 2 and Flip 2 received Software 63 through public OTA and retained Software 62 for rollback. |
+| Public distribution and updates | Alpha 10 for Armada ARM64. Flip 2 completed the Software 76→77 public update in a separate test installation. Clean Setup and automatic session switching remain open. |
 | Code license and public artwork | Original code: GPL-3.0-or-later; third-party terms remain separate and artwork review is ongoing |
 
 ## Pick a game and play

@@ -1,5 +1,7 @@
 # OctoFox OS Alpha — a home for your handheld games
 
+> **Historical Alpha 7 guide.** This page and its release-specific file names describe Alpha 7. For the current release use [Alpha 10 installation and update instructions](ALPHA10_INSTALL.md), the [English release asset](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/INSTALL-EN.txt), or the [Russian release asset](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/INSTALL-RU.txt).
+
 Formerly TrainerOS. Alpha 7 binaries, installer labels and filenames still use the original name.
 
 English · [Russian version](https://github.com/EriArk/OctoFox-OS/blob/main/docs/alpha-release/publications/GITHUB_RELEASE_RU.md)

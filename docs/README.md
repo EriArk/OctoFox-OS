@@ -4,10 +4,11 @@ English · [Russian technical index](README_RU.md)
 
 ## Install and use OctoFox OS
 
-- [Alpha 7 download and release notes](https://github.com/EriArk/OctoFox-OS/releases/tag/v0.1.0-alpha.7).
-- [Installation, accounts, recovery and known limitations](alpha-release/publications/GITHUB_RELEASE.md) — English; [Russian version](alpha-release/publications/GITHUB_RELEASE_RU.md).
-- [Tester guide and bug reports](alpha-release/publications/TESTER_GUIDE.md) — English; [Russian version](alpha-release/publications/TESTER_GUIDE_RU.md).
-- [Current handheld screenshots](alpha-release/publications/screenshots/alpha-7/README.md) — English captions; [Russian captions](alpha-release/publications/screenshots/alpha-7/README_RU.md).
+- [Alpha 10 download and release notes](https://github.com/EriArk/OctoFox-OS/releases/tag/v0.1.0-alpha.10) — Software 77; see the [verification record](evidence/2026-12-02-alpha10/README.md).
+- [Alpha 10 installation and OTA guide](alpha-release/publications/ALPHA10_INSTALL.md) — English; [official Russian install asset](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/INSTALL-RU.txt).
+- [Alpha 10 tester guide](alpha-release/publications/ALPHA10_TESTER_GUIDE.md) — English; [Russian version](alpha-release/publications/ALPHA10_TESTER_GUIDE_RU.md).
+- [Archived Alpha 7 release guide](alpha-release/publications/GITHUB_RELEASE.md) and [tester guide](alpha-release/publications/TESTER_GUIDE.md) — retained for historical context.
+- [Archived Alpha 7 handheld screenshots](alpha-release/publications/screenshots/alpha-7/README.md) — English captions; [Russian captions](alpha-release/publications/screenshots/alpha-7/README_RU.md).
 
 - [Rename and compatibility](BRANDING.md) — new source branding, stable data identities and legacy installers.
 
@@ -32,6 +33,7 @@ The SDK is a v1 preview; see [implementation and remaining contracts](PLATFORM_S
 | Change history | [Changelog (Russian)](../CHANGELOG.md), [main commits](https://github.com/EriArk/OctoFox-OS/commits/main/) |
 | Feature requirements | [GitHub issues](https://github.com/EriArk/OctoFox-OS/issues) |
 | Implementation and builds | [Architecture](ARCHITECTURE.md), [development setup](DEVELOPMENT.md) |
+| Repository-wide findings | [Current review and improvement priorities (Russian)](REPOSITORY_REVIEW_RU.md) |
 
 [Requirements coverage (Russian)](REQUIREMENTS_COVERAGE_RU.md) maps 256 issues, with the 24 October #257–259 addition, to stable readiness R-IDs, S-owners and F-flows. Superseded decisions and open acceptance conditions remain separate from actual implementation.
 
@@ -48,7 +50,7 @@ These references retain Russian and mixed-language engineering text.
 - Profiles: [automatic Fluxer accounts](AUTOMATIC_ACCOUNTS.md), [inventory](PROFILE_INVENTORY.md).
 - Apps: [Files](FILES68_IMPLEMENTATION.md), [Browser](BROWSER71_IMPLEMENTATION.md), [Crates installer](CRATES76_INSTALLER.md), [catalogue](CRATES77_CATALOGUE.md).
 - Device: [Armada platform](ARMADA_PLATFORM.md), [diagnostics](DEVICE_DIAGNOSTICS.md), [performance](PERFORMANCE72.md), [display scaling](DISPLAY_SCALING.md), [input profiles](INPUT_PROFILES.md), [per-game performance and runtime cache](GAME_PERFORMANCE.md).
-- Release engineering: [earlier installer contract (Russian)](EARLY_BETA_INSTALLER_RU.md), [public readiness](PUBLIC_READINESS.md), [licensing](../LICENSING.md), [third-party notices](../THIRD_PARTY_NOTICES.md). Use the Alpha 7 guide above for installation.
+- Release engineering: [earlier installer contract (Russian)](EARLY_BETA_INSTALLER_RU.md), [public readiness](PUBLIC_READINESS.md), [licensing](../LICENSING.md), [third-party notices](../THIRD_PARTY_NOTICES.md). Use the Alpha 10 guide above for installation.
 
 Dated technical records preserve specific checks, hashes, limitations and recovery details. Their old next-step proposals are not the current work queue. Links to `blob/<commit>/…` are immutable historical evidence, not current contracts. Intermediate screen plans, issue copies and earlier queues were removed from active documentation on 18 October and remain in Git history. The historical AGENTS archive is retained; removed intermediate plans are not restored.
 
