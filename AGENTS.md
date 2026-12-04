@@ -959,3 +959,11 @@ Never force-push shared history, destroy others' work, suppress failing tests or
 - Validate local Markdown links and actual GitHub issue paths where touched. Older literal terminology such as Worlds, OddCrate, Companions/Trainer primaries or an old Start menu must be clearly dated or corrected when presented as the **current target**.
 
 **Historical appendix:** the full original agent memo, including early Android retirement, Pokémon-first UX, deprecated priorities, detailed per-game research and individual hardware reports, remains available at [docs/archive/AGENTS_2026-10-14.md](docs/archive/AGENTS_2026-10-14.md). It is evidence/history rather than an alternate current plan.
+
+## Постоянные правила рабочих веток
+
+- Выполняй каждую задачу в отдельной рабочей ветке; не вноси изменения напрямую в `main`.
+- После завершения задачи проверь изменения и статус репозитория, сделай коммит с понятным описанием и сразу отправь рабочую ветку в соответствующий репозиторий.
+- Не переноси незакоммиченные изменения между задачами и не накапливай локальные изменения.
+- Поддерживай рабочие ветки в актуальном состоянии относительно `main`, аккуратно сохраняя независимые изменения.
+- Вноси изменения в `main` через Pull Request; прямой push в `main` не используй.
