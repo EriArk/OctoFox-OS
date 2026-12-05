@@ -486,9 +486,17 @@ Window {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: !Theme.desktopLayout || shell.onlineFace === "bazaar" || shell.social.stream.active ? parent.width : Math.min(parent.width, 1320)
                     height: parent.height; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "online" }
-                SeriesPage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && shell.collectionsRoot }
+                Loader {
+                    id: libraryRail
+                    active: Theme.desktopProfile && shell.page === 1
+                    visible: active && !shell.serviceOpen
+                    x: 12; width: Math.min(248,parent.width*0.22); height: parent.height-Theme.adventureTabHeight
+                    sourceComponent: DesktopLibraryRail { shell: shellController }
+                    onLoaded: Qt.callLater(function() { if (libraryRail.active && shell.collectionsRoot && !shell.serviceOpen) shell.openGamesRootItem("library","_all") })
+                }
+                SeriesPage { anchors.fill: parent; anchors.leftMargin: libraryRail.active ? libraryRail.width+30 : 0; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && shell.collectionsRoot }
                 WorldsPage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && !shell.collectionsRoot && !shell.multiverseFace }
-                MultiversePage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && !shell.collectionsRoot && shell.multiverseFace }
+                MultiversePage { anchors.fill: parent; anchors.leftMargin: libraryRail.active ? libraryRail.width+30 : 0; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && !shell.collectionsRoot && shell.multiverseFace }
             }
         }
         BrowserPane {

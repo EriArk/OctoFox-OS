@@ -20,9 +20,9 @@ Item {
     property string dropTarget: ""
     readonly property var sdkWidgets: shell.controls.desktopContributions
     readonly property int gap: 14
-    readonly property int columns: Math.max(2,Math.min(12,Math.floor((area.width+gap)/173)))
-    readonly property real cell: Math.min(208,(area.width-(columns-1)*gap)/columns)
-    readonly property real rowHeight: Math.min(160,Math.max(112,area.height/3.9))
+    readonly property int columns: area.width >= 940 ? 8 : area.width >= 640 ? 4 : 2
+    readonly property real cell: (area.width-(columns-1)*gap)/columns
+    readonly property real rowHeight: Math.max(94,Math.min(165,(area.height-4*gap)/5))
     readonly property var shown: items.filter(item=>(item.folder || "")===folder)
     readonly property var layout: Grid.arrange(shown,columns)
     readonly property var current: items.find(item=>item.id===selected) || ({})
@@ -75,7 +75,7 @@ Item {
         menu("Edit Home",rows)
     }
     function catalog() {
-        let rows=[{id:"continue",title:"Continue",w:3,h:2},option("lobby","Play together"),option("recent","Recent games"),option("friends","Friends"),option("awards","Recent achievements"),option("ship","Ship Home")]
+        let rows=[{id:"continue",title:"Continue",w:3,h:2},option("lobby","Play together"),option("recent","Recent games"),{id:"library",title:"From your library",w:6,h:2},option("friends","Friends"),option("awards","Recent achievements"),option("ship","Ship Home")]
         for(const w of flow.widgetChoices)if(w.id)rows.push(option("widget:"+w.id,w.title))
         for(const app of shell.apps.rows)rows.push({id:"app:"+app.id,title:app.name,art:"image://desktop-app/"+encodeURIComponent(app.icon || "application-x-executable")})
         for(const widget of sdkWidgets)rows.push(option(widget.id,widget.title))
@@ -142,6 +142,7 @@ Item {
         if(editing){editMenu();return}
         if(id==="continue")shell.activateDashboard("play")
         else if(id==="lobby")shell.activateDashboard("lobbies")
+        else if(id==="library")shell.goToPage(1)
         else if(id==="recent")shell.pressButton("Y")
         else if(id.startsWith("collection:")){shell.goToPage(1);shell.openGamesRootItem("collections",id.substring(11))}
         else if(id==="friends")shell.openOnlineFace("chats")
@@ -208,6 +209,11 @@ Item {
                 }}
                 Loader {anchors.fill:parent;active:tile.provider?.renderer==="avatar-care-v1";sourceComponent:HomeCompanionWidget {shell:root.shell;assetBase:tile.provider.assetBase;presentationActive:root.interactive && !root.editing}}
                 QtObject {id:widgetBoard;readonly property bool editing:root.editing;readonly property bool moving:false;readonly property bool adjusting:false;readonly property string selected:"";function select(id) {root.selected=tile.entry.id} function activate(id) {root.launch(tile.entry)}}
+                Loader {
+                    anchors.fill:parent
+                    active:tile.entry.id==="library" || tile.entry.id==="ship" || tile.entry.id==="friends" || tile.entry.id==="lobby"
+                    sourceComponent: DesktopHomeCard { shell:root.shell; kind:tile.entry.id; title:tile.entry.title }
+                }
                 Row {
                     id: recentArt
                     anchors { left:parent.left; top:parent.top; right:parent.right; margins:10 }
@@ -220,7 +226,7 @@ Item {
                 }
                 Column {
                     anchors.centerIn:parent;anchors.verticalCenterOffset:recentArt.visible?recentArt.height/2:0;width:parent.width-20;spacing:8
-                    visible:tile.entry.id!=="continue" && !tile.provider
+                    visible:!["continue","library","ship","friends","lobby"].includes(tile.entry.id) && !tile.provider
                     Image {anchors.horizontalCenter:parent.horizontalCenter;visible:!!source.toString();width:Math.min(82,tile.width-28);height:width
                         source:tile.entry.art || "";fillMode:Image.PreserveAspectFit;asynchronous:true}
                     MenuGlyph {anchors.horizontalCenter:parent.horizontalCenter;visible:!tile.entry.art && !recentArt.visible;width:34;height:34;glyph:tile.entry.id==="ship"?"ship":tile.shortcut?"folder":tile.entry.id==="lobby"?"game-controller":tile.entry.id==="awards"?"star":tile.entry.id==="friends"?"group":"clock"}
@@ -232,7 +238,7 @@ Item {
                 MouseArea {
                     anchors.fill:parent
                     // Preserve the native screenshot, trophy, launch and companion controls inside rich tiles.
-                    acceptedButtons: !root.editing && (tile.entry.id==="continue" || tile.provider?.renderer==="avatar-care-v1")
+                    acceptedButtons: !root.editing && (tile.entry.id==="continue" || tile.entry.id==="library" || tile.provider?.renderer==="avatar-care-v1")
                         ? Qt.RightButton : Qt.LeftButton|Qt.RightButton
                     property real startX;property real startY;property bool moved:false
                     preventStealing:root.editing

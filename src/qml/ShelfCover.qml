@@ -7,7 +7,8 @@ Item {
     property bool active: false
     property real coverHeight: 130
     readonly property bool realCover: art.status === Image.Ready
-    readonly property real aspect: realCover && art.implicitHeight > 0 ? art.implicitWidth / art.implicitHeight : 2 / 3
+    readonly property bool wideArt: Theme.desktopProfile && realCover && art.implicitWidth>art.implicitHeight*1.3
+    readonly property real aspect: wideArt ? .77 : realCover && art.implicitHeight > 0 ? art.implicitWidth / art.implicitHeight : 2 / 3
     // Reserve room for the selected case's 3.5% lift and halo at every size.
     readonly property real availableCoverHeight: coverHeight - Math.max(0,coverHeight*0.035-1)
     readonly property real bookWidth: Math.min(width - 26, availableCoverHeight * aspect)
@@ -44,7 +45,9 @@ Item {
         }
         Image {
             id: art; objectName: "shelf-cover-art"
-            anchors.fill: parent
+            anchors.left:parent.left; anchors.right:parent.right; anchors.verticalCenter:parent.verticalCenter
+            anchors.verticalCenterOffset:root.wideArt ? -parent.height*.07 : 0
+            height:root.wideArt ? parent.height*.70 : parent.height
             source: root.visible ? root.entry.cover || "" : ""
             sourceSize.width: 420; sourceSize.height: 420
             fillMode: Image.PreserveAspectFit; asynchronous: true; mipmap: true
@@ -72,6 +75,15 @@ Item {
                 scale: 0.36; transformOrigin: Item.TopLeft; frameless: true; glyphColor: "#f5e9c8"
                 label: root.entry.platformShort || ""; shape: root.entry.platformShape || "console"
             }
+        }
+        Text {
+            visible:root.wideArt; x:6; y:6; width:parent.width-12; text:root.entry.platformShort
+            color:"#c3d7cd"; font.pixelSize:10; font.capitalization:Font.AllUppercase; elide:Text.ElideRight
+        }
+        Text {
+            visible:root.wideArt; x:7; anchors.bottom:parent.bottom; anchors.bottomMargin:7
+            width:parent.width-14; text:root.entry.caseTitle || root.entry.title; font.family:Theme.displayFamily
+            font.pixelSize:15; color:"#fffdf4"; horizontalAlignment:Text.AlignHCenter; wrapMode:Text.WordWrap; maximumLineCount:2; elide:Text.ElideRight
         }
         // The cover is a small physical case, not a button tile.
         Rectangle { x: 0; y: 0; width: 4; height: parent.height; color: Theme.surfaceColor("#40172c29") }

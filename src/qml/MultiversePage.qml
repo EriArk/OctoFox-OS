@@ -15,15 +15,40 @@ Item {
     CapButton { anchors.right: parent.right; anchors.rightMargin: 12; y: 0; z: 2; visible: root.pc && root.model.games.length > 0
         width: 134; height: 34; label: "+ Add game"; tint: Theme.green; selected: shell.pcAddFocused
         onActivated: shell.pcGames.begin() }
-    CapButton {
-        id: viewButton
-        objectName: "desktop-library-view"
-        visible: Theme.desktopProfile && root.model.route === "games" && root.model.games.length > 0
-        anchors.right: parent.right
-        anchors.rightMargin: root.pc ? 154 : 12
-        y: 0; width: 144; height: 34
-        label: "View · " + root.model.viewStyle
-        onActivated: root.shell.pressButton("R3")
+    Item {
+        id: desktopHeader
+        visible: Theme.desktopProfile && root.model.route==="games"
+        x:14; width:parent.width-x-14; height:64
+        Text {
+            width: Math.max(0, parent.width-viewModes.width-(root.pc ? 150 : 16)); elide: Text.ElideRight
+            text: root.model.collection==="multiverse" ? root.model.systemName : root.model.collectionName
+            color:Theme.ink; font.family:Theme.displayFamily; font.pixelSize:30
+        }
+        Text { y:39; text: root.model.games.length+" games"; color:Theme.muted; font.pixelSize:14 }
+        Row {
+            id:viewModes; anchors.right:parent.right; anchors.rightMargin:root.pc?150:0; y:7; spacing:4
+            Rectangle {
+                visible: desktopHeader.width>790; width: visible ? 130 : 0; height:33; radius:8
+                color:Theme.paper; border.color:Theme.divider
+                MenuGlyph {x:9; y:8; width:16; height:16; glyph:"search"}
+                Text {x:31; width:parent.width-x-8; anchors.verticalCenter:parent.verticalCenter; elide:Text.ElideRight; text:root.model.query || "Find a game"; color:Theme.muted; font.pixelSize:13}
+                TapHandler {onTapped:root.shell.libraryAction("search")}
+            }
+            Rectangle {
+                visible:desktopHeader.width>900; width:visible ? 110 : 0; height:33; radius:8
+                color:Theme.surface; border.color:Theme.divider
+                Text { anchors.centerIn:parent; text:root.model.filterLabel+"  ⌄"; color:Theme.ink; font.pixelSize:13 }
+                TapHandler {onTapped:root.shell.libraryAction("filter")}
+            }
+            Repeater { model:["wheel","list","shelves","grid"]
+                Rectangle { required property string modelData; objectName:"desktop-library-view-"+modelData; width: modeLabel.implicitWidth+22; height:33; radius:8
+                    color:root.model.viewStyle===modelData?Theme.selection:Theme.surface
+                    border.color:root.model.viewStyle===modelData?Theme.accent:Theme.divider
+                    Text { id:modeLabel; anchors.centerIn:parent; text:modelData[0].toUpperCase()+modelData.slice(1); font.pixelSize:14; color:Theme.ink }
+                    TapHandler { onTapped: root.shell.libraryAction("view:"+modelData) }
+                }
+            }
+        }
     }
     PageHeader {
         id: header; visible: root.model.route !== "games"; height: visible ? implicitHeight : 0; width: parent.width - (root.model.route === "games" ? 240 : 0)
@@ -32,7 +57,7 @@ Item {
         subtitle: root.model.route === "systems" ? "" : root.model.sample ? "Development preview · fictional titles · no launch" : root.model.collection !== "multiverse" ? "Across your library" : "Your library across systems"
     }
     Item {
-        y: root.pc || viewButton.visible ? 42 : header.height; width: parent.width; height: parent.height - y
+        y: desktopHeader.visible ? desktopHeader.height+6 : root.pc ? 42 : header.height; width: parent.width; height: parent.height - y
         Column {
             anchors.centerIn: parent; spacing: 14; visible: root.emptyPc
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Your PC games"; font.family: Theme.displayFamily; font.pixelSize: 29; color: Theme.ink }
@@ -105,7 +130,8 @@ Item {
             readonly property bool selectedLayout: root.model.route === "games" && !root.emptyPc && root.model.viewStyle === "shelves"
             visible: selectedLayout
             entries: root.visited && selectedLayout ? root.model.games : []; selectionIndex: root.model.focusIndex
-            columns: Theme.desktopLayout ? Theme.fittedColumns(width-28, 177) : 5
+            projectCatalogue: Theme.desktopProfile ? root.shell.crates : null
+            columns: Theme.desktopLayout ? Theme.fittedColumns(width-28, 172) : 5
             onColumnsChanged: if (visible) root.model.shelfColumns = columns
             onVisibleChanged: if (visible) root.model.shelfColumns = columns
             takesFocus: root.takesFocus && visible

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "AppsSmokeScenario.h"
 #include <QTemporaryDir>
 #include <QSettings>
@@ -33,6 +34,7 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
         emit shell.settings()->changed();
     };
     const auto savedLayout=shell.dashboard()->desktopLayout();
+    auto addedTile=std::make_shared<QString>();
     auto timer=new QTimer(window);timer->setInterval(350);
     QObject::connect(timer,&QTimer::timeout,window,[=,&shell,&input,&completed,&warnings,&diagnostics]{
         auto* flow=shell.apps();
@@ -52,7 +54,8 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
             check(home && home->property("panel").toString()=="Edit Home","Controller opens the layout editor");
             shell.dispatch(Action::Confirm);
             shell.dispatch(Action::Confirm);
-            check(home && home->property("selected").toString()=="friends","Added the first available social tile");
+            if(home)*addedTile=home->property("selected").toString();
+            check(!addedTile->isEmpty() && std::none_of(savedLayout.begin(),savedLayout.end(),[&](const auto& row){ return row.toMap()["id"].toString()==*addedTile; }),"Added a new dashboard tile");
             if(home) QMetaObject::invokeMethod(home,"save");
             check(shell.dashboard()->desktopLayout().size()==savedLayout.size()+1,"Saved dashboard");
             break;
@@ -60,7 +63,7 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
         case -10: {
             auto* home=appsItem(window->contentItem(),"desktop-home");
             window->resize(850,540);
-            if(home) check(home->property("selected").toString()=="friends","Dashboard retains focused tile after resize");
+            if(home) check(home->property("selected").toString()==*addedTile,"Dashboard retains focused tile after resize");
             setProfile("tv");
             break;
         }

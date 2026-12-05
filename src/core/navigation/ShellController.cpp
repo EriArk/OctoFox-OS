@@ -743,7 +743,7 @@ void ShellController::importRom() {
        || !liveGame_.isEmpty() || libraryManager_.saving())return;
     if(!repository_.editable()){showNotice("Import is unavailable in the sample library.");return;}
     libraryFromWorlds_=true;service_="library";
-    libraryManager_.beginImport(platformGames?multiverse_.systemId():gamesRootZone_=="platforms"?gamesPlatforms().value(gamesPlatformIndex()).toMap()["id"].toString():QString());
+    libraryManager_.beginImport(platformGames && multiverse_.systemId()!="_all"?multiverse_.systemId():gamesRootZone_=="platforms"?gamesPlatforms().value(gamesPlatformIndex()).toMap()["id"].toString():QString());
     emit changed();
 }
 void ShellController::activateEmptyLibrary() {
@@ -756,7 +756,7 @@ void ShellController::activateEmptyLibrary() {
     else importRom();
 }
 void ShellController::openEmulators() {
-    if(page_!=GamesPage || !collectionsRoot_ || !pairedNavigationAvailable())return;
+    if(page_!=GamesPage || !pairedNavigationAvailable())return;
     if(runtimeChangeBlocked() || !liveGame_.isEmpty()){
         showNotice("Finish the current game or operation before opening an emulator.");return;
     }
@@ -1048,6 +1048,7 @@ QVariantList ShellController::gameHistory() const {
     return rows;
 }
 QStringList ShellController::faceNames() const {
+    if(page_==GamesPage && !collectionsRoot_ && multiverse_.collection()=="multiverse" && multiverse_.systemId()=="_all")return {"All games"};
     if(page_==GamesPage && !collectionsRoot_) {QStringList names;for(const auto& row:gamesRootZone_=="platforms"?gamesPlatforms():gamesCollections())names.append(row.toMap()["name"].toString());return names;}
     if(page_==GameHubPage) {
         QStringList names;for(const auto& screen:experience_.descriptor().adapter.screens)names.append(screen.label);return names;
@@ -1061,6 +1062,7 @@ QStringList ShellController::faceNames() const {
     return {};
 }
 int ShellController::faceIndex() const {
+    if(page_==GamesPage && multiverse_.collection()=="multiverse" && multiverse_.systemId()=="_all")return 0;
     if(page_==GamesPage) {
         return gamesRootZone_=="platforms"?gamesPlatformIndex():gamesCollectionIndex();
     }
@@ -1608,6 +1610,10 @@ void ShellController::focusGamesRootItem(const QString& zone,const QString& id) 
 void ShellController::openGamesRootItem(const QString& zone,const QString& id) {
     if(page_!=GamesPage || navigationLocked() || !pairedNavigationAvailable())return;
     pcAddFocused_=false;
+    if(zone=="library" && id=="_all") {
+        worldCollection_="multiverse";multiverseFace_=true;collectionsRoot_=false;
+        multiverse_.openSystem(id);emit changed();return;
+    }
     if(zone=="collections") {
         if(id=="_create") {gamesRootZone_=zone;gamesCollectionId_=id;manageCollection(true);emit changed();return;}
         for(int i=0;i<collections().size();++i)if(collections()[i].toMap()["id"]==id && id!="multiverse" && id!="auto:favorites") {

@@ -77,7 +77,7 @@ void MultiversePresentation::refresh() {
     std::sort(entries_.begin(),entries_.end(),[](const auto& a,const auto& b) {
         const int cmp=QString::compare(a.title,b.title,Qt::CaseInsensitive);return cmp ? cmp<0 : a.id<b.id;
     });
-    const auto platforms=systems(); bool found=collection_!="multiverse";
+    const auto platforms=systems(); bool found=collection_!="multiverse" || system_=="_all";
     for(int i=0;i<platforms.size() && collection_=="multiverse";++i) if(platforms[i].toMap()["id"].toString()==system_) {systemFocus_=i;found=true;break;}
     if(!found) {route_=collection_=="multiverse"?"systems":"games";systemFocus_=0;if(!platforms.isEmpty())system_=platforms.front().toMap()["id"].toString();}
     const auto list=filtered();
@@ -201,7 +201,7 @@ void MultiversePresentation::restoreLocal(const QJsonObject& state) {
     const auto views=state["views"].toObject();
     for(auto i=views.begin();i!=views.end();++i)if(i.value()=="wheel" || i.value()=="list" || i.value()=="shelves" || i.value()=="grid")views_[i.key()]=i.value().toString();
     const auto queries=state["queries"].toObject(),filters=state["filters"].toObject(),positions=state["positions"].toObject();
-    auto keys=multiversePlatforms(); keys.append({"_series","","",""});
+    auto keys=multiversePlatforms(); keys.append({"_series","","",""}); keys.append({"_all","","",""});
     for(const auto& p:keys) {
         if(queries.contains(p.id))queries_[p.id]=queries[p.id].toString().left(48);
         if(filters.contains(p.id))filters_[p.id]=std::clamp(filters[p.id].toInt(),0,2);
@@ -231,6 +231,7 @@ QVariantList MultiversePresentation::systems() const {
     systemsCache_=result;systemsCached_=true;return result;
 }
 QString MultiversePresentation::systemName() const {
+    if(system_=="_all")return "All games";
     for (const auto& item : systems()) if (item.toMap()["id"] == system_) return item.toMap()["name"].toString();
     return {};
 }
@@ -248,7 +249,7 @@ QVariantList MultiversePresentation::allSystems() const {
     return rows;
 }
 void MultiversePresentation::openSystem(const QString& id) {
-    bool valid=false;
+    bool valid=id=="_all";
     for(const auto& row:allSystems())if(row.toMap()["id"]==id)valid=true;
     if(!valid)return;
     setCollection("multiverse");system_=id;route_="games";
@@ -297,7 +298,7 @@ QList<MultiversePresentation::Game> MultiversePresentation::filtered() const {
     if(revision && filteredRevision_ && filteredRevision_!=revision)presentations_.clear();
     gamesCached_=false;
     QList<Game> result;
-    for (const auto& game : entries_) if ((collection_!="multiverse" || game.system == system_)
+    for (const auto& game : entries_) if ((collection_!="multiverse" || system_=="_all" || game.system == system_)
         && game.title.contains(search, Qt::CaseInsensitive)
         && (filter != 1 || game.linked) && (filter != 2 || !game.linked) && belongs(game)) result.append(game);
     if(collection_=="auto:recent" && repository_) {

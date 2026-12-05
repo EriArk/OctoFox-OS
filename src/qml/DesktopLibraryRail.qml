@@ -1,0 +1,61 @@
+import QtQuick
+import QtQuick.Controls as C
+import "PlatformThemes.js" as Platforms
+
+Rectangle {
+    id:rail
+    required property var shell
+    readonly property var library:shell.multiverse
+    radius:12; color:Theme.surface; border.color:Theme.divider
+
+    component Section: Text {
+        x:10; width:parent.width-20; height:28; verticalAlignment:Text.AlignBottom
+        font.pixelSize:13; font.weight:Font.DemiBold; color:Theme.muted
+    }
+    component Link: Rectangle {
+        id:link
+        required property string title
+        required property string glyph
+        property string art:""
+        property string count:""
+        property bool chosen:false
+        signal activated()
+        width:parent.width; height:34; radius:7
+        color:chosen ? Theme.selection : hover.hovered ? Qt.alpha(Theme.accent,.08) : "transparent"
+        HoverHandler {id:hover}
+        MenuGlyph { x:10; anchors.verticalCenter:parent.verticalCenter; width:18; height:18; glyph:link.glyph; visible:artIcon.status!==Image.Ready }
+        Image {id:artIcon; x:7; anchors.verticalCenter:parent.verticalCenter; width:24; height:24; source:link.art; fillMode:Image.PreserveAspectFit}
+        Text { x:36; width:parent.width-x-counter.width-15; anchors.verticalCenter:parent.verticalCenter; text:link.title
+            font.family:Theme.displayFamily; font.pixelSize:15; color:Theme.ink; elide:Text.ElideRight }
+        Text { id:counter; anchors.right:parent.right; anchors.rightMargin:9; anchors.verticalCenter:parent.verticalCenter
+            text:link.count; font.pixelSize:12; color:Theme.muted }
+        Accessible.role:Accessible.Button; Accessible.name:title; Accessible.onPressAction:activated()
+        TapHandler {onTapped:link.activated()}
+    }
+    Text { x:17; y:13; text:"Library"; font.family:Theme.displayFamily; font.pixelSize:23; color:Theme.ink }
+    Flickable {
+        id:scroll; x:8; y:48; width:parent.width-16; height:Math.max(30,actions.y-y-8)
+        clip:true; contentHeight:items.height; boundsBehavior:Flickable.StopAtBounds; C.ScrollBar.vertical:C.ScrollBar{}
+        Column {
+            id:items; width:scroll.width; spacing:2
+            Link {title:"All games"; glyph:"game-controller"; chosen:rail.library.collection==="multiverse" && rail.library.systemId==="_all"; onActivated:rail.shell.openGamesRootItem("library","_all")}
+            Section {text:"Collections"}
+            Repeater { model:rail.shell.gamesCollections
+                Link { required property var modelData; title:modelData.name; art:modelData.art || ""; glyph:"folder"; count:String(modelData.count)
+                    chosen:rail.library.collection===modelData.id; onActivated:rail.shell.openGamesRootItem("collections",modelData.id) }
+            }
+            Link {title:"New collection"; glyph:"plus"; onActivated:rail.shell.openGamesRootItem("collections","_create")}
+            Section {text:"Platforms"}
+            Repeater { model:rail.shell.gamesPlatforms
+                Link {required property var modelData; title:modelData.name; art:Platforms.photo(modelData.id); glyph:"desktop"; count:String(modelData.count)
+                    chosen:rail.library.collection==="multiverse" && rail.library.systemId===modelData.id; onActivated:rail.shell.openGamesRootItem("platforms",modelData.id) }
+            }
+        }
+    }
+    Column {
+        id:actions; anchors.bottom:parent.bottom; anchors.bottomMargin:7; x:8; width:parent.width-16; spacing:2
+        Rectangle {width:parent.width; height:1; color:Theme.divider}
+        Link {title:"Emulators"; glyph:"game-controller"; onActivated:rail.shell.openEmulators()}
+        Link {title:"Import ROM"; glyph:"download"; onActivated:{rail.shell.openGamesRootItem("library","_all"); rail.shell.importRom()} }
+    }
+}

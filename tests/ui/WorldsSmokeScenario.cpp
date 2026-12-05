@@ -92,7 +92,7 @@ void startWorldsSmoke(QQuickWindow* window, ShellController& shell, ControllerIn
             check(shell.multiverse()->detail()["id"].toString()==*selectedId,"View change lost game identity");
             auto* media=visibleItem("library-detail-picture");auto* facts=visibleItem("library-detail-facts");
             check(media && facts && facts->x()+facts->width()<media->x(),"List lost shared information layout");
-            auto* wheel=visibleItem("desktop-library-view");
+            auto* wheel=visibleItem("desktop-library-view-shelves");
             if(!wheel)wheel=visibleItem("footer-hint-R3");
             check(wheel,"Touch view selector missing");if(wheel)QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,wheel->mapToScene(QPointF(wheel->width()/2,wheel->height()/2)).toPoint());
             break;

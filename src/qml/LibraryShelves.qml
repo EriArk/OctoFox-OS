@@ -6,6 +6,7 @@ Item {
     required property var entries
     required property int selectionIndex
     required property bool takesFocus
+    property var projectCatalogue: null
     required property int columns
     signal focusRequested(int index)
     signal contextRequested(string gameId)
@@ -16,9 +17,9 @@ Item {
     signal emptyActivated()
     // Small collections get one generous shelf; larger libraries keep two rows.
     readonly property int visibleRows: Theme.desktopLayout ? Math.min(Math.max(1, Math.ceil(entries.length / columns)), Math.max(2, Math.floor(shelves.height/200))) : (entries.length <= columns ? 1 : 2)
-    readonly property int displayColumns: visibleRows === 1 ? Math.max(1,entries.length) : columns
+    readonly property int displayColumns: !Theme.desktopProfile && visibleRows === 1 ? Math.max(1,entries.length) : columns
     readonly property int rowCount: Math.max(visibleRows, Math.ceil(entries.length / columns))
-    readonly property real rowHeight: Theme.desktopLayout ? Math.min(430, shelves.height / visibleRows) : shelves.height / visibleRows
+    readonly property real rowHeight: Theme.desktopLayout ? Math.min(Theme.desktopProfile ? 245 : 430, shelves.height / visibleRows) : shelves.height / visibleRows
     readonly property int firstRow: Math.max(0,shelves.indexAt(1,shelves.contentY+1))
     function reveal() {
         if (!visible || !takesFocus || shelves.dragging || shelves.flicking) return
@@ -87,7 +88,9 @@ Item {
                     objectName: "shelf-game-"+gameIndex
                     x: index*width; y: 8; width: shelfRow.width/root.displayColumns; height: shelfRow.height-8
                     coverHeight: shelfRow.coverHeight
-                    entry: root.entries[gameIndex] || ({})
+                    readonly property var game: root.entries[gameIndex] || ({})
+                    readonly property var project: root.projectCatalogue ? root.projectCatalogue.gameProject(game.id || "") : ({})
+                    entry: !game.cover && project.hero ? Object.assign({},game,{cover:project.hero,caseTitle:project.title}) : game
                     selected: root.takesFocus && gameIndex===root.selectionIndex
                     active: root.takesFocus && shelfRow.y+shelfRow.height>shelves.contentY && shelfRow.y<shelves.contentY+shelves.height
                     onActivated: root.activated(gameIndex)

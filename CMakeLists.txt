@@ -555,6 +555,8 @@ qt_add_qml_module(traineros
         src/adapters/generic/GenericExperienceViews.qml
         src/qml/ExperienceHost.qml
         src/qml/GenericExperiencePage.qml
+        src/qml/DesktopHomeCard.qml
+        src/qml/DesktopLibraryRail.qml
         src/qml/DesktopHome.qml
         src/qml/DesktopHome.js
         src/qml/HomeDashboard.qml

@@ -67,6 +67,9 @@ public:
     bool removePrompt() const{return confirmRemove_;}
     int actionIndex() const{return actionIndex_;}
     QVariantList actions() const;
+    Q_INVOKABLE QVariantMap gameProject(const QString& gameId) const {
+        return gameId.startsWith("crates:") ? catalogue_.projects.value(gameId.mid(7)) : QVariantMap{};
+    }
     Q_INVOKABLE void primary();
     int updateCount() const;
     Q_INVOKABLE void updateAll();

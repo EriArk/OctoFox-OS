@@ -50,7 +50,7 @@ public:
     int shelfColumns() const { return shelfColumns_; }
     int gridColumns() const { return gridColumns_; }
     void setGridColumns(int columns);
-    QString viewStyle() const { return views_.value(system_, "wheel"); }
+    QString viewStyle() const { return views_.value(system_, system_=="_all" ? "shelves" : "wheel"); }
     void setViewStyle(const QString&);
     void focusGame(int index);
     void showSystems();

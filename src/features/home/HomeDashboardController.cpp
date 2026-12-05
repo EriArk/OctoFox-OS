@@ -78,9 +78,12 @@ void HomeDashboardController::setOwner(const QString& owner) {
 QVariantList HomeDashboardController::defaultDesktopLayout() const {
     return {QVariantMap{{"id","continue"},{"title","Continue"},{"w",4},{"h",3}},
             QVariantMap{{"id","lobby"},{"title","Play together"},{"w",2},{"h",1}},
-            QVariantMap{{"id","widget:clock"},{"title","Clock"},{"w",1},{"h",1}},
+            QVariantMap{{"id","widget:clock"},{"title","Clock"},{"w",2},{"h",1}},
+            QVariantMap{{"id","friends"},{"title","Friends"},{"w",4},{"h",1}},
+            QVariantMap{{"id","widget:downloads"},{"title","Downloads"},{"w",2},{"h",1}},
             QVariantMap{{"id","recent"},{"title","Recent games"},{"w",2},{"h",1}},
-            QVariantMap{{"id","widget:downloads"},{"title","Downloads"},{"w",1},{"h",1}}};
+            QVariantMap{{"id","library"},{"title","From your library"},{"w",6},{"h",2}},
+            QVariantMap{{"id","ship"},{"title","Ship Home"},{"w",2},{"h",2}}};
 }
 namespace {
 bool validDesktopLayout(const QVariantList& items) {
