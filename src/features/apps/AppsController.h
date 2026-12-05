@@ -19,6 +19,7 @@ class AppsController final : public QObject {
     Q_PROPERTY(QString workspaceError READ workspaceError NOTIFY changed)
     Q_PROPERTY(QVariantList rows READ rows NOTIFY changed)
     Q_PROPERTY(QVariantList rail READ rail NOTIFY changed)
+    Q_PROPERTY(QVariantList desktopFolders READ desktopFolders WRITE setDesktopFolders NOTIFY desktopFoldersChanged)
     Q_PROPERTY(int gridColumns MEMBER gridColumns_ NOTIFY gridColumnsChanged)
     Q_PROPERTY(int favoriteCapacity READ favoriteCapacity WRITE setFavoriteCapacity NOTIFY changed)
     Q_PROPERTY(QVariantMap menuTarget READ menuTarget NOTIFY changed)
@@ -46,6 +47,8 @@ public:
     void setGameState(const QVariantMap& game, bool minimized);
     Q_INVOKABLE bool hasDesktopId(const QString& id) const;
     QVariantList rows() const;
+    QVariantList desktopFolders() const { return desktopFolders_; }
+    void setDesktopFolders(const QVariantList& folders);
     QVariantMap linuxSettings() const { return linuxSettings_; }
     Q_INVOKABLE void systemSetting(const QString& page,const QString& op,const QString& target={},const QString& value={});
     QVariantMap desktopStatus() const { return desktopStatus_; }
@@ -99,6 +102,7 @@ signals:
     void keyboardEvent(QJsonObject packet);
     void changed();
     void gridColumnsChanged();
+    void desktopFoldersChanged();
     void commandRequested(QJsonObject);
     void foregroundRequested();
     void webOpenFailed(QString message);
@@ -120,7 +124,9 @@ private:
     QTimer heartbeat_,webStartTimeout_;
     QUrl queuedWebUrl_;
     QByteArray buffer_;
-    QVariantList catalogue_;
+    QVariantList catalogue_,desktopFolders_;
+    QString activeFolder_;
+    void enterFolder(const QString& id);
     QVariantMap linuxSettings_,desktopStatus_,desktopDevices_,workspace_,game_;
     QString workspaceError_;
     bool gameMinimized_=false;

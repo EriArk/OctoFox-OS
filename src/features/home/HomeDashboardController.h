@@ -13,6 +13,9 @@ class HomeDashboardController final : public QObject {
     Q_PROPERTY(QVariantList people READ people NOTIFY changed)
     Q_PROPERTY(QVariantList achievements READ achievements NOTIFY changed)
     Q_PROPERTY(bool genericLayout READ genericLayout NOTIFY changed)
+    Q_PROPERTY(bool desktopInputEnabled MEMBER desktopInputEnabled_)
+    Q_PROPERTY(QString desktopFocus MEMBER desktopFocus_)
+    Q_PROPERTY(QVariantList desktopLayout READ desktopLayout NOTIFY desktopLayoutChanged)
     Q_PROPERTY(QString focus READ focus NOTIFY changed)
     Q_PROPERTY(QVariantMap widget READ widget NOTIFY changed)
     Q_PROPERTY(QVariantList widgetChoices READ widgetChoices NOTIFY changed)
@@ -21,6 +24,12 @@ class HomeDashboardController final : public QObject {
     Q_PROPERTY(trainer::HomeCompanion* companion READ companion CONSTANT)
 public:
     HomeDashboardController(LibraryRepository&,AchievementProvider&,SocialController&,QObject* parent=nullptr);
+    QVariantList desktopLayout() const;
+    Q_INVOKABLE QVariantList defaultDesktopLayout() const;
+    Q_INVOKABLE bool saveDesktopLayout(const QVariantList& items);
+    Q_INVOKABLE QVariantList gameShortcuts() const;
+    Q_INVOKABLE void openDesktopWidget(const QString& id);
+    bool routeDesktopInput(Action action);
     QVariantList people() const;
     QVariantList achievements() const;
     void setContext(QString adventure,bool generic);
@@ -45,16 +54,21 @@ public:
     void reset(){companion_.end();focus_="play";emit changed();}
 signals:
     void changed();
+    void desktopLayoutChanged();
+    void desktopInput(QString action);
     void scrollRequested(int direction);
     void widgetActivated(QString id);
 private:
     void applyWidget(const QString& id);
+    QString desktopFocus_;
     QList<QStringList> zones() const;
     LibraryRepository& library_;
     AchievementProvider& provider_;
     SocialController& social_;
     HomeCompanion companion_{this};
     QString focus_="play",adventure_;
+    bool desktopInputEnabled_=false;
+    QString desktopKey_="desktop/home/v1/guest";
     QString ownerKey_,widgetId_;
     QVariantList installedWidgets_;
     bool widgetPicking_=false;

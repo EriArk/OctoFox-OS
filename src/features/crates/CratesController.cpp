@@ -308,11 +308,11 @@ bool CratesController::dispatch(Action action) {
     if(action==Action::Confirm){open(focus_);return true;}
     if(opening()||crates_.isEmpty())return true;
     int next=focus_;
-    // Three equal columns; vertical moves retain the selected column.
-    if(action==Action::Left)next=std::max((focus_/3)*3,focus_-1);
-    if(action==Action::Right)next=std::min(std::min((focus_/3)*3+2,int(crates_.size())-1),focus_+1);
-    if(action==Action::Down&&focus_+3<int(crates_.size()))next=focus_+3;
-    if(action==Action::Up&&focus_>=3)next=focus_-3;
+    const int columns=std::max(1,columns_);
+    if(action==Action::Left)next=std::max((focus_/columns)*columns,focus_-1);
+    if(action==Action::Right)next=std::min(std::min((focus_/columns)*columns+columns-1,int(crates_.size())-1),focus_+1);
+    if(action==Action::Down&&focus_+columns<int(crates_.size()))next=focus_+columns;
+    if(action==Action::Up&&focus_>=columns)next=focus_-columns;
     select(next);return true;
 }
 }

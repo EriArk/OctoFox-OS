@@ -12,7 +12,9 @@ Item {
     readonly property real innerWidth: width-2*sideMargin
     readonly property real headerHeight: 37
     readonly property real usableHeight: height-headerHeight-30
-    readonly property real tileHeight: (usableHeight-gutter)/2
+    readonly property int columns: Theme.desktopLayout ? Math.min(6,Math.max(3,Math.floor((innerWidth+gutter)/185))) : 3
+    readonly property real tileHeight: Theme.desktopLayout ? Math.min(225,(usableHeight-gutter)/Math.ceil(flow.crates.length/columns)) : (usableHeight-gutter)/2
+    Binding { target: root.flow; property: "columns"; value: root.columns }
     Item {
         visible: !flow.opened
         x: root.sideMargin; y: 3; width: root.innerWidth; height: root.height-3
@@ -26,9 +28,9 @@ Item {
                 required property int index
                 required property var modelData
                 entry: modelData
-                x: (index%3)*(width+root.gutter)
-                y: root.headerHeight+Math.floor(index/3)*(height+root.gutter)
-                width: (root.innerWidth-2*root.gutter)/3
+                x: (index%root.columns)*(width+root.gutter)
+                y: root.headerHeight+Math.floor(index/root.columns)*(height+root.gutter)
+                width: Math.min(Theme.desktopLayout ? 260 : root.innerWidth,(root.innerWidth-(root.columns-1)*root.gutter)/root.columns)
                 height: root.tileHeight
                 selected: root.active && root.flow.focusIndex===index
                 opening: root.flow.opening && root.flow.focusIndex===index

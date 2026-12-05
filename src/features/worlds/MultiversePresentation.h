@@ -19,6 +19,7 @@ class MultiversePresentation final : public QObject {
     Q_PROPERTY(QString route READ route NOTIFY changed)
     Q_PROPERTY(QString viewStyle READ viewStyle NOTIFY changed)
     Q_PROPERTY(int listPageSize READ listPageSize CONSTANT)
+    Q_PROPERTY(int systemColumns MEMBER systemColumns_)
     Q_PROPERTY(int shelfColumns READ shelfColumns MEMBER shelfColumns_ NOTIFY shelfColumnsChanged)
     Q_PROPERTY(int gridColumns READ gridColumns WRITE setGridColumns NOTIFY gridColumnsChanged)
     Q_PROPERTY(QVariantList systems READ systems NOTIFY libraryChanged)
@@ -101,6 +102,7 @@ private:
     bool sample_;
     QString route_ = "systems", system_ = "gb", selected_;
     int systemFocus_ = 0;
+    int systemColumns_=3;
     int gridColumns_ = 3;
     int shelfColumns_ = 5;
     QHash<QString, QString> queries_, views_;
