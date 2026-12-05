@@ -1,202 +1,256 @@
 # OctoFox OS
 
-Formerly TrainerOS. Renamed on 13 November 2026 because the previous name was already in use. This is the same project. Alpha 8 displays OctoFox OS; older published downloads retain the previous branding. Existing data and package identities remain compatible. See [branding compatibility](docs/BRANDING.md).
+**A Linux gaming environment for handhelds, TVs and gaming PCs — built around your games, your friends and your life as a player.**
 
-**A controller-first handheld system built around your games, your progress and the people you play with — not emulator menus.**
+OctoFox OS brings retro and PC games, multiplayer, social features, applications and a persistent player profile into one interface. Play a game, join a friend, collect something rare, or return to your own little spacecraft and explore the Egregore.
 
-<img src="docs/alpha-release/publications/screenshots/alpha-7/odin-alpha7-home.png" alt="OctoFox OS Alpha 7 Home on AYN Odin 2">
+You do not need a game adapter, an online account or a virtual world to enjoy an ordinary local game. Those features build on top of the library, rather than getting in the way of it.
 
-OctoFox OS is the interface you boot into, browse your library from, talk to friends in, launch games from and come back to when you are done.
+<p align="center">
+  <img src="docs/alpha-release/publications/screenshots/alpha-9/interface/29-home.png" alt="OctoFox OS Home on AYN Odin 2" width="850">
+</p>
 
-For an ordinary game, that can be as simple as **pick it → press A → play → press Home → return**.
+<p align="center">
+  <a href="https://github.com/EriArk/OctoFox-OS/releases/tag/v0.1.0-alpha.10"><strong>Download full installer</strong></a> ·
+  <a href="https://github.com/EriArk/OctoFox-OS/releases/tag/v0.1.0-alpha.11">Latest Alpha update</a> ·
+  <a href="web-demo/README.md">Interactive interface demo</a> ·
+  <a href="docs/alpha-release/publications/screenshots/alpha-9/README.md">Screenshot gallery</a>
+</p>
 
-For games OctoFox OS understands more deeply, the boundary starts to disappear. Your party, progress, collections and history can live in the system around the game. Friends can see that you are playing, ask to join, and enter a supported multiplayer game without opening an emulator lobby or typing an IP address.
+## Download and installation
 
-The first supported Adventure connects a creature-collecting RPG to the OS beyond launching it. The Games library also supports ordinary games without a semantic adapter.
+**Latest public release: Alpha 11 (Software 78), 2 December 2026.**
 
-OctoFox OS is still in active development, but the current build already runs as a dedicated handheld session on **Retroid Pocket Flip 2** and **AYN Odin 2**.
+The public ARM64 Alpha is distributed as an installer over **ArmadaOS** for **AYN Odin 2** and **Retroid Pocket Flip 2**. Alpha 11 is an OTA update; Alpha 10 is the current full installer.
 
-[Current handheld screenshots — 11 November 2026](docs/alpha-release/publications/screenshots/alpha-7/README.md)
+1. Download [OctoFox-OS-Full-Setup.tar](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/OctoFox-OS-Full-Setup.tar).
+2. Extract the entire folder on your handheld and open **Install OctoFox OS.sh** from the desktop. Connect power and Wi-Fi.
+3. Once installed, open **Start → Settings → System → Software updates**.
+4. Select the Alpha channel, download **Alpha 11**, then apply and restart.
 
-[Interactive website demo](web-demo/README.md) — a mouse-driven interface tour
-with original fictional content and optional animated examples. The static bundle
-can be served independently or embedded in a website; it does not run emulators
-or connect to real accounts.
+[Installation guide (English)](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/INSTALL-EN.txt) · [Инструкция на русском](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/INSTALL-RU.txt) · [Release notes](https://github.com/EriArk/OctoFox-OS/releases)
 
-Current product direction: [Product architecture (Russian)](docs/PRODUCT_ARCHITECTURE_RU.md); [accepted screen decisions](docs/PRODUCT_SPEC.md).
-It describes accepted behaviour; [project status](PROJECT_STATUS.md) distinguishes delivery and remaining acceptance.
+The updater verifies signed software and retains a previous version for recovery. Existing player data and game libraries are preserved during the documented update scenarios.
 
-## Development status and getting started
+OctoFox is still in Alpha. Updates have been exercised on real handhelds; first installation and automatic session entry on a completely fresh ArmadaOS system still require further acceptance. The desktop session and other Linux distribution installers are under development, not part of the public handheld installer.
 
-**Alpha 9 is an installer over existing ArmadaOS for AYN Odin 2 and Retroid
-Pocket Flip 2.** Download `OctoFox-OS-Full-Setup.tar` from the
-[Alpha release](https://github.com/EriArk/OctoFox-OS/releases/tag/v0.1.0-alpha.9),
-extract the whole folder in Desktop, and run `Install OctoFox OS.sh` as your normal
-user. The release includes English and Russian installation instructions.
-Internet access and administrator authorization are needed for dependencies.
-Games, BIOS, console firmware and keys are not included.
+## Your games, without the emulator menus
 
-One Fluxer sign-in now creates or restores your OctoFox OS profile, including
-saved sessions from older installations. New players receive a temporary nickname
-and can choose their nickname and avatar during setup. Managed installations
-receive Alpha updates through Settings → System → Software updates.
+OctoFox is designed to be the interface you use when you turn on your gaming device, rather than an extra menu between you and your games.
 
-Full Setup was tested in a fresh installation directory on Flip 2. Automatic desktop-to-OctoFox session switching on a freshly installed Armada system remains unverified for Alpha 9. See the [release verification and known limitations](docs/evidence/2026-11-22-alpha9/README.md).
+Browse a unified library of collections, platforms and series. Choose a wheel, shelves, list or grid. Select a prepared game and play. The system manages the appropriate runtime and its configuration; individual emulator interfaces remain available when you need them.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/alpha-release/publications/screenshots/alpha-9/interface/30-games.png" alt="Games library"></td>
+    <td width="50%"><img src="docs/alpha-release/publications/screenshots/alpha-9/interface/31-emulators.png" alt="Installed emulators"></td>
+  </tr>
+</table>
+
+- Retro and handheld game libraries, including existing Batocera-style folders, artwork and video previews.
+- GameHub with play history, achievements, screenshots and game-specific experiences.
+- RetroAchievements integration, ordinary native saves, game preparation and BIOS import.
+- Game Options overlay for returning to the system, minimizing and resuming a supported running game, managing a lobby and exiting.
+- PC game registration and installation tooling, including portable games and Wine/Proton-based routes under development and testing.
+
+A game does not need a specialized adapter to belong in OctoFox. Ordinary games remain first-class citizens.
+
+[Game library and launch](docs/LIBRARY_AND_LAUNCH.md) · [Emulator documentation](docs/emulators/README.md) · [PC games](packaging/pc/README.md)
+
+## Invite and play
+
+Friends, messages, communities, voice calls, invitations and game lobbies are part of the system through its Fluxer integration.
+
+A lobby can organize a game, gather players, prepare the appropriate runtime, show readiness and start the match. OctoFox coordinates the underlying multiplayer route instead of expecting everyone to configure an emulator room or exchange IP addresses manually.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/alpha-release/publications/screenshots/alpha-9/interface/32-online.png" alt="Online lobby catalogue"></td>
+    <td width="50%"><img src="docs/alpha-release/publications/screenshots/alpha-9/interface/33-create-lobby.png" alt="Creating a lobby"></td>
+  </tr>
+</table>
+
+Different games need different solutions. OctoFox works with supported emulator netplay, native networking, linked handheld games and remote-play routes. Game-independent Remote Play, spectator access and broader network compatibility remain active areas of development.
+
+Real paired gameplay has been tested on the handhelds, and the December 2026 development builds extend testing to native x86-64 Linux. Nine RetroArch cores cover 15 PC library platforms in the documented PC ↔ Flip 2 Wi-Fi checks. Handheld systems such as GB/GBC/GBA and PSP have separate networking paths. Compatibility is verified per game, build, runtime and transport; local-network success does not establish universal internet or four-player support.
+
+[Multiplayer architecture](docs/MULTIPLAYER_EXPERIENCE.md) · [Lobby](docs/LOBBY.md) · [PC/handheld network tests](docs/evidence/2026-12-02-desktop-netplay-batch/README.md) · [Handheld-platform tests](docs/evidence/2026-12-02-pocket-pc-flip/README.md)
+
+## Games that become part of your profile
+
+Game adapters are what allow OctoFox to do more than launch a game. A supported adapter understands particular game versions and their actual saved data, so it can present the player's collection, characters, equipment or progress in an interface designed for that game.
+
+The first Pokémon experience already demonstrates this in both directions: the Field Guide, Party, Boxes and Journey read the real save, while supported actions can heal creatures, move them between slots, manage held items and make purchases using the game's own resources. Protected nearby trades, gifts, sales, trade evolutions and team battles have also been exercised on real handhelds.
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/site-2026-10-04/06-field-guide.png" alt="Field Guide reading game progress"></td>
+    <td width="50%"><img src="screenshots/site-2026-10-04/07-party.png" alt="Party from the actual game save"></td>
+  </tr>
+</table>
+
+The next adapter concepts move beyond creature collecting:
+
+| Game | Approved interface concept |
+| --- | --- |
+| Monster Hunter Freedom Unite | Smithy and equipment |
+| Phantasy Star Online | Item storage |
+| Final Fantasy Tactics | Character roster |
+| Golden Sun | Party |
+| Yu-Gi-Oh! GX Tag Force | Deck building |
+| Mega Man Battle Network 3 | Battle chip folder |
+
+These six are design and research targets, not released adapters. They illustrate how different genres can have their own meaningful companion experience instead of sharing a generic inventory screen.
+
+[Adapter knowledge base](docs/adapters/README.md) · [New adapter designs](docs/design/adapter-ux-review/) · [Adapter development scope](https://github.com/EriArk/OctoFox-OS/issues/287)
+
+## One player across many games
+
+Your OctoFox profile is independent of any individual game. Local players can share an installed library while keeping their own identity, history and supported save ownership. A Fluxer sign-in creates or restores the corresponding online account.
+
+The system brings together a customizable shared avatar, wardrobe, inventory, play history, RetroAchievements and Hall of Fame records. The same avatar can appear in compatible games and social spaces, rather than remaining a static profile picture.
+
+The long-term goal is a persistent gaming identity that can move between devices without leaving its history behind.
+
+<img src="docs/alpha-release/publications/screenshots/alpha-9/interface/40-profile.png" alt="OctoFox player profile and shared character">
+
+## The Egregore and your Ship Home
+
+OctoFox also has its own world.
+
+Your personal spacecraft is a home, workshop and starting point for exploring **the Egregore**: a strange universe of floating islands, stations, living creatures and ships moving between regions. Step away from a game, walk around your cabin, sit in the cockpit and fly somewhere.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/alpha-release/publications/screenshots/alpha-9/ship/04-cabin.jpg" alt="Living deck inside Ship Home"></td>
+    <td width="50%"><img src="docs/evidence/2026-12-02-helm-shade/flip-power.webp" alt="Alpha 11-era cockpit lighting on Flip 2"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/alpha-release/publications/screenshots/alpha-9/egregore/13-island-seas.jpg" alt="Floating island seas in the Egregore"></td>
+    <td><img src="docs/alpha-release/publications/screenshots/alpha-9/fishing/19-aquarium.jpg" alt="Collected fish in the ship aquarium"></td>
+  </tr>
+</table>
+
+Ship Home already has playable development systems for flight and landing, regional navigation, stations, field scanning, fishing, plant gathering, mining, refining, fabrication and outfit customization. Collected specimens can become part of your living space; materials can be processed into useful resources and equipment.
+
+Alpha 11 bundles Ship Home with the system OTA, including the updated cockpit lighting. Some of the more recent development mechanics depend on compatible services and are not all available in the public release.
+
+A separate Rust simulation service is also being developed for a shared universe: NPC fleets, finite resources, markets, freight contracts, regional traffic and persistent account-owned flight state. This is a development integration, not a claim that a public MMO is running today.
+
+The wider plan includes shared exploration, discovery and settlement, professions, regional laws, multiplayer crews, ship upgrades, dynamic events and dangerous frontier worlds. The aim is to combine space adventure with the quieter pleasures of having a home, collecting things and meeting people.
+
+[Ship Home](experiences/ship-home/README.md) · [Egregore simulation](services/egregore-sim/README.md) · [World design](docs/SHIP_HOME_EGREGORE_DISCUSSION_RU.md) · [Exploration and settlement](docs/EGREGORE_FORMATIONS_EXPLORATION_RU.md)
+
+## Bazaar, Sparks and a shared economy
+
+Bazaar is a social and commercial space inside the OctoFox ecosystem. Visit the Festival Park, meet other players, try attractions, browse goods and eventually create your own shops and social spaces.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/alpha-release/publications/screenshots/alpha-9/bazaar/20-festival-park.jpg" alt="Bazaar Festival Park"></td>
+    <td width="50%"><img src="docs/alpha-release/publications/screenshots/alpha-9/bazaar/21-toy-gallery.jpg" alt="Toy Gallery festival attraction"></td>
+  </tr>
+</table>
+
+**Sparks** are the shared virtual currency. The existing server foundation verifies RetroAchievements rewards and records progression. The broader economy is designed to connect gameplay, resources, crafting, cosmetics and player trade; trading redistributes currency rather than creating it.
+
+A particularly important future feature is the ability to bring eligible rare items out of supported games and trade them through Bazaar. That requires an opt-in trusted-save mode, verified progression and protected ownership transfer. Ordinary local play, imported saves and savestates will not be restricted by those market rules.
+
+The economy and Bazaar are still in active development. Some trading and rental paths have been tested with dedicated accounts, but the complete player-operated market, trusted cross-game loot and final economic balance are not released features.
+
+[Bazaar](docs/BAZAAR.md) · [Sparks and economy](docs/ECONOMY_LIVING_SPEC_RU.md) · [Trusted saves and trading](docs/TRUSTED_SAVE_TRADE_RU.md)
+
+## Crates: games, apps and extensions
+
+**Crates** is OctoFox's integrated catalogue for games, applications, widgets and extensions. Packages can be installed, updated and removed through the system, using signed catalogue records, integrity checks and architecture-specific builds.
+
+It is also home to original games and experiments such as **Micro Rally**, **Pocket Golf**, **Pocket Artillery**, competitive arcade games and Bazaar. New games and utilities are being developed in the separate Crates repository.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/alpha-release/publications/screenshots/alpha-9/rally/26-pack.jpg" alt="Micro Rally"></td>
+    <td width="50%"><img src="docs/alpha-release/publications/screenshots/alpha-9/golf/23-island.jpg" alt="Pocket Golf"></td>
+  </tr>
+</table>
+
+The **Platform SDK** lets external developers connect to the system from their own applications and engines. The preview API includes capabilities for shared avatars, account identity, game context, activity/lobby handoff, scorecards and widgets. It uses a local JSON protocol, with examples for Godot, Qt and Python.
+
+Developers can create standalone games, utilities and widgets without modifying the shell. Crates is the distribution layer; the SDK is the integration layer.
+
+[Crates repository](https://github.com/EriArk/crates) · [Platform SDK](sdk/README.md) · [SDK capabilities and limits](docs/PLATFORM_SDK.md)
+
+## Handheld, TV and Desktop
+
+The same shell is being adapted to three ways of using a gaming device:
+
+| Profile | Experience |
+| --- | --- |
+| Handheld | Controller-first navigation, touch, quick actions and game overlays. |
+| TV | A larger couch-friendly layout with controller navigation. |
+| Desktop | A gaming-focused Linux desktop with mouse, keyboard, native application windows and customizable Home. |
+
+The public ARM64 Alpha provides the handheld system and TV layout profile. Support for arbitrary TV devices is not implied.
+
+The new **OctoFox Desktop** is being developed as a standalone Wayland login session, not an application that requires an existing GNOME or Plasma desktop. It uses the same library, accounts, services, applications and settings. The first Sway-based integration has exercised native Wayland and XWayland application windows, focus, workspaces and shell restarts in a controlled PikaOS development session.
+
+<p align="center">
+  <img src="docs/design/desktop-ux-review/01-home.svg" alt="Approved concept for the customizable desktop Home dashboard" width="850">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/design/desktop-ux-review/41-workspace-live-windows.svg" alt="Desktop Workspace concept"></td>
+    <td width="50%"><img src="docs/design/desktop-ux-review/43-overlay-home.svg" alt="Desktop Overlay mode concept"></td>
+  </tr>
+</table>
+
+*These are approved desktop design references, not screenshots of released features.*
+
+The next implementation passes cover adaptive layouts, a personal Home dashboard, native window management, Workspace and Overlay modes, contextual mouse actions and fuller system settings. Handheld and TV layouts must remain independent of desktop-specific changes.
+
+The existing system already includes Apps, Quick Apps, an integrated Browser, Files, a widget dashboard, first-run setup and system settings. Desktop development builds on those components rather than creating a second shell.
+
+[Desktop specification](docs/OCTOFOX_DESKTOP_SESSION_RU.md) · [Desktop integration evidence](docs/evidence/2026-11-30-desktop-session/README.md) · [45 approved desktop screen designs](docs/design/desktop-ux-review/)
+
+## Development status
+
+The project deliberately distinguishes implemented source code, installed development builds, public releases and verified compatibility.
+
+| Area | Current stage |
+| --- | --- |
+| Armada ARM64 installation and OTA | Public Alpha 10 installer; Alpha 11 OTA. Odin 2 and Flip 2 are the target handhelds. |
+| Library, game lifecycle, social and settings | Working Alpha shell with real-device evidence; compatibility and usability testing continue. |
+| Multiplayer | Supported game-specific paths, paired device evidence and PC/handheld development tests; broader internet and group acceptance remain open. |
+| Game adapters | First Pokémon experience implemented for supported builds; new RPG, loot and deck-building adapters are in design/research. |
+| Crates and SDK | Signed package distribution and preview SDK; package availability and tested compatibility vary. |
+| Ship Home and Egregore | Playable development experience bundled in Alpha 11; expanded world systems and shared simulation under development. |
+| Bazaar and economy | Playable social-space previews and server foundations; full player economy remains in development. |
+| Linux desktop | Initial standalone-session integration and approved UI designs; not yet a public general-purpose desktop release. |
+| Other hosts and distributions | Steam Deck / SteamOS / Bazzite and wider Linux support remain development targets. |
+
+For the current implementation and acceptance boundaries, use the dated records rather than inferring feature availability from a screenshot or roadmap.
+
+[Project status (RU)](PROJECT_STATUS.md) · [Changelog (RU)](CHANGELOG.md) · [Feature readiness](docs/FEATURE_READINESS.md) · [Roadmap](docs/ROADMAP.md) · [Open issues](https://github.com/EriArk/OctoFox-OS/issues)
+
+## For developers and testers
+
+OctoFox is built around a C++20 / Qt Quick shell, Linux runtime and session integration, Godot experiences, a Python/FastAPI backend with PostgreSQL, and a Rust Egregore simulation service.
 
 - [Build and run from source](docs/DEVELOPMENT.md)
-- [Project status (Russian)](PROJECT_STATUS.md) · [Changelog (Russian)](CHANGELOG.md) — current capabilities, evidence and dated changes for posts and the website.
-- [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
-- [Current tasks and remaining acceptance](docs/CURRENT_TASKS.md) · [Roadmap](docs/ROADMAP.md)
-- [Security reporting](SECURITY.md) · [Licensing and third-party materials](THIRD_PARTY_NOTICES.md)
+- [Product architecture (RU)](docs/PRODUCT_ARCHITECTURE_RU.md) and [product specification](docs/PRODUCT_SPEC.md)
+- [Design journal (RU)](docs/OCTOFOX_DESIGN_JOURNAL_RU.md)
+- [Documentation index](docs/README.md) and [development evidence](docs/evidence/)
+- [Contributing and reporting bugs](CONTRIBUTING.md)
+- [Security reporting](SECURITY.md)
 
-| Area | Current boundary |
-| --- | --- |
-| Library, series and handheld shell | Installed device evidence; compatibility depends on available runtimes/content |
-| Semantic game integration | Exact supported game/build adapters, not all games on a platform |
-| Social and multiplayer | Implemented routes with bounded evidence; distinct-network, larger-group and human audio acceptance remain open |
-| Public distribution and updates | Alpha 9 for Armada ARM64. Odin 2 and Flip 2 received Software 63 through public OTA and retained Software 62 for rollback. |
-| Code license and public artwork | Original code: GPL-3.0-or-later; third-party terms remain separate and artwork review is ongoing |
+If you encounter a bug, please include your device, OctoFox version, relevant game or application, and steps to reproduce it. Logs and screenshots are welcome when they do not contain private information.
 
-## Pick a game and play
+## License and project history
 
-Games opens collections and platforms, with wheel, list, shelves and screenshot grid views. Home adapts to the selected game; Y opens Recent / ★ without launching a game merely by selecting it.
+OctoFox OS was formerly called **TrainerOS**. The project was renamed on 13 November 2026; older downloads, internal package identifiers and compatible data may retain the former name. See [branding compatibility](docs/BRANDING.md).
 
-<table>
-<tr>
-<td width="50%"><img src="screenshots/site-2026-10-04/02-worlds.png" alt="OctoFox OS Worlds"></td>
-<td width="50%"><img src="screenshots/site-2026-10-04/04-multiverse.png" alt="OctoFox OS Multiverse"></td>
-</tr>
-</table>
+Original OctoFox OS code is licensed under **GNU GPL version 3 or later (GPL-3.0-or-later)**. See [LICENSE](LICENSE), [licensing scope](LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md). Third-party software, artwork, media and trademarks retain their respective terms and rights.
 
-There is no normal setup screen between the library and the game. If a game is ready, **A launches it**.
+OctoFox OS does not distribute commercial ROMs, BIOS files, console firmware, keys, commercial saves or private ripped media. Users provide their own legally obtained game content.
 
-OctoFox OS keeps emulator paths, cores, command lines and room settings out of the everyday interface. Press Home while playing to open Game Options: continue, minimize and browse OctoFox OS, manage the current lobby when available, or exit cleanly. Returning to a minimized game restores the same running process; a universal pause is not promised.
-
-Your ordinary game save stays the ordinary game save. OctoFox OS does not make savestates the center of the experience.
-
-<img src="screenshots/site-2026-10-04/05-game-library.png" alt="OctoFox OS game library with media and preview">
-
-The general library can use Batocera-style folders and existing metadata, artwork and local video previews. Player-count information can be shown where it is known, and games with supported multiplayer can expose it directly from the library instead of making you remember which emulator happens to support what.
-
-## Chat, invite, play
-
-**Social is built into OctoFox OS.** It is not a link that throws you into another app.
-
-Chats keeps the conversation list beside the selected conversation. A left icon rail separates Search, Messages, Groups, Communities and Friends. Messages contains direct conversations; contacts without a conversation stay in Friends. Calls and invitations use Fluxer, with touch and controller navigation.
-
-The screenshots below are dated evidence of an earlier layout; current flows are described in the product contract.
-
-<table>
-<tr>
-<td width="50%"><img src="screenshots/social-2026-10-08/messages.png" alt="OctoFox OS Messages with touch and controller controls"></td>
-<td width="50%"><img src="screenshots/social-2026-10-08/group-details.png" alt="OctoFox OS group membership, game access and notification controls"></td>
-</tr>
-</table>
-
-Online has the dedicated Lobby catalogue. Home offers the same access to your rooms or Create Lobby. Rooms can choose a game together, collect votes and readiness, and prepare a supported runtime. Once everyone is ready, the organizer explicitly presses **Start**. A shared launch window shows preparation and cancellation.
-
-Scheduled meetings can create a local reminder after acceptance. Invitations wait in notifications; service groups created by Lobby stay out of ordinary Social. Supported connections use the existing emulator mechanisms rather than player-entered IP addresses. Each route retains its own compatibility and remaining network checks.
-
-A group voice call is separate from a particular match, so the same friends can keep talking while somebody changes games, leaves a party or joins another one.
-
-Real paired gameplay has already been exercised on handhelds with several classic console games, PSP Lumines and supported multiplayer titles. Some supported games can prepare three or four player seats as well. Compatibility is still being expanded and verified game by game; OctoFox OS does not label every multiplayer ROM as online-capable just because an emulator can launch it.
-
-## Adventures continue outside the game
-
-The first supported Adventure shows how a playthrough can connect to the OS.
-
-With a supported save, the creatures you see in OctoFox OS are the same ones that are in your game.
-
-<table>
-<tr>
-<td width="50%"><img src="screenshots/site-2026-10-04/06-field-guide.png" alt="OctoFox OS Field Guide"></td>
-<td width="50%"><img src="screenshots/site-2026-10-04/07-party.png" alt="OctoFox OS Party"></td>
-</tr>
-</table>
-
-The **Field Guide** can show real Seen/Caught progress. **Party** shows the actual six party members. **Boxes** reads the real storage. **Journey** can follow real badges and milestones.
-
-The connection also works in the other direction.
-
-From OctoFox OS, supported saves can already be healed, creatures can be moved between Party and Boxes, occupied slots can be swapped, held items can be managed, Boxes can be renamed, and protected releases can be performed. Shops and services can spend the game's real currencies and put the purchased result into the real save.
-
-Launch the game afterwards and the game sees the change.
-
-<table>
-<tr>
-<td width="50%"><img src="screenshots/site-2026-10-04/09-care-center.png" alt="OctoFox OS Care Center"></td>
-<td width="50%"><img src="screenshots/site-2026-10-04/11-shops.png" alt="OctoFox OS Shops"></td>
-</tr>
-</table>
-
-The **Playroom** is deliberately less practical. It gives the real current party somewhere to exist on the handheld outside battles — moving around, reacting and simply being present instead of turning every party screen into another spreadsheet.
-
-<img src="screenshots/site-2026-10-04/10-playroom.png" alt="OctoFox OS Playroom">
-
-OctoFox OS also has its own **Link** activities. Two nearby OctoFox OS handhelds have already completed protected trades, gifts, creature sales, native trade evolutions and full-team battles using the real saves. That is separate from ordinary emulator multiplayer: persistent creatures moving between two Trainers needs its own safeguards and recovery.
-
-## One Trainer across many games
-
-A **Trainer** belongs to the person using the handheld, not to one ROM.
-
-Multiple local Trainers can have their own profiles, optional PINs, history, navigation state and accounts while sharing the same installed game library. The first isolated ordinary-save route is already working for one supported emulator runtime, with more runtimes planned to follow.
-
-<img src="screenshots/site-2026-10-04/12-journey.png" alt="OctoFox OS Journey">
-
-**Journey** keeps the larger story: current progress, milestones and eventually the pieces worth remembering after a particular save has moved on. Hall records and RetroAchievements remain their own sources instead of being mixed together into invented progress.
-
-The intended end state is that your Trainer can survive the device too: export it, restore it after a reflash, or move it to another supported OctoFox OS handheld without treating the whole system as disposable.
-
-## Each series can have its own experience
-
-The **Multiverse** is a full part of OctoFox OS, not a waiting room for games that do not have special integration.
-
-A game can simply have a good cover, video preview, play history, direct launch, Home menu and clean return. That is enough.
-
-Series collections and adapter-owned Home/game sections are already available. The installed framework hosts the Pokémon experience and a general fallback; new game families still need their own verified adapters. A Sonic, Final Fantasy, Metal Slug or Need for Speed section should use concepts that fit those games. Test modules do not establish those commercial-game integrations.
-
-Installed Steam games are intended to join the Multiverse in the same way. Steam itself remains available for the things Steam is good at; OctoFox OS only needs to make the installed games feel like part of the same handheld.
-
-## It behaves like the device, not an app on the device
-
-The main navigation stays small:
-
-**Home ⇄ Games ⇄ GameHub ⇄ Social ⇄ Apps**
-
-L1/R1 switches sections and preserves their last place. L2/R2 switches related views or Home blocks. GameHub contains My Story, Screens, RetroAchievements, Lobby and supported adapter screens. Apps includes applications, Files, Browser and Crates.
-
-Home opens current-game settings and activity controls. Start opens customizable widgets and quick actions, including Settings, Power and Switch. The profile is available from the avatar in the chassis.
-
-First run already walks through controls, optional Wi-Fi/Bluetooth, date and time, game storage, Trainer creation and an optional PIN. It can continue offline and resume if setup is interrupted.
-
-<table>
-<tr>
-<td width="50%"><img src="screenshots/site-2026-10-04/13-system-menu.png" alt="OctoFox OS system menu"></td>
-<td width="50%"><img src="screenshots/site-2026-10-04/14-settings.png" alt="OctoFox OS Settings"></td>
-</tr>
-</table>
-
-Start opens the widget and quick-action menu. Settings handles the things you normally expect from the handheld itself: connections, display and audio, storage, accounts and communication settings. Plasma stays available as an explicit maintenance/recovery environment, and Steam remains installed.
-
-The point is not to remove Linux. The point is that you should not have to use a Linux desktop just to use your game console.
-
-## Where it is going
-
-The first public beta is planned as an **installer over existing ArmadaOS**. It should prepare the environment automatically, identify whether the OS is on microSD or internal storage, show responsive progress and preserve personal data. A simple launcher and minimal steps are the target; a finished public installer is not available yet.
-
-Images and other host installers remain later work. Current priorities include the complete ordinary-launch catalogue (including PS3/Switch homebrew checks on Odin), locked compatible emulator configurations, recoverable installation and the named outstanding user/network checks. Your ROMs, firmware, saves and personal media remain yours.
-
-What already exists is deliberately kept separate from what is merely planned. OctoFox OS may know that a game launches without claiming it understands the save. It may know that a game has four players without claiming four real OctoFox OS users have completed a session. Unsupported things stay unsupported instead of becoming optimistic buttons.
-
-For the current implementation status and the long version of what remains, see the [Roadmap](docs/ROADMAP.md). For the much nerdier development evidence, the [project docs](https://github.com/EriArk/OctoFox-OS/tree/main/docs) are there on purpose so this README does not have to become one.
-
----
-
-OctoFox OS does not ship commercial ROMs, BIOS files, commercial saves or private ripped media.
-
-OctoFox OS is an unofficial fan-made project and is not affiliated with game publishers, Retroid, AYN, ArmadaOS, Valve, Fluxer, ScreenScraper, RetroAchievements, Libretro or the emulator projects it can work with.
-
-Original OctoFox OS code is licensed under **GNU GPL version 3 or later
-(GPL-3.0-or-later)**. See [LICENSE](LICENSE), [scope and redistribution](LICENSING.md)
-and [third-party notices](THIRD_PARTY_NOTICES.md). This software license does not
-grant rights to game artwork, media or trademarks.
+OctoFox OS is an independent, unofficial project and is not affiliated with game publishers, AYN, Retroid, ArmadaOS, Valve, Fluxer, ScreenScraper, RetroAchievements, Libretro or the emulator projects it integrates.
