@@ -35,6 +35,8 @@ class CratesController final : public QObject {
     Q_PROPERTY(bool removePrompt READ removePrompt NOTIFY changed)
     Q_PROPERTY(int actionIndex READ actionIndex NOTIFY changed)
     Q_PROPERTY(QVariantList actions READ actions NOTIFY projectChanged)
+    Q_PROPERTY(QVariantList availableUpdates READ availableUpdates NOTIFY projectChanged)
+    Q_PROPERTY(int installedCount READ installedCount NOTIFY projectChanged)
     Q_PROPERTY(int updateCount READ updateCount NOTIFY projectChanged)
     Q_PROPERTY(bool updatePrompt READ updatePrompt NOTIFY changed)
     Q_PROPERTY(int updateChoice READ updateChoice NOTIFY changed)
@@ -72,6 +74,8 @@ public:
     }
     Q_INVOKABLE void primary();
     int updateCount() const;
+    int installedCount() const {return installer_.installed().size();}
+    QVariantList availableUpdates() const;
     Q_INVOKABLE void updateAll();
     Q_INVOKABLE void confirmUpdates(bool accept);
     bool updatePrompt() const {return updatePrompt_;}

@@ -109,6 +109,11 @@ private slots:
         auto withdrawn=record("preview-3","supported");withdrawn["withdrawn"]=true;
         jobs->useCatalogue({record("preview-0","supported"),record("preview-1","supported"),
             record("preview-2","untested"),withdrawn,record("not-installed","supported")},{});
+        QCOMPARE(c.installedCount(),4);
+        const auto updates=c.availableUpdates();
+        QCOMPARE(updates.size(),2);
+        QCOMPARE(updates.first().toMap()["id"].toString(),QString("preview-0"));
+        QCOMPARE(updates.last().toMap()["version"].toString(),QString("2.0"));
         c.open(1,true);c.openProject(0);QCOMPARE(c.primaryLabel(),QString("Update"));
         for(const auto& action:c.actions())QVERIFY(action.toMap()["id"]!="versions");
         QSignalSpy launch(&c,&CratesController::launchRequested);c.primary();

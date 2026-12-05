@@ -198,7 +198,20 @@ void AppsController::enterFolder(const QString& id) {
     normalize({},id.isEmpty() ? previous : QString());
     emit changed();
 }
+void AppsController::setDesktopScope(const QString& scope) {
+    if((scope==desktopScope_ && activeFolder_.isEmpty() && scopeFocus_<0) || (!scope.isEmpty() && scope!="running" && scope!="pinned"))return;
+    desktopScope_=scope;scopeFocus_=-1;focus_=0;railFocused_=false;activeFolder_.clear();hidden_=false;
+    emit changed();
+}
 QVariantList AppsController::rows() const {
+    if(!desktopScope_.isEmpty() && !hidden_) {
+        QVariantList result;
+        for(const auto& item:rail()){
+            const auto row=item.toMap();
+            if(desktopScope_=="running" ? row["running"].toBool() || row["launching"].toBool() : row["railPinned"].toBool())result.append(row);
+        }
+        return result;
+    }
     QVariantList result;
     QStringList members;
     const bool inside = !hidden_ && !activeFolder_.isEmpty();
@@ -328,7 +341,7 @@ void AppsController::open(int index,bool rail) {
         if(!error.isEmpty())failLaunch(error);return;
     }
     const auto choices=(rail?this->rail():rows())[index].toMap()["windowChoices"].toList();
-    if(rail && choices.size()>1) {
+    if((rail || !desktopScope_.isEmpty()) && choices.size()>1) {
         windowChoiceMenu_=choices;
         menuId_=id;menuFocus_=0;emit changed();return;
     }
@@ -420,8 +433,8 @@ void AppsController::menuAction(int index) {
         emit commandRequested({{"command","close"},{"id",menuId_}});
     menuId_.clear();normalize(previous);emit changed();
 }
-void AppsController::showHidden(){hidden_=!hidden_;focus_=0;railFocused_=false;menuId_.clear();emit changed();}
-void AppsController::leave(bool preserveLocation){windowChoiceMenu_.clear();menuId_.clear();if(!preserveLocation){activeFolder_.clear();hidden_=false;railFocused_=false;}normalize();emit changed();}
+void AppsController::showHidden(){scopeFocus_=-1;desktopScope_.clear();hidden_=!hidden_;focus_=0;railFocused_=false;menuId_.clear();emit changed();}
+void AppsController::leave(bool preserveLocation){windowChoiceMenu_.clear();menuId_.clear();scopeFocus_=-1;if(!preserveLocation){desktopScope_.clear();activeFolder_.clear();hidden_=false;railFocused_=false;}normalize();emit changed();}
 void AppsController::showControls(){if(!current_.isEmpty()){status_.clear();emit commandRequested({{"command","controls"}});}}
 void AppsController::control(int index) {
     if(current_.isEmpty()||index<0||index>2)return;
@@ -440,12 +453,33 @@ void AppsController::dispatch(Action action,bool quick) {
         }
         return;
     }
+    if(!quick && desktopNavigation_ && menuId_.isEmpty() && !railFocused_) {
+        if(scopeFocus_>=0) {
+            if(action==Action::Up)scopeFocus_=std::max(0,scopeFocus_-1);
+            else if(action==Action::Down)scopeFocus_=std::min(3,scopeFocus_+1);
+            else if(action==Action::Confirm){
+                if(scopeFocus_==3){if(!hidden_)showHidden();}
+                else {
+                    const auto choice=scopeFocus_;
+                    if(hidden_)showHidden();
+                    setDesktopScope(choice==1?"running":choice==2?"pinned":QString());
+                }
+                scopeFocus_=-1;
+            }
+            else if(action==Action::Right || action==Action::Back)scopeFocus_=-1;
+            emit changed();return;
+        }
+        if(action==Action::Left && focus_%std::max(1,gridColumns_)==0){
+            scopeFocus_=hidden_?3:desktopScope_=="pinned"?2:desktopScope_=="running"?1:0;
+            emit changed();return;
+        }
+    }
     if(!menuId_.isEmpty()) {
         if(action==Action::Back)menuId_.clear();
         else if(action==Action::Up)menuFocus_=std::max(0,menuFocus_-1);
         else if(action==Action::Down)menuFocus_=std::min(int(menu().size())-1,menuFocus_+1);
         else if(action==Action::Confirm){menuAction(menuFocus_);return;}
-    } else if(action==Action::Back) {if(hidden_)showHidden();else if(!activeFolder_.isEmpty())enterFolder({});else emit homeRequested();}
+    } else if(action==Action::Back) {if(hidden_)showHidden();else if(!desktopScope_.isEmpty())setDesktopScope({});else if(!activeFolder_.isEmpty())enterFolder({});else emit homeRequested();}
     else if(action==Action::Secondary){showHidden();return;}
     else if(action==Action::ToggleContinue){railFocused_=!railFocused_&&!rail().isEmpty();}
     else if(action==Action::LocalAction){options(railFocused_?railFocus_:focus_,railFocused_);return;}

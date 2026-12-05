@@ -57,6 +57,28 @@ private slots:
         QCOMPARE(command["target"].toString(),QString("58"));
         QVERIFY(apps.menu().isEmpty());
     }
+    void desktopRunningScopeUsesTheSameWindowIdentityAsQuickApps() {
+        AppsController apps;
+        seed(apps);
+        apps.accept({{"event","state"},{"running",QJsonArray{"z.desktop"}}});
+        apps.setProperty("desktopNavigation",true);
+        apps.dispatch(Action::Left);
+        apps.dispatch(Action::Down);
+        QCOMPARE(apps.scopeFocus(),1);
+        apps.dispatch(Action::Confirm);
+        QCOMPARE(apps.desktopScope(),QString("running"));
+        QCOMPARE(apps.rows(),apps.rail());
+        QCOMPARE(apps.rows().size(),1);
+        QVERIFY(apps.rows().first().toMap()["minimized"].toBool());
+        QSignalSpy commands(&apps,&AppsController::commandRequested);
+        apps.open(0);
+        QCOMPARE(commands.last().first().toJsonObject()["id"].toString(),QString("z.desktop"));
+        apps.dispatch(Action::Back);
+        QCOMPARE(apps.rows().size(),2);
+        apps.setDesktopScope("pinned");
+        QVERIFY(apps.rows().isEmpty());
+        QCOMPARE(apps.rail().size(),1);
+    }
     void resizedGridKeepsSelectionAndUsesVisibleRowWidth() {
         AppsController apps;
         QJsonArray rows;

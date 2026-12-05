@@ -27,6 +27,10 @@ class AppsController final : public QObject {
     Q_PROPERTY(int focusIndex READ focusIndex NOTIFY changed)
     Q_PROPERTY(int menuIndex READ menuIndex NOTIFY changed)
     Q_PROPERTY(bool railFocused READ railFocused NOTIFY changed)
+    Q_PROPERTY(bool desktopNavigation MEMBER desktopNavigation_)
+    Q_PROPERTY(int scopeFocus READ scopeFocus NOTIFY changed)
+    Q_PROPERTY(QString folderId READ folderId NOTIFY changed)
+    Q_PROPERTY(QString desktopScope READ desktopScope WRITE setDesktopScope NOTIFY changed)
     Q_PROPERTY(bool hiddenView READ hiddenView NOTIFY changed)
     Q_PROPERTY(bool ready READ ready NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
@@ -66,6 +70,10 @@ public:
     int focusIndex() const{return railFocused_?railFocus_:focus_;}
     int menuIndex() const{return menuFocus_;}
     bool railFocused() const{return railFocused_;}
+    int scopeFocus() const {return scopeFocus_;}
+    QString folderId() const {return activeFolder_;}
+    QString desktopScope() const {return desktopScope_;}
+    void setDesktopScope(const QString&);
     bool hiddenView() const{return hidden_;}
     bool ready() const{return ready_;}
     bool hasRunningApps() const{return !running_.isEmpty() || !current_.isEmpty() || !launching_.isEmpty() || webPending_;}
@@ -130,6 +138,9 @@ private:
     QVariantMap linuxSettings_,desktopStatus_,desktopDevices_,workspace_,game_;
     QString workspaceError_;
     bool gameMinimized_=false;
+    QString desktopScope_;
+    int scopeFocus_=-1;
+    bool desktopNavigation_=false;
     QSet<QString> favorites_,hiddenIds_,running_;
     QVariantList windowChoiceMenu_;
     QString preferences_,menuId_,current_,status_="Applications are available on Armada.",launching_,python_,helper_;

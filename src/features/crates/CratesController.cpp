@@ -157,7 +157,18 @@ QString CratesController::primaryLabel() const {
     if(p["offline"].toBool())return "Connect to download";
     return p["canInstall"].toBool()?"Download":"Package coming soon";
 }
-int CratesController::updateCount() const {int count=0;for(const auto& p:installer_.installed())if(installer_.state(p.toMap()["id"].toString())["updateAvailable"].toBool())++count;return count;}
+QVariantList CratesController::availableUpdates() const {
+    QVariantList updates;
+    for(const auto& value:installer_.installed()) {
+        const auto receipt=value.toMap();
+        const auto id=receipt["id"].toString();
+        const auto state=installer_.state(id);
+        if(state["updateAvailable"].toBool())
+            updates.append(QVariantMap{{"id",id},{"title",receipt.value("title",id)},{"version",state["availableVersion"]}});
+    }
+    return updates;
+}
+int CratesController::updateCount() const {return availableUpdates().size();}
 void CratesController::updateAll(){
     if(!updateCount())return;
     for(const auto& p:installer_.installed()){
