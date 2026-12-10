@@ -96,7 +96,7 @@ private slots:
         QVERIFY(settings.controlsFocused());
         settings.dispatch(Action::Down);
         settings.dispatch(Action::Confirm);
-        QCOMPARE(opened.last(),QUrl("https://abysstail.art/#contacts"));
+        QCOMPARE(opened.last(),QUrl("https://abysstail.art/discord"));
         QCOMPARE(settings.rowFocus(),1);
         settings.communityLinkFailed("Browser unavailable");
         QCOMPARE(settings.error(),QString("Browser unavailable"));
