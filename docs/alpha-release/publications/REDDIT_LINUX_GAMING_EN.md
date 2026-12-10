@@ -76,7 +76,7 @@ TrainerOS is free, and the source is available. If you enjoy this slightly ridic
 
 **Alpha:** https://github.com/EriArk/TrainerOS/releases/tag/v0.1.0-alpha.7  
 **Source:** https://github.com/EriArk/TrainerOS  
-**Discord:** https://discord.gg/xBN9DXt8Q  
+**Discord:** https://abysstail.art/discord  
 **Support:** https://www.patreon.com/AbyssTail/membership
 
 Development disclosure: I use Codex/AI-assisted tools as part of the development workflow, with project design decisions and device testing guided by me.

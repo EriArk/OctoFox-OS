@@ -104,7 +104,7 @@
 
 **GitHub:** https://github.com/EriArk/OctoFox-OS
 
-**Discord:** https://discord.gg/xBN9DXt8Q
+**Discord:** https://abysstail.art/discord
 
 **Patreon:** [ссылка на Patreon]
 

@@ -38,7 +38,7 @@ Screenshot / short video / log (optional):
 ## Where to send it
 
 - [OctoFox OS GitHub Issues](https://github.com/EriArk/OctoFox-OS/issues) — best for reproducible bugs and tracking fixes.
-- [Community Discord](https://discord.gg/xBN9DXt8Q) — best for quick help and discussing a reproduction.
+- [Community Discord](https://abysstail.art/discord) — best for quick help and discussing a reproduction.
 
 If an issue already exists, add your exact device/steps there rather than opening a duplicate.
 

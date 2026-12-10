@@ -155,7 +155,7 @@ QVariantList SettingsController::controls() const {
     case 4: return {row("Local profile","action","Offline name and emblem"),row("RetroAchievements","action","Manage your account"), trainersAvailable_ ? row("Trainers","action","Choose a player or create a Trainer") : row("Separate Trainers & PIN","unavailable","Not available yet"),row("Trainer PIN",trainersAvailable_?"action":"unavailable","Set, change or remove your PIN"),row("Family code",trainersAvailable_?"action":"unavailable","A parent can reset forgotten PINs"),row(backendAction_,"action",backendDetail_)};
     case 5: return {row("Refresh status","action",""),row("Restart","action",""),row("Power off","action",""),row("System health & game setup","action","Runtime, BIOS and a private support report"),row("Updates","action","OctoFox OS Software")};
     case 6: return {row(tr("AbyssTail website"),"action",tr("Projects, news and help")),
-        row(tr("Join our Discord"),"action",tr("Find the official invitation on our contact page"))};
+        row(tr("Join our Discord"),"action",QStringLiteral("abysstail.art/discord"))};
     case 7: {
         const auto p=input_?input_->profile():ControllerProfile{}.json();
         const char* kind=input_&&input_->connected()?"stepper":"unavailable";
@@ -251,7 +251,7 @@ void SettingsController::activateRow(int index) {
     if(saving_)return;
     pane_=true; row_=std::clamp(index,0,std::max(0,int(controls().size())-1));
     if(category_==6) {
-        const QUrl url(row_==0?QStringLiteral("https://abysstail.art/"):QStringLiteral("https://abysstail.art/#contacts"));
+        const QUrl url(row_==0?QStringLiteral("https://abysstail.art/"):QStringLiteral("https://abysstail.art/discord"));
         error_.clear();
         if(openCommunityLink) error_=openCommunityLink(url);
         else if(!QDesktopServices::openUrl(url)) error_=tr("Could not open the browser. Check that a web browser is installed and try again.");
