@@ -60,6 +60,25 @@ private slots:
         auto saved=shell.navigationState();saved["hubFace"]="spaces";
         shell.goToPage(0);shell.restoreNavigation(saved);QVERIFY(shell.adapterActive());
     }
+    void desktopHomePersistsIndependentOwnersAndRejectsOrphanedShortcuts() {
+        MockLibraryRepository library;MockAchievementProvider achievements;SocialController social;
+        HomeDashboardController board(library,achievements,social);
+        const auto owner=QUuid::createUuid().toString();
+        board.setOwner(owner);
+        const auto initial=board.desktopLayout();
+        const auto console=board.widget();
+        QVariantList layout{QVariantMap{{"id","folder:1"},{"title","Arcade"},{"w",1},{"h",1}},
+            QVariantMap{{"id","game:missing-media"},{"folder","folder:1"},{"title","Cartridge"},{"w",2},{"h",1}}};
+        QVERIFY(board.saveDesktopLayout(layout));
+        board.setOwner(owner+"-second");QCOMPARE(board.desktopLayout(),initial);
+        board.setOwner(owner);QCOMPARE(board.desktopLayout(),layout);QCOMPARE(board.widget(),console);
+        QVERIFY(!board.saveDesktopLayout({layout.last()}));
+        QVERIFY(!board.saveDesktopLayout({layout.first(),layout.first()}));
+        QCOMPARE(board.desktopLayout(),layout);
+        HomeDashboardController reopened(library,achievements,social);
+        reopened.setOwner(owner);QCOMPARE(reopened.desktopLayout(),layout);
+        QVERIFY(reopened.saveDesktopLayout({}));QVERIFY(reopened.desktopLayout().isEmpty());
+    }
     void homeWidgetBelongsToProfileNotAdapterAndPickerConsumesInput() {
         const auto owner="widget-test-"+QUuid::createUuid().toString();
         MockLibraryRepository library;MockTrainerRepository profiles(TrainerProfile{owner,"Widget test","compass",{},QDateTime::currentDateTimeUtc()});MockAdventureAdapter adapter;DevelopmentPlatformService platform;

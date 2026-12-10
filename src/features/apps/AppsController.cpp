@@ -178,8 +178,46 @@ bool AppsController::hasDesktopId(const QString& id) const {
     for(const auto& value:catalogue_)if(value.toMap()["id"]==id)return true;
     return false;
 }
+void AppsController::setDesktopFolders(const QVariantList& folders) {
+    if (desktopFolders_ == folders) return;
+    const auto previous = selected();
+    desktopFolders_ = folders;
+    if (std::none_of(folders.cbegin(), folders.cend(), [this](const QVariant& value) {
+        return value.toMap().value("id").toString() == activeFolder_;
+    })) activeFolder_.clear();
+    normalize({},previous);
+    emit desktopFoldersChanged();
+    emit changed();
+}
+void AppsController::enterFolder(const QString& id) {
+    const QString previous = activeFolder_;
+    activeFolder_ = id;
+    focus_ = 0;
+    railFocused_ = false;
+    menuId_.clear();
+    normalize({},id.isEmpty() ? previous : QString());
+    emit changed();
+}
 QVariantList AppsController::rows() const {
-    QVariantList result;for(const auto& value:catalogue_)if(!QStringList{"org.traineros.bazaar-preview.desktop","org.traineros.bazaar-island.desktop","org.traineros.bazaar-station.desktop"}.contains(value.toMap()["id"].toString()) && hiddenIds_.contains(value.toMap()["id"].toString())==hidden_)result.append(decorated(value.toMap()));return result;
+    QVariantList result;
+    QStringList members;
+    const bool inside = !hidden_ && !activeFolder_.isEmpty();
+    for (const auto& value : desktopFolders_) {
+        const auto folder = value.toMap();
+        if (hidden_) break;
+        if (!inside) result.append(folder);
+        else if (folder.value("id").toString() == activeFolder_) {
+            members = folder.value("members").toStringList();
+            result.append(QVariantMap{{"id","folder:back"},{"name",tr("All applications")},{"icon","go-previous"},{"folder",true}});
+        }
+    }
+    for (const auto& value : catalogue_) {
+        const auto row = value.toMap();
+        const auto id = row.value("id").toString();
+        if (id=="org.traineros.bazaar-preview.desktop" || id=="org.traineros.bazaar-island.desktop" || id=="org.traineros.bazaar-station.desktop") continue;
+        if (hiddenIds_.contains(id)==hidden_ && (!inside || members.contains(id))) result.append(decorated(row));
+    }
+    return result;
 }
 QVariantList AppsController::rail() const {
     QVariantList result;QSet<QString> pinned;
@@ -283,6 +321,7 @@ void AppsController::launchDesktop(const QString& id,bool refreshCatalogue) {
 void AppsController::open(int index,bool rail) {
     if(index<0||index>=(rail?this->rail():rows()).size())return;
     select(index,rail);const auto id=selected();if(id.isEmpty()||!launching_.isEmpty())return;
+    if (!rail && id.startsWith("folder:")) { enterFolder(id=="folder:back" ? QString() : id); return; }
     const auto game=(rail?this->rail():rows())[index].toMap()["gameId"].toString();
     if(!game.isEmpty()) {
         const auto error=launchManagedGame?launchManagedGame(game):QString("Game controls are unavailable.");
@@ -317,6 +356,7 @@ void AppsController::pointerOptions(const QString& id,bool dock,QPointF scenePos
 QVariantList AppsController::menu() const {
     if(menuId_.isEmpty())return {};
     if(!windowChoiceMenu_.isEmpty())return windowChoiceMenu_;
+    if(menuId_.startsWith("folder:"))return {QVariantMap{{"label",tr("Open")}},QVariantMap{{"label",tr("Back")}}};
     if(menuId_.startsWith("window:"))return {QVariantMap{{"label",tr("Close window")}},QVariantMap{{"label",tr("Back")}}};
     if(menuId_.startsWith("game:"))return {QVariantMap{{"label","Back"}}};
     QVariantList items{QVariantMap{{"label",favorites_.contains(menuId_)?"Remove favorite":visibleFavoriteCount()>=favoriteCapacity_?"Favorites full - remove one":"Add to favorites"}},
@@ -352,6 +392,13 @@ void AppsController::menuAction(int index) {
         if(!wid.isEmpty())windowAction("choose-window",wid);
         emit changed();return;
     }
+    if(menuId_.startsWith("folder:")) {
+        const auto id=menuId_;
+        menuId_.clear();
+        if(index==0) enterFolder(id=="folder:back" ? QString() : id);
+        else emit changed();
+        return;
+    }
     if(menuId_.startsWith("window:")) {
         if(index==0)emit commandRequested({{"command","close"},{"id",menuId_}});
         menuId_.clear();emit changed();return;
@@ -374,7 +421,7 @@ void AppsController::menuAction(int index) {
     menuId_.clear();normalize(previous);emit changed();
 }
 void AppsController::showHidden(){hidden_=!hidden_;focus_=0;railFocused_=false;menuId_.clear();emit changed();}
-void AppsController::leave(bool preserveLocation){windowChoiceMenu_.clear();menuId_.clear();if(!preserveLocation){hidden_=false;railFocused_=false;}normalize();emit changed();}
+void AppsController::leave(bool preserveLocation){windowChoiceMenu_.clear();menuId_.clear();if(!preserveLocation){activeFolder_.clear();hidden_=false;railFocused_=false;}normalize();emit changed();}
 void AppsController::showControls(){if(!current_.isEmpty()){status_.clear();emit commandRequested({{"command","controls"}});}}
 void AppsController::control(int index) {
     if(current_.isEmpty()||index<0||index>2)return;
@@ -398,7 +445,7 @@ void AppsController::dispatch(Action action,bool quick) {
         else if(action==Action::Up)menuFocus_=std::max(0,menuFocus_-1);
         else if(action==Action::Down)menuFocus_=std::min(int(menu().size())-1,menuFocus_+1);
         else if(action==Action::Confirm){menuAction(menuFocus_);return;}
-    } else if(action==Action::Back) {if(hidden_)showHidden();else emit homeRequested();}
+    } else if(action==Action::Back) {if(hidden_)showHidden();else if(!activeFolder_.isEmpty())enterFolder({});else emit homeRequested();}
     else if(action==Action::Secondary){showHidden();return;}
     else if(action==Action::ToggleContinue){railFocused_=!railFocused_&&!rail().isEmpty();}
     else if(action==Action::LocalAction){options(railFocused_?railFocus_:focus_,railFocused_);return;}

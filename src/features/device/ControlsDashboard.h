@@ -9,6 +9,7 @@ namespace trainer {
 // Host-owned layout/rendering. External widgets supply plain data, never QML.
 class ControlsDashboard final : public QObject {
     Q_OBJECT
+    Q_PROPERTY(QVariantList desktopContributions READ desktopContributions NOTIFY contributionsChanged)
     Q_PROPERTY(QVariantList widgets READ widgets NOTIFY layoutChanged)
     Q_PROPERTY(QVariantList available READ available NOTIFY changed)
     Q_PROPERTY(QString selected READ selected NOTIFY changed)
@@ -27,6 +28,8 @@ public:
     explicit ControlsDashboard(QObject* parent=nullptr);
     QVariantList widgets() const;
     QVariantList available() const;
+    QVariantList desktopContributions() const;
+    Q_INVOKABLE void activateContribution(const QString& id);
     QString selected() const{return selected_;}
     bool editing() const{return editing_;}
     bool moving() const{return moving_;}
@@ -58,6 +61,7 @@ public:
 signals:
     void changed();
     void layoutChanged();
+    void contributionsChanged();
     void actionRequested(QString id);
     void contributionActivated(QString id);
     void adjustRequested(QString id,int delta);

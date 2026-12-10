@@ -92,8 +92,9 @@ void startWorldsSmoke(QQuickWindow* window, ShellController& shell, ControllerIn
             check(shell.multiverse()->detail()["id"].toString()==*selectedId,"View change lost game identity");
             auto* media=visibleItem("library-detail-picture");auto* facts=visibleItem("library-detail-facts");
             check(media && facts && facts->x()+facts->width()<media->x(),"List lost shared information layout");
-            auto* wheel=visibleItem("footer-hint-R3");
-            check(wheel,"Touch R3 hint missing");if(wheel)QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,wheel->mapToScene(QPointF(wheel->width()/2,wheel->height()/2)).toPoint());
+            auto* wheel=visibleItem("desktop-library-view");
+            if(!wheel)wheel=visibleItem("footer-hint-R3");
+            check(wheel,"Touch view selector missing");if(wheel)QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,wheel->mapToScene(QPointF(wheel->width()/2,wheel->height()/2)).toPoint());
             break;
         }
         case 15: check(shell.multiverse()->viewStyle()=="shelves","Touch R3 did not select Shelves");press(SDL_CONTROLLER_BUTTON_RIGHTSTICK);check(shell.multiverse()->viewStyle()=="grid","R3 did not cycle to Grid");press(SDL_CONTROLLER_BUTTON_RIGHTSTICK);check(shell.multiverse()->viewStyle()=="wheel","R3 did not cycle to Wheel");check(shell.multiverse()->detail()["id"].toString()==*selectedId,"Picker lost ID");press(SDL_CONTROLLER_BUTTON_RIGHTSTICK);check(shell.multiverse()->viewStyle()=="list","R3 button did not select List");window->resize(1920,1080);break;

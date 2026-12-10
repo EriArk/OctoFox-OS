@@ -537,6 +537,7 @@ qt_add_qml_module(traineros
         src/qml/HomeCardBackdrop.qml src/qml/HomeScreensCollage.qml src/qml/HomeMetadataChips.qml src/qml/HomeConnectionMarks.qml
         src/qml/Panel.qml
         src/qml/ChassisFrame.qml
+        src/qml/ChassisHandle.qml
         src/qml/ChassisTopRim.qml
         src/qml/PageHeader.qml
         src/qml/ShellBackgroundPattern.qml
@@ -554,6 +555,8 @@ qt_add_qml_module(traineros
         src/adapters/generic/GenericExperienceViews.qml
         src/qml/ExperienceHost.qml
         src/qml/GenericExperiencePage.qml
+        src/qml/DesktopHome.qml
+        src/qml/DesktopHome.js
         src/qml/HomeDashboard.qml
         src/qml/HomeCompanionWidget.qml
         src/qml/HomeCompanionScene.qml

@@ -23,7 +23,7 @@ QQuickItem* appsItem(QQuickItem* parent,const QString& name) {
 }
 void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput& input,SDL_Joystick* joystick,
         const QString& directory,bool& completed,int& warnings,QStringList& diagnostics) {
-    auto temporary=std::make_shared<QTemporaryDir>();auto step=std::make_shared<int>(-7);auto failed=std::make_shared<bool>(false);
+    auto temporary=std::make_shared<QTemporaryDir>();auto step=std::make_shared<int>(-12);auto failed=std::make_shared<bool>(false);
     const auto previousProfile = QSettings().value("display/profile");
     const auto originalSize = window->size();
     const auto setProfile = [&shell](const QVariant& profile) {
@@ -32,6 +32,7 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
         else settings.remove("display/profile");
         emit shell.settings()->changed();
     };
+    const auto savedLayout=shell.dashboard()->desktopLayout();
     auto timer=new QTimer(window);timer->setInterval(350);
     QObject::connect(timer,&QTimer::timeout,window,[=,&shell,&input,&completed,&warnings,&diagnostics]{
         auto* flow=shell.apps();
@@ -39,6 +40,40 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
         const auto press=[&](SDL_GameControllerButton button){SDL_JoystickSetVirtualButton(joystick,button,1);input.poll();SDL_JoystickSetVirtualButton(joystick,button,0);input.poll();};
         const auto capture=[&](const QString& name){auto image=window->grabWindow();check(!image.isNull(),"Empty Apps frame");if(!directory.isEmpty())check(image.save(directory+'/'+name+".png"),"Failed to save Apps frame");};
         switch((*step)++) {
+        case -12:
+            window->resize(1600,900);
+            setProfile("desktop");
+            shell.goToPage(0);
+            break;
+        case -11: {
+            auto* home=appsItem(window->contentItem(),"desktop-home");
+            check(home && home->isVisible(),"Desktop dashboard present");
+            shell.dispatch(Action::ContextMenu);
+            check(home && home->property("panel").toString()=="Edit Home","Controller opens the layout editor");
+            shell.dispatch(Action::Confirm);
+            shell.dispatch(Action::Confirm);
+            check(home && home->property("selected").toString()=="friends","Added the first available social tile");
+            if(home) QMetaObject::invokeMethod(home,"save");
+            check(shell.dashboard()->desktopLayout().size()==savedLayout.size()+1,"Saved dashboard");
+            break;
+        }
+        case -10: {
+            auto* home=appsItem(window->contentItem(),"desktop-home");
+            window->resize(850,540);
+            if(home) check(home->property("selected").toString()=="friends","Dashboard retains focused tile after resize");
+            setProfile("tv");
+            break;
+        }
+        case -9:
+            check(!appsItem(window->contentItem(),"desktop-home"),"TV does not instantiate the desktop editor");
+            setProfile("desktop");
+            break;
+        case -8: {
+            auto* home=appsItem(window->contentItem(),"desktop-home");
+            check(home && home->isVisible() && shell.dashboard()->desktopLayout().size()==savedLayout.size()+1,"Layout survives TV round trip");
+            shell.dashboard()->saveDesktopLayout(savedLayout);
+            break;
+        }
         case -7:
             window->resize(960,540);
             setProfile("desktop");
@@ -89,9 +124,18 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
                 qAbs(tabs->x()+tabs->width()+12-viewport->width()) < 1), profile+" primary tab width");
             if (desktop)
                 check(tabs && faces && viewport && faces->property("inHeader").toBool()
-                    && faces->x() >= tabs->x()+tabs->width()+12
-                    && qAbs(viewport->width()-faces->x()-faces->width()-32)<1,
-                    "Desktop subtabs are anchored to the right edge");
+                    && qAbs((faces->x()-tabs->x()-tabs->width()) - (viewport->width()-23-faces->x()-faces->width())) <= 1
+                    && faces->x() >= tabs->x()+tabs->width()+5,
+                    "Desktop subtabs are centered between the primary keys and the inner rim");
+            auto* statusHandle = item("desktop-status-handle");
+            auto* quickHandle = item("quick-apps-drawer");
+            check(statusHandle && statusHandle->isVisible() == desktop, profile + " status handle visibility");
+            if (desktop && statusHandle && quickHandle && viewport) {
+                const auto left = quickHandle->mapToItem(viewport, QPointF(0,0));
+                const auto right = statusHandle->mapToItem(viewport, QPointF(statusHandle->width(),0));
+                check(qAbs(viewport->width()-right.x()-left.x()) < 1 && qAbs(left.y()-right.y()) < 1,
+                    "Lower handles share a baseline and equal outer margins");
+            }
             check(desktop || (faces && !faces->property("inHeader").toBool()
                 && grid && grid->property("columns").toInt()==5), profile+" console navigation and grid");
             check(tools && tools->isVisible() && footer && qAbs(tools->y()+tools->height()-footer->y())<1,
