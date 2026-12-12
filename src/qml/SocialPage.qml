@@ -229,8 +229,18 @@ FocusScope {
                 AccountAvatar { x: 8; y: 9; width: 37; name: modelData.name; source: root.visible ? modelData.avatar || "" : ""; presence: modelData.presence || ""
                     MouseArea { anchors.fill: parent; enabled: modelData.kind==="person"; onClicked: root.social.profile(modelData.id) }
                 }
+                Text {
+                    id: activityTime
+                    anchors.right:parent.right; anchors.rightMargin:32; y:13
+                    text: {
+                        if (!Theme.desktopLayout || root.friends || !(modelData.lastInteraction>=1420070400000)) return ""
+                        const when=new Date(Number(modelData.lastInteraction))
+                        return when.toDateString()===new Date().toDateString() ? Qt.formatTime(when,"HH:mm") : Qt.formatDate(when,"d MMM")
+                    }
+                    font.pixelSize:11; color:Theme.muted
+                }
                 Column { x: 57; y: 11; width: parent.width-x-29; spacing: 4
-                    Text { width: parent.width; text: (modelData.pinned ? "· " : "")+modelData.name; color: Theme.ink; font.pixelSize: 15; font.bold: !!modelData.unread; elide: Text.ElideRight; textFormat: Text.PlainText }
+                    Text { width: parent.width-(activityTime.text ? activityTime.width+10 : 0); text: (modelData.pinned ? "· " : "")+modelData.name; color: Theme.ink; font.pixelSize: 15; font.bold: !!modelData.unread; elide: Text.ElideRight; textFormat: Text.PlainText }
                     Text { width: parent.width; text: root.friends ? (modelData.marker || modelData.presence || "Friend") : (modelData.detail || (modelData.kind==="person" ? "Personal conversation" : modelData.kind==="groups" ? "Group conversation" : "")); color: Theme.muted; font.pixelSize: 11; elide: Text.ElideRight; textFormat: Text.PlainText }
                 }
                 SocialIconButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: 28; icon: "dots-three"; label: "Options for "+modelData.name
@@ -255,8 +265,10 @@ FocusScope {
                 readonly property bool selected: root.takesFocus && galleryView.currentIndex===index && !root.social.menu.length
                 readonly property color accent: portrait.accent
                 readonly property var friend: root.friends ? root.friendCards[modelData.id] : undefined
+                readonly property bool offline: !!friend && modelData.presence==="offline" && !friend.joinable && !friend.game
                 Rectangle {
-                    anchors.fill: parent; anchors.margins: 6; radius: 14
+                    anchors.fill: parent; anchors.margins: 6
+                    anchors.bottomMargin:tile.offline ? 38 : 6; radius: 14
                     color: hit.containsMouse ? Theme.selection : Qt.tint(Theme.paper,Qt.rgba(tile.accent.r,tile.accent.g,tile.accent.b,.14))
                     border.width: tile.selected ? 2 : 1; border.color: tile.selected ? Theme.focusGlow : Theme.divider
                     MouseArea {
@@ -273,7 +285,7 @@ FocusScope {
                         }
                     }
                     AccountAvatar {
-                        id: portrait; x: 16; anchors.verticalCenterOffset:root.friends ? -16 : 0; anchors.verticalCenter: parent.verticalCenter; width: root.friends ? 54 : 66
+                        id: portrait; x: 16; anchors.verticalCenterOffset:tile.offline ? -18 : root.friends ? -16 : 0; anchors.verticalCenter: parent.verticalCenter; width: tile.offline ? 36 : root.friends ? 54 : 66
                         name: tile.modelData.name || ""; source: tile.modelData.avatar || ""
                         presence: tile.modelData.presence || ""
                         MouseArea { anchors.fill: parent; enabled: root.friends && tile.modelData.kind==="person"
@@ -293,18 +305,26 @@ FocusScope {
                         }
                     }
                     Row {
-                        visible: root.friends; x:14; y:parent.height-40; spacing:8
+                        visible: root.friends; x:14; y:parent.height-40; spacing:6
                         CapButton {
                             objectName:"friend-action-"+tile.modelData.id
-                            width:124; height:28; textSize:12; centered:true; claimsFocus:false; contentInset:6
+                            width:tile.friend && tile.friend.joinable ? 78 : tile.friend ? 88 : 124; height:28; textSize:12; centered:true; claimsFocus:false; contentInset:6
                             tint:tile.friend ? Theme.blue : Theme.yellow
                             label:tile.friend ? "Message" : tile.modelData.type===3 ? "Review request" : "View profile"
                             onActivated:tile.friend ? root.social.messageFriend(tile.modelData.id) : root.social.profile(tile.modelData.id,true)
                         }
                         CapButton {
                             visible:!!tile.friend && !!tile.friend.joinable
-                            width:109; height:28; textSize:12; claimsFocus:false; contentInset:6; centered:true; tint:Theme.green
+                            width:103; height:28; textSize:12; claimsFocus:false; contentInset:6; centered:true; tint:Theme.green
                             label:"Play together"; onActivated:root.social.joinFriend(tile.modelData.id)
+                        }
+                        CapButton {
+                            objectName:"friend-invite-"+tile.modelData.id
+                            visible:!!tile.friend && !!tile.friend.invite
+                            width:tile.friend && tile.friend.joinable ? 57 : 113
+                            height:28; textSize:12; claimsFocus:false; contentInset:4; centered:true; tint:Theme.yellow
+                            label:width<100 ? "Invite" : "Invite to lobby"
+                            onActivated:root.social.inviteFriend(tile.modelData.id)
                         }
                     }
                     SocialIconButton {
@@ -336,6 +356,7 @@ FocusScope {
             property bool opened:false
             readonly property var chat: root.social.conversationInfo
             readonly property var members: chat.members || []
+            readonly property string peer: visible && !root.groups && members.length===1 ? members[0].id || "" : ""
             readonly property string channel: chat.id || ""
             onChannelChanged: opened=false
             visible: opened && selectedConversation.visible && selectedConversation.detailsAvailable
@@ -351,7 +372,7 @@ FocusScope {
                 icon:"x"; label:"Close details"; onClicked:details.opened=false
             }
             ListView {
-                x:8; y:53; width:parent.width-16; height:Math.max(0,parent.height-y-56)
+                x:8; y:53; width:parent.width-16; height:Math.max(0,parent.height-y-56-(invitePeer.visible ? 40 : 0))
                 clip:true; spacing:5; model:details.visible ? details.members : []
                 delegate: Rectangle {
                     id:member
@@ -378,6 +399,12 @@ FocusScope {
                     Accessible.onPressAction:root.social.profile(modelData.id,true)
                     TapHandler {onTapped:root.social.profile(member.modelData.id,true)}
                 }
+            }
+            CapButton {
+                id:invitePeer; visible:!!details.peer && !!root.friendCards[details.peer]?.invite
+                x:12; y:parent.height-84; width:parent.width-24; height:32; textSize:13
+                label:"Invite to lobby"; tint:Theme.yellow; centered:true; claimsFocus:false
+                onActivated:root.social.inviteFriend(details.peer)
             }
             CapButton {
                 x:12; y:parent.height-44; width:parent.width-24; height:32; textSize:13

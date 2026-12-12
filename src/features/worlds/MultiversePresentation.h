@@ -21,6 +21,8 @@ class MultiversePresentation final : public QObject {
     Q_PROPERTY(int listPageSize READ listPageSize CONSTANT)
     Q_PROPERTY(int systemColumns MEMBER systemColumns_)
     Q_PROPERTY(int shelfColumns READ shelfColumns MEMBER shelfColumns_ NOTIFY shelfColumnsChanged)
+    Q_PROPERTY(bool desktopToolsFocused MEMBER desktopToolsFocused_)
+    Q_PROPERTY(bool desktopAtTop MEMBER desktopAtTop_)
     Q_PROPERTY(QString desktopOrder READ desktopOrder WRITE setDesktopOrder NOTIFY changed)
     Q_PROPERTY(int gridColumns READ gridColumns WRITE setGridColumns NOTIFY gridColumnsChanged)
     Q_PROPERTY(QVariantList systems READ systems NOTIFY libraryChanged)
@@ -52,6 +54,7 @@ public:
     int gridColumns() const { return gridColumns_; }
     QString desktopOrder() const { return desktopOrder_; }
     void setDesktopOrder(const QString&);
+    bool routeDesktopTools(Action action);
     void setGridColumns(int columns);
     QString viewStyle() const { return views_.value(system_, system_=="_all" ? "shelves" : "wheel"); }
     void setViewStyle(const QString&);
@@ -85,6 +88,7 @@ signals:
     void changed();
     void gamesChanged();
     void libraryChanged();
+    void desktopToolInput(QString key);
     void searchRequested(const QString&);
     void homeRequested();
     void setupRequested(const QString& id);
@@ -103,6 +107,7 @@ private:
     bool belongs(const Game&) const;
     bool belongs(const Game&,const QString&) const;
     bool sample_;
+    bool desktopToolsFocused_=false, desktopAtTop_=false;
     QString desktopOrder_;
     QString route_ = "systems", system_ = "gb", selected_;
     int systemFocus_ = 0;

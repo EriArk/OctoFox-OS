@@ -320,6 +320,10 @@ public:
     Q_INVOKABLE void profile(QString id = {},bool communication=false);
     void messagePlayer(QString id);
     QVariantMap friendCards() const;
+    Q_INVOKABLE void submitDiscoverSearch(QString text);
+    Q_INVOKABLE void editDraftName(QString text);
+    Q_INVOKABLE void removeProposal(QString id,QString mode);
+    Q_INVOKABLE void inviteFriend(const QString& id);
     Q_INVOKABLE void messageFriend(const QString& id);
     Q_INVOKABLE void joinFriend(const QString& id);
     Q_INVOKABLE void conversationProfile();

@@ -13,6 +13,7 @@ class HomeDashboardController final : public QObject {
     Q_PROPERTY(QVariantList people READ people NOTIFY changed)
     Q_PROPERTY(QVariantList achievements READ achievements NOTIFY changed)
     Q_PROPERTY(bool genericLayout READ genericLayout NOTIFY changed)
+    Q_PROPERTY(QVariantMap libraryPreferences READ libraryPreferences NOTIFY libraryPreferencesChanged)
     Q_PROPERTY(bool desktopInputEnabled MEMBER desktopInputEnabled_)
     Q_PROPERTY(QString desktopFocus MEMBER desktopFocus_)
     Q_PROPERTY(QVariantList desktopLayout READ desktopLayout NOTIFY desktopLayoutChanged)
@@ -25,6 +26,10 @@ class HomeDashboardController final : public QObject {
 public:
     HomeDashboardController(LibraryRepository&,AchievementProvider&,SocialController&,QObject* parent=nullptr);
     QVariantList desktopLayout() const;
+    QVariantMap libraryPreferences() const;
+    Q_INVOKABLE bool saveLibraryPreferences(QString order,int density);
+    bool hasAppShortcut(const QString& id) const;
+    bool toggleAppShortcut(const QVariantMap& app);
     Q_INVOKABLE QVariantList defaultDesktopLayout() const;
     Q_INVOKABLE bool saveDesktopLayout(const QVariantList& items);
     Q_INVOKABLE QVariantList gameShortcuts() const;
@@ -55,6 +60,7 @@ public:
 signals:
     void changed();
     void desktopLayoutChanged();
+    void libraryPreferencesChanged();
     void desktopInput(QString action);
     void scrollRequested(int direction);
     void widgetActivated(QString id);

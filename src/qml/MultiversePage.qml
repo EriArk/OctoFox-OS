@@ -4,8 +4,60 @@ Item {
     id: root
     required property var shell
     readonly property var model: shell.multiverse
-    property int density: 1
-    property string order: ""
+    required property var rail
+    readonly property var prefs: shell.dashboard.libraryPreferences
+    readonly property int density: prefs.density ?? 1
+    readonly property string order: prefs.order || ""
+    property int toolIndex: -1
+    readonly property bool inRail: !!rail && rail.cursor>=0
+    readonly property bool navigating: toolIndex>=0 || inRail
+    readonly property var tools: toolIndex<0 ? [] : Array.from(viewModes.children)
+        .filter(c=>c.visible && c!==viewRepeater).concat(addGame.visible ? [addGame] : [])
+    readonly property var currentTool: toolIndex<0 ? null : tools[Math.min(toolIndex,tools.length-1)]
+    readonly property bool canNavigate: Theme.desktopProfile && takesFocus && !!rail && model.route==="games"
+    function leaveTools() {
+        toolIndex=-1
+        if(rail)rail.cursor=-1
+    }
+    onCanNavigateChanged: if(!canNavigate)leaveTools()
+    function saveOrder(value,size) {
+        if(!shell.dashboard.saveLibraryPreferences(value,size)) preferenceError.restart()
+    }
+    Timer {id:preferenceError; interval:3000}
+    Binding {target:root.model; property:"desktopToolsFocused"; value:root.canNavigate && root.navigating}
+    Binding {
+        target:root.model; property:"desktopAtTop"
+        value:root.canNavigate && root.model.focusIndex < (root.model.viewStyle==="grid" ? root.model.gridColumns :
+            root.model.viewStyle==="shelves" ? root.model.shelfColumns : 1)
+    }
+    Connections {
+        target:root.model
+        function onDesktopToolInput(key) {
+            if(!root.canNavigate)return
+            if(!root.navigating) {root.toolIndex=0;return}
+            if(key==="back") {root.leaveTools();return}
+            if(root.inRail) {
+                if(key==="right"){root.leaveTools();root.toolIndex=0}
+                else if(key==="open") {
+                    const link=root.rail.focusedLink
+                    if(root.rail.cursor!==0)root.leaveTools()
+                    if(link)link.run()
+                } else if(key==="up" || key==="down")root.rail.step(key==="up"?-1:1)
+                return
+            }
+            if(key==="down") root.leaveTools()
+            else if(key==="left" && root.toolIndex===0){root.toolIndex=-1;root.rail.step(1)}
+            else if(key==="left" || key==="right")root.toolIndex=Math.max(0,Math.min(root.tools.length-1,root.toolIndex+(key==="left"?-1:1)))
+            else if(key==="open" && root.currentTool)root.currentTool.run()
+        }
+    }
+    Rectangle {
+        objectName:"desktop-game-tool-focus"
+        visible:!!root.currentTool && root.canNavigate
+        parent:root.currentTool || root
+        anchors.fill:parent; anchors.margins:-2; z:6
+        color:"transparent"; radius:10; border.width:2; border.color:Theme.focusGlow
+    }
     Binding { target: root.model; property: "desktopOrder"; value: Theme.desktopProfile ? root.order : "" }
     // Keep the visited route's one active layout across primary-tab switches.
     // Hiding a page must not empty its model and destroy all visible delegates.
@@ -15,7 +67,10 @@ Item {
     readonly property bool takesFocus: visible && !(root.pc && shell.pcAddFocused) && shell.pairedNavigationAvailable && !shell.collectionManager.open && !shell.serviceOpen && !shell.libraryTools.open && !shell.scraper.open && !shell.menuOpen && !shell.keyboard.open && !shell.notice.length
     readonly property bool pc: model.route === "games" && model.collection === "multiverse" && model.systemId === "pc"
     readonly property bool emptyPc: pc && !model.hasFilters && model.games.length === 0
-    CapButton { anchors.right: parent.right; anchors.rightMargin: 12; y: 0; z: 2; visible: root.pc && root.model.games.length > 0
+    CapButton {
+        id:addGame
+        function run() {shell.pcGames.begin()}
+        anchors.right: parent.right; anchors.rightMargin: 12; y: 0; z: 2; visible: root.pc && root.model.games.length > 0
         width: 134; height: 34; label: "+ Add game"; tint: Theme.green; selected: shell.pcAddFocused
         onActivated: shell.pcGames.begin() }
     Item {
@@ -27,7 +82,7 @@ Item {
             text: root.model.collection==="multiverse" ? root.model.systemName : root.model.collectionName
             color:Theme.ink; font.family:Theme.displayFamily; font.pixelSize:30
         }
-        Text { y:39; text: root.model.games.length+" games"; color:Theme.muted; font.pixelSize:14 }
+        Text { y:39; text: preferenceError.running ? "Could not save view" : root.model.games.length+" games"; color:Theme.muted; font.pixelSize:14 }
         Row {
             id:viewModes; anchors.right:parent.right; anchors.rightMargin:root.pc?150:0; y:7; spacing:4
             readonly property real available: desktopHeader.width-(root.pc?150:0)
@@ -37,19 +92,22 @@ Item {
                 readonly property int index: keys.indexOf(root.order || (root.model.collection==="auto:recent" ? "recent" : "title"))
                 label: ["A–Z","Z–A","Platform","Recent"][index]
                 visible: viewModes.available>570
-                onCycle: root.order=keys[(index+1)%keys.length]
+                function run() {root.saveOrder(keys[(index+1)%keys.length],root.density)}
+                onCycle: run()
             }
             Rectangle {
-                objectName:"desktop-grid-size"; visible: root.model.viewStyle==="grid" && viewModes.available>635
+                function run() {root.saveOrder(root.order,(root.density+1)%3)}
+                id:sizeButton; objectName:"desktop-grid-size"; visible: Theme.desktopLayout && root.model.viewStyle==="grid" && viewModes.available>635
                 width:55; height:33; radius:8; color:sizeHover.hovered ? Theme.selection : Theme.surface; border.color:Theme.divider
                 MenuGlyph {x:9; y:9; width:15; height:15; glyph:"files-grid"}
                 Text {x:32; anchors.verticalCenter:parent.verticalCenter; text:["S","M","L"][root.density]; font.pixelSize:14; color:Theme.ink}
                 HoverHandler {id:sizeHover; cursorShape:Qt.PointingHandCursor}
                 Accessible.role:Accessible.Button; Accessible.name:"Grid size"
-                Accessible.onPressAction:root.density=(root.density+1)%3
-                TapHandler {onTapped:root.density=(root.density+1)%3}
+                Accessible.onPressAction:sizeButton.run()
+                TapHandler {onTapped:sizeButton.run()}
             }
             Rectangle {
+                function run() {root.shell.libraryAction("search")}
                 visible: viewModes.available>785; width: visible ? 130 : 0; height:33; radius:8
                 color:Theme.paper; border.color:Theme.divider
                 MenuGlyph {x:9; y:8; width:16; height:16; glyph:"search"}
@@ -57,13 +115,16 @@ Item {
                 TapHandler {onTapped:root.shell.libraryAction("search")}
             }
             Rectangle {
+                function run() {root.shell.libraryAction("filter")}
                 visible:viewModes.available>925; width:visible ? 110 : 0; height:33; radius:8
                 color:Theme.surface; border.color:Theme.divider
                 Text { anchors.centerIn:parent; text:root.model.filterLabel+"  ⌄"; color:Theme.ink; font.pixelSize:13 }
                 TapHandler {onTapped:root.shell.libraryAction("filter")}
             }
-            Repeater { model:["wheel","list","shelves","grid"]
-                Rectangle { required property string modelData; objectName:"desktop-library-view-"+modelData; width: modeLabel.implicitWidth+22; height:33; radius:8
+            Repeater { id:viewRepeater; model:["wheel","list","shelves","grid"]
+                Rectangle {
+                    function run() {root.shell.libraryAction("view:"+modelData)}
+                    required property string modelData; objectName:"desktop-library-view-"+modelData; width: modeLabel.implicitWidth+22; height:33; radius:8
                     color:root.model.viewStyle===modelData?Theme.selection:Theme.surface
                     border.color:root.model.viewStyle===modelData?Theme.accent:Theme.divider
                     Text { id:modeLabel; anchors.centerIn:parent; text:modelData[0].toUpperCase()+modelData.slice(1); font.pixelSize:14; color:Theme.ink }

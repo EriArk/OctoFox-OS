@@ -7,6 +7,18 @@ Rectangle {
     required property var shell
     required property bool folded
     signal toggleFold()
+    property int cursor: -1
+    readonly property var links: cursor<0 ? [foldButton] : [foldButton].concat(
+        Array.from(items.children).filter(c=>c instanceof Link),
+        Array.from(actions.children).filter(c=>c instanceof Link))
+    readonly property var focusedLink: cursor<0 ? null : links[Math.min(links.length-1,cursor)]
+    function step(direction) {
+        cursor=Math.max(0,Math.min(links.length-1,cursor+direction))
+        const item=focusedLink
+        if (!item || item.parent!==items) return
+        const bottom=item.y+item.height
+        scroll.contentY=Math.max(0,Math.min(item.y,Math.max(scroll.contentY,bottom-scroll.height)))
+    }
     readonly property var library:shell.multiverse
     radius:12; color:Theme.surface; border.color:Theme.divider
 
@@ -22,6 +34,9 @@ Rectangle {
         property string count:""
         property bool chosen:false
         signal activated()
+        function run() { activated() }
+        border.color:rail.focusedLink===link ? Theme.focusGlow : "transparent"
+        border.width:2
         width:parent.width; height:34; radius:7
         color:chosen ? Theme.selection : hover.hovered ? Qt.alpha(Theme.accent,.08) : "transparent"
         HoverHandler {id:hover; cursorShape:Qt.PointingHandCursor}
@@ -38,7 +53,9 @@ Rectangle {
         TapHandler {onTapped:link.activated()}
     }
     Rectangle {
-        objectName:"desktop-library-fold"
+        id:foldButton; objectName:"desktop-library-fold"
+        function run() { rail.toggleFold() }
+        border.color:rail.focusedLink===foldButton ? Theme.focusGlow : "transparent"; border.width:2
         anchors.right:parent.right; anchors.rightMargin:10; y:8; width:36; height:32; radius:9
         color: foldHover.hovered ? Theme.selection : Theme.paper
         Text { anchors.centerIn:parent; text:rail.folded ? "›" : "‹"; color:Theme.ink; font.pixelSize:24 }

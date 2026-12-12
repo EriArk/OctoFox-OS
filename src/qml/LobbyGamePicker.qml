@@ -61,22 +61,38 @@ Item {
                     model: root.picker.pins
                     delegate: Rectangle {
                         required property var modelData; required property int index
-                        width: 154; height: 54; radius: 10; color: Qt.rgba(Theme.green.r,Theme.green.g,Theme.green.b,.2)
+                        width: root.desktop ? Math.max(164,modes.implicitWidth+16) : 154; height: 54; radius: 10; color: Qt.rgba(Theme.green.r,Theme.green.g,Theme.green.b,.2)
                         border.width: root.picker.pinsFocused&&root.picker.pinFocus===index?2:1
                         border.color: root.picker.pinsFocused&&root.picker.pinFocus===index?Theme.focusGlow:Qt.rgba(Theme.rim.r,Theme.rim.g,Theme.rim.b,.35)
                         Text { x: 8; y: 5; width: parent.width-16; text: modelData.title; elide: Text.ElideRight; font.family: Theme.displayFamily; font.pixelSize: 13; color: Theme.ink }
+                        MouseArea { anchors.fill: parent; onClicked: root.social.lobbyPickerAction("game:"+modelData.gameKey) }
                         Flow {
-                            x: 8; y: 25; width: parent.width-16; spacing: 3
+                            id:modes
+                            x: 8; y: 25; width: root.desktop ? undefined : parent.width-16; spacing: 3
                             Repeater {
                                 model: modelData.modes
-                                delegate: Text {
+                                delegate: Rectangle {
+                                    id:chip
                                     required property var modelData
-                                    text: (modelData.current?"• ":"")+root.modeName(modelData)
-                                    font.pixelSize: 9; color: modelData.proposed?Theme.ink:Theme.muted
+                                    readonly property bool removable:root.desktop && !!modelData.proposed
+                                    objectName:removable ? "remove-proposal-"+modelData.key : ""
+                                    width:caption.implicitWidth+(removable?14:0); height:root.desktop?24:caption.implicitHeight
+                                    radius:7; color:removable ? Theme.surface : "transparent"
+                                    Text {
+                                        id:caption; anchors.centerIn:parent
+                                        text:(chip.modelData.current?"• ":"")+root.modeName(chip.modelData)+(chip.removable?"  ×":"")
+                                        font.pixelSize:root.desktop?12:9; color:chip.modelData.proposed?Theme.ink:Theme.muted
+                                    }
+                                    Accessible.role:Accessible.Button; Accessible.name:"Remove "+root.modeName(modelData)
+                                    Accessible.ignored:!removable
+                                    Accessible.onPressAction:if(removable)root.social.removeProposal(modelData.id,modelData.mode)
+                                    MouseArea {
+                                        anchors.fill:parent; enabled:chip.removable; cursorShape:Qt.PointingHandCursor
+                                        onClicked:root.social.removeProposal(chip.modelData.id,chip.modelData.mode)
+                                    }
                                 }
                             }
                         }
-                        MouseArea { anchors.fill: parent; onClicked: root.social.lobbyPickerAction("game:"+modelData.gameKey) }
                     }
                 }
             }

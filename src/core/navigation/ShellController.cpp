@@ -106,6 +106,8 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
       hall_(archive, achievements, this),
       libraryManager_(repo, nullptr, this), libraryTools_(repo,this), scraper_(repo,this), pcGames_(repo,*files_.service(),this), gamePerformance_(repo,this), settings_(this), device_(this), diagnostics_(this), dashboard_(repo,achievements,social_,this), story_(repo,achievements) {
 
+    apps_.hasHomeShortcut=[this](const QString& id){return dashboard_.hasAppShortcut(id);};
+    apps_.toggleHomeShortcut=[this](const QVariantMap& app){return dashboard_.toggleAppShortcut(app);};
     bazaar_.setBackend(&backendAccount_);
     const auto refreshBazaarEntries = [this]{
         const bool managed = !crates_.installer()->state("bazaar").value("installedVersion").toString().isEmpty();
@@ -2683,6 +2685,7 @@ void ShellController::dispatch(Action action) {
                 emit changed();
                 return;
             }
+            if(multiverseFace_ && !pcAddFocused_ && multiverse_.routeDesktopTools(action))return;
             if(action==Action::Confirm && multiverseFace_ && multiverse_.route()=="games" && multiverse_.games().isEmpty()){activateEmptyLibrary();return;}
             if(multiverseFace_ && multiverse_.systemId()=="pc" && multiverse_.collection()=="multiverse" && multiverse_.route()=="games") {
                 if(action==Action::Up && !multiverse_.games().isEmpty() && multiverse_.focusIndex()==0){pcAddFocused_=true;emit changed();return;}

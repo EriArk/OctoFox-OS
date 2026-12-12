@@ -126,6 +126,8 @@ public:
     Q_INVOKABLE void open(int index,bool rail=false);
     Q_INVOKABLE void options(int index,bool rail=false);
     Q_INVOKABLE void menuAction(int index);
+    std::function<bool(const QString&)> hasHomeShortcut;
+    std::function<bool(const QVariantMap&)> toggleHomeShortcut;
     Q_INVOKABLE void showHidden();
     Q_INVOKABLE void showControls();
     Q_INVOKABLE void control(int index);

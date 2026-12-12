@@ -28,7 +28,7 @@ Item {
             if (!visible) return []
             const rows=root.flow.menu.map((row,index)=>({
                 id:row.id || (row.action==="move" ? "move-"+row.target : row.action) || "option-"+index, index, label:row.label,
-                glyph:row.id?"desktop":row.action==="close"?"close":index===0?(root.target.folder?"folder":"star"):index===1?"privacy":"desktop",
+                glyph:row.id?"desktop":row.action==="close"?"close":row.action==="home-pin"?"browser-home":index===0?(root.target.folder?"folder":"star"):index===1?"privacy":"desktop",
                 danger:row.action==="close" || (index===0 && root.target.id.startsWith("window:"))
             }))
             if (!root.choosing) rows.pop() // Close is in the header.

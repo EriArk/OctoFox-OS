@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as C
 
 Item {
     id: root
@@ -20,18 +21,32 @@ Item {
             Connections { target: root.social; function onChanged() { const top=(root.form.type==="local"?Math.min(3,root.form.focus):Math.min(5,root.form.focus))*52; if(top<fieldsView.contentY)fieldsView.contentY=top; else if(top+43>fieldsView.contentY+fieldsView.height)fieldsView.contentY=Math.max(0,Math.min(fieldsView.contentHeight-fieldsView.height,top+43-fieldsView.height)); } }
         Column { id: fields; width: fieldsView.width; spacing: 9
             Repeater { model: [
-                {key:"type",label:"Connection",value:root.form.type==="local"?"Local · same network":"Online",tint:Theme.yellow},
-                {key:"name",label:"Name",value:root.form.title || "",tint:Theme.paper},
-                {key:"game",label:"Game",value:root.form.gameTitle || "Choosing Together",tint:Theme.blue},
-                {key:"category",label:"Category",value:root.form.category || "Other games",tint:Theme.green},
-                {key:"access",label:"Access",value:root.form.accessLabel || "Invite only",tint:Theme.pink}
+                {key:"type",label:"Connection",tint:Theme.yellow},
+                {key:"name",label:"Name",tint:Theme.paper},
+                {key:"game",label:"Game",tint:Theme.blue},
+                {key:"category",label:"Category",tint:Theme.green},
+                {key:"access",label:"Access",tint:Theme.pink}
             ]
-                Item { required property var modelData; required property int index; width: parent.width; visible: modelData.key!=="access" || root.form.type!=="local"; height: visible?43:0
+                Item { required property var modelData; required property int index
+                    readonly property bool directName: root.desktop && modelData.key==="name"
+                    width: parent.width; visible: modelData.key!=="access" || root.form.type!=="local"; height: visible?43:0
                     Rectangle { anchors.fill: parent; radius: 9; color: Qt.tint(Theme.paper,Qt.rgba(modelData.tint.r,modelData.tint.g,modelData.tint.b,.30)); border.color: root.form.focus===index?Theme.focusGlow:Qt.rgba(Theme.rim.r,Theme.rim.g,Theme.rim.b,.45); border.width: root.form.focus===index?2:1 }
                     Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: modelData.label; color: Theme.muted; font.pixelSize: 12 }
-                    Text { visible: !connection.visible; x: 84; width: parent.width-x-27; anchors.verticalCenter: parent.verticalCenter; text: modelData.value; textFormat: Text.PlainText; elide: Text.ElideRight; font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink }
-                    Text { visible: !connection.visible; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: "›"; color: Theme.muted; font.pixelSize: 21 }
-                    MouseArea { anchors.fill: parent; enabled: !connection.visible; onClicked: root.social.lobbyDraftAction(modelData.key) }
+                    Text { visible: !connection.visible && !parent.directName; x: 84; width: parent.width-x-27; anchors.verticalCenter: parent.verticalCenter; text: [root.form.type==="local"?"Local · same network":"Online", root.form.title || "", root.form.gameTitle || "Choosing Together", root.form.category || "Other games", root.form.accessLabel || "Invite only"][index]; textFormat: Text.PlainText; elide: Text.ElideRight; font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink }
+                    Text { visible: !connection.visible && !parent.directName; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: "›"; color: Theme.muted; font.pixelSize: 21 }
+                    MouseArea { anchors.fill: parent; enabled: !connection.visible && !parent.directName; onClicked: root.social.lobbyDraftAction(modelData.key) }
+                    C.TextField {
+                        objectName:visible ? "desktop-room-name" : ""
+                        visible:parent.directName; x:80; y:4; height:parent.height-8; width:parent.width-x-8
+                        enabled:visible && !root.social.lobbyPickerOpen && !root.social.menu.length
+                        selectByMouse:true; maximumLength:80; color:Theme.ink; font.pixelSize:15
+                        placeholderText:"Lobby name"; placeholderTextColor:Theme.muted
+                        text:visible ? (root.form.title || "") : ""
+                        background:Rectangle {radius:7; color:Theme.paper; border.color:parent.activeFocus ? Theme.accent : Theme.divider}
+                        onTextEdited:root.social.editDraftName(text)
+                        Keys.onReturnPressed:parent.forceActiveFocus()
+                        Keys.onEnterPressed:parent.forceActiveFocus()
+                    }
                     Row {
                         id: connection; visible: root.desktop && modelData.key==="type"
                         x: 104; y: 5; width: parent.width-x-8; spacing: 8

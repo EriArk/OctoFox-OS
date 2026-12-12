@@ -5,6 +5,7 @@
 #include <QJsonDocument>
 #include <QSet>
 #include <QSettings>
+#include <QUrl>
 #include <algorithm>
 
 namespace trainer {
@@ -70,6 +71,7 @@ void HomeDashboardController::setOwner(const QString& owner) {
     if(key==ownerKey_)return;
     desktopKey_="desktop/home/v1/"+(owner.isEmpty()?QStringLiteral("guest"):key.section('/',-1));
     desktopFocus_.clear();
+    emit libraryPreferencesChanged();
     emit desktopLayoutChanged();
     ownerKey_=key;widgetId_=key.isEmpty()?QString():QSettings().value(key).toString();
     if(widgetId_=="companion")widgetId_="crates:home-companion:pet";
@@ -106,6 +108,33 @@ bool validDesktopLayout(const QVariantList& items) {
     }
     return true;
 }
+}
+QVariantMap HomeDashboardController::libraryPreferences() const {
+    return QSettings().value(desktopKey_+"/library").toMap();
+}
+bool HomeDashboardController::saveLibraryPreferences(QString order,int density) {
+    if(!QStringList{"","title","reverse","platform","recent"}.contains(order) || density<0 || density>2)return false;
+    QSettings settings;
+    settings.setValue(desktopKey_+"/library",QVariantMap{{"order",order},{"density",density}});
+    settings.sync();
+    if(settings.status()!=QSettings::NoError)return false;
+    emit libraryPreferencesChanged();
+    return true;
+}
+bool HomeDashboardController::hasAppShortcut(const QString& id) const {
+    for(const auto& item:desktopLayout())if(item.toMap()["id"]=="app:"+id)return true;
+    return false;
+}
+bool HomeDashboardController::toggleAppShortcut(const QVariantMap& app) {
+    const auto id=app["id"].toString();
+    if(id.isEmpty())return false;
+    auto items=desktopLayout();
+    if(!items.removeIf([&](const QVariant& v){return v.toMap()["id"]=="app:"+id;})){
+        const auto icon=QUrl::toPercentEncoding(app.value("icon","application-x-executable").toString());
+        items.append(QVariantMap{{"id","app:"+id},{"title",app["name"]},{"w",1},{"h",1},
+            {"art","image://desktop-app/"+QString::fromLatin1(icon)}});
+    }
+    return saveDesktopLayout(items);
 }
 QVariantList HomeDashboardController::desktopLayout() const {
     QSettings settings;

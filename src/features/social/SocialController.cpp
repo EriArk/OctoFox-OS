@@ -941,7 +941,7 @@ void SocialController::applyText(QString text) {
         }
         text.fill(QChar());return;
     }
-    if(textPurpose_=="search"){query_=text.trimmed();discoverAll_=false;discoverPage_=0;searchFocus_=-1;runSearch();}
+    if(textPurpose_=="search")submitDiscoverSearch(text);
     else if(textPurpose_=="add")emit commandRequested("add",{{"text",text}});
     else if(textPurpose_=="create-community")emit commandRequested("create-community",{{"text",text}});
     else if(textPurpose_=="edit-message"||textPurpose_=="rename-group") {
@@ -1102,16 +1102,28 @@ QVariantMap SocialController::person() const {
 QVariantMap SocialController::friendCards() const {
     QVariantMap cards;
     if(snapshot_["state"]!="connected")return cards;
+    const auto& room=viewedLobby();
+    const auto state=room.state();
+    const bool canInvite=state.isEmpty() || (room.hosting() && !room.local() &&
+        (state["phase"]=="gathering" || state["phase"]=="choosing" || state["phase"]=="playing"));
+    QSet<QString> occupied;
+    for(const auto& m:state["members"].toArray())occupied.insert(m.toObject()["id"].toString());
+    for(const auto& peer:room.invitedPeers(QDateTime::currentSecsSinceEpoch()))occupied.insert(peer);
     for(const auto& value:snapshot_["friends"].toList()){
         const auto row=value.toMap();
         const auto id=row["id"].toString();
         if(id.isEmpty() || row["type"].toInt()!=1 || row["service"].toBool())continue;
         const auto offer=gameActivities_.value(id);
-        cards[id]=QVariantMap{{"name",row["name"]},{"avatar",row["avatar"]},{"presence",row["presence"]},
+        cards[id]=QVariantMap{{"invite",canInvite && !occupied.contains(id)},{"name",row["name"]},{"avatar",row["avatar"]},{"presence",row["presence"]},
             {"game",offer["game"].toMap()["label"]},
             {"joinable",offer["joinable"].toBool() && (!gameActive_ || !offer["lobby"].toString().isEmpty())}};
     }
     return cards;
+}
+void SocialController::inviteFriend(const QString& id) {
+    if(!menu_.isEmpty() || lobbyCreateOpen_ || !friendCards().value(id).toMap()["invite"].toBool())return;
+    if(lobbyScope_!="online")setLobbyScope("online");
+    openLobbyForPeople(id);
 }
 void SocialController::messageFriend(const QString& id) {
     if(menu_.isEmpty() && friendCards().contains(id))messagePlayer(id);

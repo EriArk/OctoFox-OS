@@ -78,8 +78,23 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             shell.openAppsFace("apps");
             shell.collectionManager()->configure(appState->path(),"shortcut-preview");
             *step=245;break;
-        case 381:
+        case 381: {
             capture("apps-categories");
+            auto* apps=shell.apps();
+            const auto id=apps->rows().first().toMap()["id"].toString();
+            const auto quick=apps->rail();
+            const bool pinned=shell.dashboard()->hasAppShortcut(id);
+            for (int pass=0;pass<2;++pass) {
+                apps->options(0);
+                const auto actions=apps->menu();
+                for(int i=0;i<actions.size();++i)
+                    if(actions[i].toMap()["action"]=="home-pin")apps->menuAction(i);
+                check(shell.dashboard()->hasAppShortcut(id)==(pass?pinned:!pinned) && apps->rail()==quick,"Independent Home pin");
+            }
+            *step=466;break;
+        }
+        case 466:
+            *step=382;
             drag("app-cell-0","app-cell-1");break;
         case 382:
             check(shell.keyboard()->isOpen(),"Grouping prompts without launch");
@@ -98,9 +113,16 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
         case 387: {
             capture("games-grid");
             const auto id=shell.multiverse()->detail()["id"];
+            shell.dispatch(Action::Up);
+            check(find("desktop-game-tool-focus"),"Gamepad reaches library tools");
+            shell.dispatch(Action::Left);
+            shell.dispatch(Action::Right);
+            shell.dispatch(Action::Confirm);
+            shell.dispatch(Action::Right);
+            shell.dispatch(Action::Confirm);
+            shell.dispatch(Action::Down);
+            check(!find("desktop-game-tool-focus") && shell.dashboard()->libraryPreferences()["order"]=="reverse","Saved gamepad sort");
             click("desktop-library-fold",Qt::LeftButton);
-            click("desktop-grid-size",Qt::LeftButton);
-            click("desktop-library-sort",Qt::LeftButton);
             check(shell.multiverse()->desktopOrder()=="reverse" && shell.multiverse()->detail()["id"]==id,"Sort keeps focused game");
             *step=450;break;
         }
@@ -245,10 +267,16 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
                     {"seats",4},{"available",i%3+1},{"expires",QDateTime::currentSecsSinceEpoch()+600},
                     {"game",QVariantMap{{"title",i%2?"Pocket Golf":"Micro Rally"},{"platform","Crates"}}}});
             }
+            auto chat=trainer::HomeSocialFixture::chat("dm","2","Mika");
+            chat["lastInteraction"]=QDateTime::currentMSecsSinceEpoch();
             trainer::HomeSocialFixture::publish(*social,{{"state","connected"},{"userId","1"},{"name","Player"},
+                {"voice",QVariantMap{{"channel","dm"},{"state","connected"},{"name","Mika"},{"participants",2},{"speakers",QStringList{"2"}}}},
                 {"friends",friends},{"communities",communities},{"lobbyDirectory",QVariantMap{{"rows",rooms}}},
-                {"channel","dm"},{"chats",QVariantList{trainer::HomeSocialFixture::chat("dm","2","Mika")}},
-                {"messages",QVariantList{QVariantMap{{"id","m1"},{"author","2"},{"name","Mika"},{"timestamp","2026-12-12T15:20:00Z"},{"text","Ready for another round?"}}}}});
+                {"channel","dm"},{"chats",QVariantList{chat}},
+                {"messages",QVariantList{
+                    QVariantMap{{"id","m1"},{"author","2"},{"name","Mika"},{"timestamp","2026-12-12T15:20:00Z"},{"text","Ready for another round?"}},
+                    QVariantMap{{"id","m2"},{"author","1"},{"name","Player"},{"timestamp","2026-12-12T15:21:00Z"},{"text","Sure! Micro Rally or Pocket Golf?"}},
+                    QVariantMap{{"id","m3"},{"author","2"},{"name","Mika"},{"timestamp","2026-12-12T15:22:00Z"},{"text","Micro Rally. I’ll invite Ren too."}}}}});
             QTest::mouseMove(window,{10,10});
             break;
         }
@@ -261,7 +289,20 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             capture("desktop-lobby");click("lobby-create",Qt::LeftButton);break;
         case 353: {
             auto* social=shell.social();
-            check(social->lobbyCreateOpen(),"Create from catalogue");capture("desktop-create");
+            check(social->lobbyCreateOpen(),"Create from catalogue");click("desktop-room-name",Qt::LeftButton);
+            *step=467;break;
+        }
+        case 467: {
+            check(window->activeFocusItem()==find("desktop-room-name"),"Room field takes focus");
+            QTest::keyClick(window,Qt::Key_A,Qt::ControlModifier);
+            for(auto key:{Qt::Key_L,Qt::Key_A,Qt::Key_P})QTest::keyClick(window,key);
+            break;
+        }
+        case 468: {
+            auto* social=shell.social();
+            *step=354;
+            check(social->lobbyDraft()["title"].toString().toLower()=="lap" && !shell.keyboard()->isOpen(),"Type into room name");
+            capture("desktop-create");
             social->setLobbyGames({QVariantMap{{"key","race"},{"id","race"},{"title","Micro Rally"},{"platform","crates"},{"mode","netplay"},{"seats",4}},
                 QVariantMap{{"key","golf"},{"id","golf"},{"title","Pocket Golf"},{"platform","crates"},{"mode","netplay"},{"seats",2}}});
             social->openLobbyPicker();break;
@@ -271,7 +312,10 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             click("lobby-picker-mode-0",Qt::LeftButton);break;
         case 355:
             check(shell.social()->lobbyPicker()["choices"].toList().size()==1,"Mode added to proposal strip");
-            capture("desktop-picker");shell.social()->lobbyPickerAction("cancel");shell.social()->cancelLobbyDraft();
+            capture("desktop-picker");
+            click("remove-proposal-"+shell.social()->lobbyPicker()["choices"].toList().value(0).toMap()["key"].toString(),Qt::LeftButton);
+            check(shell.social()->lobbyPicker()["choices"].toList().isEmpty(),"Remove one proposal");
+            shell.social()->lobbyPickerAction("cancel");shell.social()->cancelLobbyDraft();
             shell.openOnlineFace("bazaar");
             trainer::BazaarFixture::populate(*shell.bazaar());
             break;
@@ -290,6 +334,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             shell.social()->setGameActivity("2",{{"joinable",true},{"game",QVariantMap{{"label","Micro Rally"}}}});
             *step=357;break;
         case 357:
+            check(find("received-0") && find("sent-1") && find("active-call-bar"),"Both message directions and live voice strip");
             capture("desktop-messages");click("conversation-details",Qt::LeftButton);*step=462;break;
         case 462:
             check(find("conversation-member-2") && find("message-day-0"),"Friend details and local date");
@@ -298,7 +343,11 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             shell.selectChatFace("contacts");*step=358;break;
         case 358:
             check(find("desktop-social-gallery"),"Friends gallery");
-            capture("desktop-friends");shell.dispatch(Action::Down);shell.dispatch(Action::Right);break;
+            capture("desktop-friends");
+            click("friend-invite-2",Qt::LeftButton);
+            check(shell.social()->lobbyCreateOpen(),"Invite starts a draft without sending");
+            shell.social()->cancelLobbyDraft();
+            shell.dispatch(Action::Down);shell.dispatch(Action::Right);break;
         case 359:
             check(shell.social()->galleryCanMoveLeft(),"Horizontal navigation in gallery");
             shell.dispatch(Action::Left);check(!shell.chatNavigationFocused(),"Move within gallery before leaving it");
@@ -330,10 +379,23 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
         }
         case 463: {
             check(find("conversation-member-2") && find("conversation-member-3"),"Group roster");
-            capture("group-details");shell.selectChatFace("friends");*step=365;
+            capture("group-details");shell.selectChatFace("friends");
             auto* social=shell.social();
             social->setSearchKind("people");
-            social->editSearch();shell.keyboard()->insertText("Mi");shell.keyboard()->pressKey(Qt::Key_Return);
+            *step=469;break;
+        }
+        case 469: {
+            click("desktop-discover-search",Qt::LeftButton);break;
+        }
+        case 470: {
+            check(window->activeFocusItem()==find("desktop-discover-search"),"Search takes focus");
+            for(auto key:{Qt::Key_M,Qt::Key_I,Qt::Key_Return})QTest::keyClick(window,key);
+            break;
+        }
+        case 471: {
+            auto* social=shell.social();
+            *step=365;
+            check(social->query().toLower()=="mi" && !shell.keyboard()->isOpen(),"Type directly into Discover");
             QVariantList people;
             for (const auto& name : QStringList{"Mika","Mio","Mila","Mira","Miko","Minnie"})
                 people.append(QVariantMap{{"id",name},{"name",name},{"kind","person"},{"tag","@"+name.toLower()}});
@@ -342,7 +404,20 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
         }
         case 365:
             check(shell.social()->property("galleryColumns")==2 && !shell.social()->query().isEmpty(),"Desktop people search");
-            capture("desktop-search");break;
+            capture("desktop-search");
+            shell.social()->setOwner("desktop-guest");
+            shell.openOnlineFace("bazaar");*step=464;break;
+        case 464: {
+            check(find("bazaar-official"),"Guest sign-in keeps Bazaar preview");
+            capture("bazaar-guest");
+            bool requested=false;
+            const auto listener=QObject::connect(shell.social(),&trainer::SocialController::commandRequested,window,
+                [&](const QString& action){if(action=="login")requested=true;});
+            click("bazaar-sign-in",Qt::LeftButton);
+            QObject::disconnect(listener);
+            check(requested,"Sign in requests Fluxer on isolated provider");
+            *step=366;break;
+        }
         case 0: window->resize(1280,720);shell.goToPage(0);shell.openOnlineFace("lobby");break;
         case 1:
             check(shell.primaryId()=="online" && shell.socialActive(),"Lobby entry");

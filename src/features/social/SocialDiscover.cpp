@@ -26,6 +26,11 @@ void SocialController::setSearchKind(QString kind) {
     if(!QStringList{"people","communities"}.contains(kind)||kind==searchKind_)return;
     searchKind_=kind;discoverPage_=0;discoverAll_=false;discoverPreview_.clear();runSearch();emit changed();
 }
+void SocialController::submitDiscoverSearch(QString text) {
+    if(face_!="friends" || snapshot_["state"]!="connected")return;
+    query_=text.trimmed().left(256);discoverAll_=false;discoverPage_=0;searchFocus_=-1;
+    discoverPreview_.clear();runSearch();emit changed();
+}
 void SocialController::editSearch(){textPurpose_="search";emit textRequested("Find people, communities or paste an invite",query_,256);}
 void SocialController::activateSearch(int index) {
     const auto row=searchResults().value(index).toMap();if(row.isEmpty())return;

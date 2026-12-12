@@ -533,7 +533,7 @@ Window {
                 }
                 SeriesPage { anchors.fill: parent; anchors.leftMargin: libraryRail.active ? libraryRail.width+30 : 0; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && shell.collectionsRoot }
                 WorldsPage { anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && !shell.collectionsRoot && !shell.multiverseFace }
-                MultiversePage { anchors.fill: parent; anchors.leftMargin: libraryRail.active ? libraryRail.width+30 : 0; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && !shell.collectionsRoot && shell.multiverseFace }
+                MultiversePage { rail: libraryRail.item; anchors.fill: parent; anchors.leftMargin: libraryRail.active ? libraryRail.width+30 : 0; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && !shell.collectionsRoot && shell.multiverseFace }
             }
         }
         BrowserPane {

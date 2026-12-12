@@ -32,6 +32,11 @@ void SocialController::cancelLobbyDraft() {
     lobbyDraftAccount_.clear();lobbyDraftPeer_.clear();lobbyDraftConversation_.clear();
     myLobbiesOpen_=lobbyDraftReturn_;lobbyDraftReturn_=false;syncLocalLobby();emit changed();
 }
+void SocialController::editDraftName(QString text) {
+    if(!lobbyCreateOpen_ || lobbyPickerOpen_)return;
+    lobbyDraft_["title"]=text.left(80);
+    lobbyCreationError_.clear();lobbyDraftFocus_=1;emit changed();
+}
 void SocialController::lobbyDraftAction(QString action) {
     if(!lobbyCreateOpen_)return;
     lobbyCreationError_.clear();
@@ -195,6 +200,15 @@ void SocialController::openLobbyPicker() {
     }
     lobbyPickerOriginalChoices_=lobbyChoices_;lobbyPickerModeGame_.clear();lobbyPickerPinsFocused_=false;
     lobbyPickerSearch_.clear();lobbyPickerCategory_.clear();lobbyPickerGame_.clear();lobbyPickerRail_=lobbyPickerFocus_=0;lobbyPickerRailFocused_=true;lobbyCreationError_.clear();lobbyPickerOpen_=true;refreshLobbyPicker();emit changed();
+}
+void SocialController::removeProposal(QString id,QString mode) {
+    if(!lobbyPickerOpen_ || id.isEmpty())return;
+    for(int i=0;i<lobbyChoices_.size();++i){
+        const auto choice=lobbyChoices_[i].toMap();
+        if(choice["id"]!=id || choice["mode"]!=mode)continue;
+        lobbyChoices_.removeAt(i);lobbyCreationError_.clear();
+        refreshLobbyPicker();emit changed();return;
+    }
 }
 void SocialController::lobbyPickerAction(QString action) {
     if(action=="vote-close"){lobbyVoteOpen_=false;emit changed();return;}

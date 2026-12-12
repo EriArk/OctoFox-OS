@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as C
 
 Item {
     id: root
@@ -22,10 +23,26 @@ Item {
     Item {
         id: search; x: 20; y: root.compact?6:10; width: parent.width-40; height: root.compact?33:39
         Rectangle { width: parent.width-230; height: parent.height; radius: 9; color: Theme.surfaceColor("#75ffffff"); border.width: root.takesFocus&&root.viewState.area==="search"?2:1; border.color: Qt.tint(Theme.paper,Theme.surfaceColor("#80516860"))
-            SocialIconButton { x: 4; y: 3; icon: "magnifying-glass"; label: "Search"; onClicked: root.social.discoverAction("search") }
-            Text { x: 41; anchors.verticalCenter: parent.verticalCenter; width: parent.width-x-35; text: root.social.query || "Find people, communities or paste an invite…"; color: root.hasQuery?Theme.ink:Theme.muted; font.pixelSize: 13; elide: Text.ElideRight; textFormat: Text.PlainText }
-            MouseArea { x: 37; width: parent.width-x-32; height: parent.height; onClicked: root.social.discoverAction("search") }
-            SocialIconButton { anchors.right: parent.right; y: 3; visible: root.hasQuery; icon: "x"; label: "Clear search"; onClicked: root.social.discoverAction("clear") }
+            SocialIconButton { x: 4; y: 3; icon: "magnifying-glass"; label: "Search"; onClicked: Theme.desktopLayout ? (queryInput.text ? queryInput.submit() : queryInput.forceActiveFocus()) : root.social.discoverAction("search") }
+            Text { visible:!Theme.desktopLayout; x: 41; anchors.verticalCenter: parent.verticalCenter; width: parent.width-x-35; text: root.social.query || "Find people, communities or paste an invite…"; color: root.hasQuery?Theme.ink:Theme.muted; font.pixelSize: 13; elide: Text.ElideRight; textFormat: Text.PlainText }
+            C.TextField {
+                id:queryInput; objectName:"desktop-discover-search"; visible:Theme.desktopLayout
+                x:38; width:parent.width-x-36; height:parent.height; selectByMouse:true; maximumLength:256
+                color:Theme.ink; font.pixelSize:15; placeholderTextColor:Theme.muted; background:null
+                placeholderText:"Find people, communities or paste an invite…"
+                text:root.social.query
+                function submit() {
+                    root.social.submitDiscoverSearch(text)
+                    text=Qt.binding(()=>root.social.query)
+                    root.forceActiveFocus()
+                }
+                Keys.onReturnPressed:submit()
+                Keys.onEnterPressed:submit()
+                onVisibleChanged:if(!visible)text=Qt.binding(()=>root.social.query)
+            }
+            MouseArea { visible:!Theme.desktopLayout; x: 37; width: parent.width-x-32; height: parent.height; onClicked: root.social.discoverAction("search") }
+            SocialIconButton { anchors.right: parent.right; y: 3; visible:root.hasQuery || (queryInput.visible && !!queryInput.text); icon:"x"; label:"Clear search"
+                onClicked:{root.social.discoverAction("clear");queryInput.text=Qt.binding(()=>root.social.query)} }
         }
         Row { anchors.right: parent.right; height: parent.height; spacing: 20
             Repeater { model: ["People","Communities"]

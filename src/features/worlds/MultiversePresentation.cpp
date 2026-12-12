@@ -381,6 +381,19 @@ void MultiversePresentation::activate(int index) {
     }
     emit changed();
 }
+bool MultiversePresentation::routeDesktopTools(Action action) {
+    if(route_!="games" || (!desktopToolsFocused_ && !(desktopAtTop_ && action==Action::Up)))return false;
+    switch(action) {
+    case Action::Left: emit desktopToolInput("left");break;
+    case Action::Right: emit desktopToolInput("right");break;
+    case Action::Up: emit desktopToolInput("up");break;
+    case Action::Down: emit desktopToolInput("down");break;
+    case Action::Confirm: emit desktopToolInput("open");break;
+    case Action::Back: emit desktopToolInput("back");break;
+    default:return false;
+    }
+    return true;
+}
 void MultiversePresentation::setDesktopOrder(const QString& order) {
     if(order==desktopOrder_ || !QStringList{"","title","reverse","platform","recent"}.contains(order))return;
     const QString focused=detail().value("id").toString();

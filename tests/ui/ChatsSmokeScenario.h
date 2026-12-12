@@ -74,7 +74,11 @@ inline void startChatsSmoke(QQuickWindow* window,trainer::ShellController& shell
             capture("messages-ultrawide");window->resize(800,450);*step=14;break;
         }
         case 14:
-            check(find("navigation-chassis") && !find("navigation-chassis")->property("inHeader").toBool(),
+            // The compact layout replaces a Loader after the ultrawide surface resizes.
+            check(QTest::qWaitFor([&]{
+                auto* nav=find("navigation-chassis");
+                return nav && !nav->property("inHeader").toBool();
+            },1500),
                 "Compact layout keeps secondary navigation below the keys");
             capture("messages-dark-800");shell.settings()->cycleTheme();click("online-chat-friends");break;
         case 15:check(shell.socialFace()=="friends","Search touch route");capture("search-800");

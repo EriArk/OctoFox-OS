@@ -597,6 +597,11 @@ QVariantList AppsController::menu() const {
             QVariantMap{{"label",hiddenIds_.contains(menuId_)?"Show in Apps":"Hide from Apps"}},
             QVariantMap{{"label",hidden_?"All applications":"Hidden applications"}}};
     if (desktopNavigation_ && !railFocused_ && eligibleApp(menuId_)) {
+        if(hasHomeShortcut && toggleHomeShortcut) {
+            if(favorites_.contains(menuId_) || visibleFavoriteCount()<favoriteCapacity_)
+                items[0]=QVariantMap{{"label",favorites_.contains(menuId_)?tr("Unpin from Quick Apps"):tr("Pin to Quick Apps")}};
+            items.append(QVariantMap{{"label",hasHomeShortcut(menuId_)?tr("Unpin from Home"):tr("Pin to Home")},{"action","home-pin"}});
+        }
         items.append(QVariantMap{{"label",tr("Group with…")},{"action","group"}});
         if (activeFolder_.startsWith("folder:apps:"))
             items.append(QVariantMap{{"label",tr("Remove from folder")},{"action","ungroup"}});
@@ -662,6 +667,11 @@ void AppsController::menuAction(int index) {
     }
     else if(index==1){if(!hidden.remove(menuId_))hidden.insert(menuId_);persist(favorites,hidden);}
     else if(index==2){showHidden();return;}
+    else if (menu().value(index).toMap()["action"]=="home-pin") {
+        const auto app=menuTarget();
+        if(app.isEmpty() || !toggleHomeShortcut || !toggleHomeShortcut(app))status_=tr("Could not update Home.");
+        else status_.clear();
+    }
     else if (menu().value(index).toMap()["action"]=="move") {
         const auto target=menu().value(index).toMap()["target"].toString();
         const auto source=menuId_;

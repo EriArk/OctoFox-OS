@@ -7,6 +7,8 @@ Item {
     readonly property var catalogue: shell.bazaar
     readonly property bool takesFocus: visible && shell.pairedNavigationAvailable && !shell.notificationsOpen
     readonly property bool desktop: Theme.desktopLayout && height>=415
+    readonly property var account:shell.social.account
+    readonly property bool guest:desktop && account.state!=="connected"
     Binding { target: root.catalogue; property: "galleryColumns"; value: root.desktop && root.visible ? grid.columns : 1 }
     readonly property bool compact: width<850
     objectName: "bazaar-page"
@@ -45,9 +47,29 @@ Item {
         Item {
             id: players; x: root.desktop ? 0 : official.width+16; y: root.desktop ? 0 : 4
             width: parent.width-x; height: parent.height-y-(root.desktop ? 17 : 4)
+            Rectangle {
+                id:guestCard; objectName:"bazaar-guest"
+                parent: root.desktop && grid.headerItem ? grid.headerItem : players
+                visible:root.guest; width:players.width-10; height:visible ? 56 : 0
+                y:official.height+14; radius:12; color:Theme.selection
+                AccountAvatar {x:12; y:8; width:38; name:"?"}
+                Text {
+                    x:64; anchors.verticalCenter:parent.verticalCenter; width:parent.width-x-185
+                    font.pixelSize:15; color:Theme.ink; elide:Text.ElideRight; textFormat:Text.PlainText
+                    text:root.account.state==="authorizing" ? (root.account.status || "Connect to Fluxer")+"  "+(root.account.code || "")
+                        : "Sign in to explore player bazaars. You can preview the worlds below."
+                }
+                CapButton {
+                    objectName:"bazaar-sign-in"; width:148; height:32; anchors.right:parent.right; anchors.rightMargin:12; y:10
+                    enabled:!!root.account.available && !["connecting","restoring","authorizing"].includes(root.account.state)
+                    label:enabled ? "Sign in" : root.account.available ? "Connecting…" : "Choose a profile"
+                    textSize:13; centered:true; claimsFocus:false; tint:Theme.yellow
+                    onActivated:root.shell.social.login()
+                }
+            }
             Row {
                 parent: root.desktop && grid.headerItem ? grid.headerItem : players
-                y: root.desktop ? official.height+20 : 0
+                y: root.desktop ? official.height+20+guestCard.height : 0
                 id: toolbar; width: parent.width; height: 32; spacing: 7
                 CapButton {
                     objectName: "bazaar-search"; width: parent.width-filter.width-create.width-14; height: 29
@@ -126,7 +148,7 @@ Item {
             Text {
                 id: directoryStatus; objectName: "bazaar-directory-status"
                 anchors.bottom: parent.bottom; width: parent.width
-                text: root.catalogue.status; textFormat: Text.PlainText
+                text: root.guest && root.catalogue.status.startsWith("Sign in to") ? "" : root.catalogue.status; textFormat: Text.PlainText
                 height: text.length ? implicitHeight+5 : 0; color: Theme.muted; font.pixelSize: 12; wrapMode: Text.WordWrap
             }
             Column {
