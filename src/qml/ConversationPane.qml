@@ -22,11 +22,19 @@ Item {
     signal focusRequested()
     function anchorMenu(item) { menuAnchored(item) }
     Rectangle { id: chatHeading; width: parent.width; height: root.embeddedRoom ? 0 : 45; visible: !root.embeddedRoom; radius: 0; color: "transparent"
-        Rectangle { width: parent.width-83; height: parent.height-2; radius: 7; color: "transparent"; border.width: root.padControl===0?2:0; border.color: Theme.chassis }
+        CapButton {
+            id: together; objectName: "desktop-chat-play"
+            visible: Theme.desktopLayout && !root.compact && !root.embeddedRoom && !root.social.conversationInfo.guild
+                     && root.account.state==="connected" && chatHeading.width>=485
+            anchors.right: parent.right; anchors.rightMargin: 80; y: 6; width: 134; height: 32
+            claimsFocus: false; textSize: 13; centered: true; label: "Play together"; tint: Theme.yellow
+            onActivated: { root.anchorMenu(this); root.social.together() }
+        }
+        Rectangle { width: parent.width-83-(together.visible ? 138 : 0); height: parent.height-2; radius: 7; color: "transparent"; border.width: root.padControl===0?2:0; border.color: Theme.chassis }
         AccountAvatar { x: 1; y: 4; width: 34; name: root.social.conversationName; source: root.social.conversationInfo.avatar || "" }
-        Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; x: 47; y: 5; width: parent.width - 112; text: root.social.conversationName; font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink; elide: Text.ElideRight; textFormat: Text.PlainText }
-        Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; x: 47; y: 27; width: parent.width - 112; text: root.account.historyBusy ? "Loading messages..." : root.social.conversationInfo.kind === "groups" ? "Group conversation" : root.social.conversationInfo.guild ? "Community channel" : "Personal conversation"; font.pixelSize: 10; color: Theme.muted; elide: Text.ElideRight; textFormat: Text.PlainText }
-        MouseArea { width: parent.width - 74; height: parent.height; enabled: !root.compact; onClicked: root.social.conversationProfile() }
+        Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; x: 47; y: 5; width: parent.width - 112 - (together.visible ? 139 : 0); text: root.social.conversationName; font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink; elide: Text.ElideRight; textFormat: Text.PlainText }
+        Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; x: 47; y: 27; width: parent.width - 112 - (together.visible ? 139 : 0); text: root.account.historyBusy ? "Loading messages..." : root.social.conversationInfo.kind === "groups" ? "Group conversation" : root.social.conversationInfo.guild ? "Community channel" : "Personal conversation"; font.pixelSize: 10; color: Theme.muted; elide: Text.ElideRight; textFormat: Text.PlainText }
+        MouseArea { width: parent.width - 74 - (together.visible ? 144 : 0); height: parent.height; enabled: !root.compact; onClicked: root.social.conversationProfile() }
         SocialIconButton { anchors.right: options.left; y: 6; tint: Theme.green; icon: "phone"; label: "Call"
             highlighted: root.padControl===1
             visible: !root.compact && !root.social.conversationInfo.guild

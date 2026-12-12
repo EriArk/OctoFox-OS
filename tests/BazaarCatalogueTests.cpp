@@ -14,6 +14,18 @@ class BazaarCatalogueTests : public QObject {
         return rows;
     }
 private slots:
+    void desktopGalleryTracksColumnsAndReturnsToTheOriginalLayout() {
+        BazaarCatalogue page;
+        QVERIFY(page.setProperty("galleryColumns",2));
+        page.dispatch(Action::Down); QCOMPARE(page.selection(),"search");
+        page.dispatch(Action::Down); QCOMPARE(page.selectedIndex(),0);
+        page.dispatch(Action::Right); QCOMPARE(page.selectedIndex(),1);
+        page.dispatch(Action::Up); QCOMPARE(page.selection(),"search");
+        page.dispatch(Action::Up); QCOMPARE(page.selection(),"official");
+        QVERIFY(page.setProperty("galleryColumns",1));
+        page.dispatch(Action::Right); QCOMPARE(page.selectedIndex(),1);
+        page.dispatch(Action::Up); QCOMPARE(page.selectedIndex(),0);
+    }
     void testAccountPreviewsStayLocalAndKeepTheirOwnDetails() {
         BazaarCatalogue page;QCOMPARE(page.rooms().size(),2);
         QCOMPARE(page.rooms()[0].toMap()["ownerName"].toString(),"Mika");

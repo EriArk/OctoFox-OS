@@ -195,18 +195,31 @@ bool BazaarCatalogue::dispatch(Action action) {
     }
     const int index=selectedIndex();
     const bool up=action==Action::Up||action==Action::ScrollUp, down=action==Action::Down||action==Action::ScrollDown;
-    if(index>=0) {
+    if (galleryColumns_ > 1 && index >= 0) {
+        const int col = index % galleryColumns_;
+        if (up) {
+            if (index < galleryColumns_) focus("search");
+            else focusRoom(index - galleryColumns_);
+        } else if (down) {
+            if (index - col + galleryColumns_ < visible_.size())
+                focusRoom(qMin(index + galleryColumns_, int(visible_.size()) - 1));
+            else if (more()) refresh(true);
+        } else if (action == Action::Left && col > 0) focusRoom(index - 1);
+        else if (action == Action::Right && col + 1 < galleryColumns_ && index + 1 < visible_.size()) focusRoom(index + 1);
+    } else if(index>=0) {
         if(up){if(index==0)focus("search");else focusRoom(index-1);}
         else if(down){if(index+1<visible_.size())focusRoom(index+1);else if(more())refresh(true);}
         else if(action==Action::Left)focus("official");
     } else if(selection_=="official") {
-        if(action==Action::Right) {
+        if (galleryColumns_ > 1 && down) focus("search");
+        else if(action==Action::Right) {
             int remembered=0;for(int i=0;i<visible_.size();++i)if("room:"+visible_[i].toMap().value("id").toString()==lastRoom_)remembered=i;
             focusRoom(remembered);
         } else if(up)focus("search");
     } else {
         const QStringList controls{"search","filter","create"};const int control=controls.indexOf(selection_);
-        if(down)focusRoom(0);
+        if (galleryColumns_ > 1 && up) focus("official");
+        else if(down)focusRoom(0);
         else if(action==Action::Left)focus(control<=0?"official":controls[control-1]);
         else if(action==Action::Right)focus(controls[qMin(2,control+1)]);
     }

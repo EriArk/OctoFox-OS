@@ -56,7 +56,7 @@ Item {
         text: root.person.name || "Invite"; font.family: Theme.displayFamily; font.pixelSize: root.small ? 11 : root.compact ? 15 : 19; color: Theme.ink
         elide: Text.ElideRight; textFormat: Text.PlainText }
     Text { visible: !root.small; y: circle.y+circle.height+(root.compact ? 26 : 34); width: parent.width; horizontalAlignment: Text.AlignHCenter
-        text: root.person.status || (root.person.seat ? "Free place" : "Invite friends"); font.pixelSize: root.compact ? 9 : 11; color: root.person.ready ? Theme.textColor("#467747") : Theme.muted
+        text: Theme.desktopLayout && root.person.key==="invite" ? "" : root.person.status || (root.person.seat ? "Free place" : "Invite friends"); font.pixelSize: root.compact ? 9 : 11; color: root.person.ready ? Theme.textColor("#467747") : Theme.muted
         elide: Text.ElideRight; textFormat: Text.PlainText }
     MouseArea { anchors.fill: parent; onClicked: root.activated() }
 }

@@ -6,6 +6,8 @@ Item {
     required property var shell
     readonly property var catalogue: shell.bazaar
     readonly property bool takesFocus: visible && shell.pairedNavigationAvailable && !shell.notificationsOpen
+    readonly property bool desktop: Theme.desktopLayout && height>=415
+    Binding { target: root.catalogue; property: "galleryColumns"; value: root.desktop && root.visible ? grid.columns : 1 }
     readonly property bool compact: width<850
     objectName: "bazaar-page"
     property var pointerTarget: null
@@ -26,7 +28,9 @@ Item {
         enabled: root.takesFocus
         BazaarCard {
             id: official; objectName: "bazaar-official"
-            x: 0; y: 4; width: Math.floor(parent.width*.43); height: parent.height-8
+            x: 0; y: 4; width: root.desktop ? parent.width : Math.floor(parent.width*.43)
+            height: root.desktop ? Math.min(235,parent.height*.35) : parent.height-8
+            banner: root.desktop
             official: true; compact: root.compact
             entry: ({title:"Festival Park",cover:"qrc:/bazaar/official.png",walkthrough:root.catalogue.walkthroughAvailable})
             selected: root.takesFocus && root.catalogue.selection==="official"
@@ -34,7 +38,8 @@ Item {
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: point => root.showOptions("official",point.scenePosition) }
         }
         Item {
-            id: players; x: official.width+16; y: 4; width: parent.width-x; height: parent.height-8
+            id: players; x: root.desktop ? 0 : official.width+16; y: root.desktop ? official.height+20 : 4
+            width: parent.width-x; height: parent.height-y-(root.desktop ? 17 : 4)
             Row {
                 id: toolbar; width: parent.width; height: 32; spacing: 7
                 CapButton {
@@ -63,7 +68,9 @@ Item {
                 y: toolbar.height+10; width: parent.width; height: parent.height-y-directoryStatus.height
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 model: root.catalogue.rooms
-                cellWidth: width; cellHeight: Math.max(root.compact ? 158 : 172,Math.floor(height/2))
+                readonly property int columns: root.desktop ? Math.max(2,Math.min(4,Math.floor(width/470))) : 1
+                cellWidth: width/columns
+                cellHeight: root.desktop ? Math.max(176,Math.min(230,height)) : Math.max(root.compact ? 158 : 172,Math.floor(height/2))
                 currentIndex: root.catalogue.selectedIndex
                 cacheBuffer: cellHeight
                 ScrollBar.vertical: ScrollBar {
@@ -78,7 +85,7 @@ Item {
                     BazaarCard {
                         objectName: "bazaar-room-"+modelData.id
                         width: parent.width-10; height: parent.height-10
-                        entry: modelData; compact: root.compact; horizontal: true
+                        entry: modelData; compact: root.compact || (root.desktop && width<530); horizontal: true
                         selected: root.takesFocus && root.catalogue.selection==="room:"+modelData.id
                         onActivated: root.catalogue.activate("room:"+modelData.id)
                         TapHandler { acceptedButtons: Qt.RightButton; onTapped: point => root.showOptions("room:"+modelData.id, point.scenePosition) }

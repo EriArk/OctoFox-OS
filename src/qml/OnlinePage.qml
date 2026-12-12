@@ -11,9 +11,9 @@ Item {
     Binding { delayed: true; target: root.shell.bazaar; property: "active"; value: root.visible && root.shell.onlineFace === "bazaar" }
     Item {
         id: sections; objectName: "chat-navigation-rail"
-        visible: root.chats; x: 6; y: 5; width: 76
-        height: Theme.desktopLayout ? Math.min(352, parent.height-Theme.adventureCutoutHeight-10) : parent.height-Theme.adventureCutoutHeight-10
-        readonly property real rowHeight: Math.min(62,(height-22)/5)
+        visible: root.chats; x: 6; y: 5; width: Theme.desktopLayout ? 104 : 76
+        height: Theme.desktopLayout ? Math.min(416, parent.height-Theme.adventureCutoutHeight-10) : parent.height-Theme.adventureCutoutHeight-10
+        readonly property real rowHeight: Math.min(Theme.desktopLayout ? 76 : 62,(height-22)/5)
         enabled: !root.shell.social.menu.length && !root.shell.keyboard.open && !root.shell.quickAppsOpen && !root.shell.notificationsOpen
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.divider }
         Rectangle { x: 16; y: sections.rowHeight+5; width: parent.width-32; height: 1; color: Theme.divider }
@@ -37,11 +37,13 @@ Item {
                     border.width: root.shell.chatNavigationFocused && section.selected ? 2 : 0; border.color: Theme.focusGlow
                 }
                 MenuGlyph { anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: section.selected ? -7 : 0
+                    anchors.verticalCenterOffset: Theme.desktopLayout ? -8 : section.selected ? -7 : 0
                     width: Math.min(32,section.height-16); height: width; glyph: section.modelData.icon
                     ink: section.selected ? Theme.ink : Theme.muted }
                 Text { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 4 }
-                    visible: section.selected; text: section.modelData.name; color: Theme.ink; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight }
+                    visible: Theme.desktopLayout || section.selected; text: section.modelData.name
+                    color: section.selected || !Theme.desktopLayout ? Theme.ink : Theme.muted
+                    font.pixelSize: Theme.desktopLayout ? 12 : 10; font.bold: Theme.desktopLayout && section.selected; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight }
                 Rectangle { objectName: "chat-badge-"+section.modelData.id; visible: section.unread>0
                     anchors.right: parent.right; anchors.rightMargin: 2; y: 2; width: badge.implicitWidth+8; height: 17; radius: 8; color: Theme.pink
                     Text { id: badge; anchors.centerIn: parent; text: section.unread>99 ? "99+" : section.unread; color: Theme.ink; font.pixelSize: 10; font.bold: true } }

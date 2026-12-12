@@ -3,6 +3,7 @@ import QtQuick
 Rectangle {
     id: root
     required property var entry
+    property bool banner: false
     property bool official: false
     property bool horizontal: false
     property bool selected: false
@@ -17,11 +18,11 @@ Rectangle {
     Accessible.name: (entry.title || "Bazaar") + ", " + (official ? "Official" : (entry.ownerName || "")) + (entry.preview===true ? (entry.walkthrough ? ", local test world, in development" : ", test placeholder, in development") : "")
     Accessible.onPressAction: root.activated()
     Item {
-        id: art; x: 4; y: 4; width: root.horizontal ? Math.floor(parent.width*.44) : parent.width-8; height: root.horizontal ? parent.height-8 : Math.max(24,parent.height-root.captionHeight-5); clip: true
+        id: art; x: 4; y: 4; width: root.banner ? Math.floor(parent.width*.68) : root.horizontal ? Math.floor(parent.width*.44) : parent.width-8; height: root.horizontal || root.banner ? parent.height-8 : Math.max(24,parent.height-root.captionHeight-5); clip: true
         Rectangle { anchors.fill: parent; color: Theme.selection }
         Image {
             id: cover; anchors.fill: parent; source: root.entry.cover || ""
-            sourceSize.width: root.official ? 800 : 420; sourceSize.height: root.official ? 700 : 260
+            sourceSize.width: root.banner ? 1280 : root.official ? 800 : 420; sourceSize.height: root.official ? 700 : 260
             asynchronous: true; fillMode: Image.PreserveAspectCrop
         }
         MenuGlyph {
@@ -40,7 +41,9 @@ Rectangle {
     }
     Column {
         visible: !root.horizontal
-        x: root.official ? 18 : 12; y: art.y+art.height+(root.official ? 13 : 8); width: parent.width-(root.official ? 36 : 24); spacing: root.official ? 7 : 4
+        x: root.banner ? art.width+26 : root.official ? 18 : 12
+        y: root.banner ? (parent.height-height)/2 : art.y+art.height+(root.official ? 13 : 8)
+        width: root.banner ? parent.width-x-22 : parent.width-(root.official ? 36 : 24); spacing: root.official ? 7 : 4
         Text {
             width: parent.width-(root.official ? 0 : 18); text: root.entry.title || "Bazaar"; textFormat: Text.PlainText
             font.family: Theme.displayFamily; font.pixelSize: root.official ? (root.compact ? 26 : 30) : (root.compact ? 14 : 16)
@@ -80,7 +83,7 @@ Rectangle {
                 Rectangle { width:20;height:20;radius:10;color:Theme.green
                     Text { anchors.centerIn:parent;text:(root.entry.ownerName || "?").slice(0,1).toUpperCase();font.pixelSize:11;font.bold:true;color:Theme.ink;textFormat:Text.PlainText }
                 }
-                Text { height:20;verticalAlignment:Text.AlignVCenter;text:root.entry.ownerName || "Player";textFormat:Text.PlainText;font.pixelSize:12;color:Theme.muted }
+                Text { width: Theme.desktopLayout ? parent.parent.width-26 : implicitWidth; elide: Text.ElideRight; height:20;verticalAlignment:Text.AlignVCenter;text:root.entry.ownerName || "Player";textFormat:Text.PlainText;font.pixelSize:12;color:Theme.muted }
             }
             Text { width:parent.width;text:root.entry.description || "A player-owned place to meet and trade.";textFormat:Text.PlainText;font.pixelSize:root.compact?11:12;color:Theme.muted;wrapMode:Text.WordWrap;maximumLineCount:2;elide:Text.ElideRight }
         }

@@ -16,6 +16,7 @@ class BazaarCatalogue final : public QObject {
     Q_PROPERTY(bool walkthroughAvailable READ walkthroughAvailable NOTIFY changed)
     Q_PROPERTY(QVariantList rooms READ rooms NOTIFY rowsChanged)
     Q_PROPERTY(QString selection READ selection NOTIFY changed)
+    Q_PROPERTY(int galleryColumns MEMBER galleryColumns_)
     Q_PROPERTY(int selectedIndex READ selectedIndex NOTIFY changed)
     Q_PROPERTY(QString search READ search NOTIFY changed)
     Q_PROPERTY(bool favoritesOnly READ favoritesOnly NOTIFY changed)
@@ -125,6 +126,7 @@ private:
     QVariantList all_, visible_, realms_;
     QSet<QString> favorites_;
     bool favoritesOnly_=false;
+    int galleryColumns_=1;
     qreal scroll_=0;
     int realmIndex_=0;
 };

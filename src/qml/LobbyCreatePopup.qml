@@ -3,13 +3,14 @@ import QtQuick
 Item {
     id: root
     required property var social
+    readonly property bool desktop: Theme.desktopLayout
     readonly property var form: social.lobbyDraft
     visible: social.lobbyCreateOpen
     objectName: "lobby-create-popup"
     Rectangle { anchors.fill: parent; color: Theme.surfaceColor("#80152728") }
     MouseArea { anchors.fill: parent; onClicked: root.social.cancelLobbyDraft(); onWheel: wheel => wheel.accepted=true }
     Panel {
-        anchors.centerIn: parent; width: Math.min(450,parent.width-32); height: Math.min(390,parent.height-12)
+        anchors.centerIn: parent; width: Math.min(root.desktop ? 565 : 450,parent.width-32); height: Math.min(root.desktop ? (root.form.type==="local" ? 354 : 458) : 390,parent.height-(root.desktop ? 40 : 12))
         MouseArea { anchors.fill: parent; onWheel: wheel => wheel.accepted=true }
         Text { x: 25; y: 20; text: "Create lobby"; font.family: Theme.displayFamily; font.pixelSize: 26; color: Theme.ink }
         Text { anchors.right: parent.right; anchors.rightMargin: 20; y: 16; width: 28; height: 30; text: "×"; color: Theme.muted; font.pixelSize: 28; horizontalAlignment: Text.AlignHCenter
@@ -28,9 +29,23 @@ Item {
                 Item { required property var modelData; required property int index; width: parent.width; visible: modelData.key!=="access" || root.form.type!=="local"; height: visible?43:0
                     Rectangle { anchors.fill: parent; radius: 9; color: Qt.tint(Theme.paper,Qt.rgba(modelData.tint.r,modelData.tint.g,modelData.tint.b,.30)); border.color: root.form.focus===index?Theme.focusGlow:Qt.rgba(Theme.rim.r,Theme.rim.g,Theme.rim.b,.45); border.width: root.form.focus===index?2:1 }
                     Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: modelData.label; color: Theme.muted; font.pixelSize: 12 }
-                    Text { x: 84; width: parent.width-x-27; anchors.verticalCenter: parent.verticalCenter; text: modelData.value; textFormat: Text.PlainText; elide: Text.ElideRight; font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink }
-                    Text { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: "›"; color: Theme.muted; font.pixelSize: 21 }
-                    MouseArea { anchors.fill: parent; onClicked: root.social.lobbyDraftAction(modelData.key) }
+                    Text { visible: !connection.visible; x: 84; width: parent.width-x-27; anchors.verticalCenter: parent.verticalCenter; text: modelData.value; textFormat: Text.PlainText; elide: Text.ElideRight; font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink }
+                    Text { visible: !connection.visible; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: "›"; color: Theme.muted; font.pixelSize: 21 }
+                    MouseArea { anchors.fill: parent; enabled: !connection.visible; onClicked: root.social.lobbyDraftAction(modelData.key) }
+                    Row {
+                        id: connection; visible: root.desktop && modelData.key==="type"
+                        x: 104; y: 5; width: parent.width-x-8; spacing: 8
+                        Repeater {
+                            model: ["online","local"]
+                            CapButton {
+                                required property string modelData
+                                width: (connection.width-8)/2; height: 32; centered: true; claimsFocus: false
+                                label: modelData==="local" ? "Local · same network" : "Online"; textSize: 13
+                                tint: root.form.type===modelData ? Theme.blue : Theme.paper
+                                onActivated: if (root.form.type!==modelData) root.social.lobbyDraftAction("type")
+                            }
+                        }
+                    }
                 }
             }
             Item { width: parent.width; visible: root.form.type!=="local"; height: visible?41:0

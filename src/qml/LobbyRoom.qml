@@ -11,15 +11,21 @@ Item {
     readonly property var spectators: social.lobbySpectators
     readonly property bool expanded: social.lobbyChatExpanded
     readonly property bool focused: takesFocus && !social.lobbyChatFocused
-    readonly property real margin: 18
+    readonly property bool desktop: Theme.desktopLayout && height>=400
+    readonly property real margin: desktop ? 24 : 18
     readonly property bool compact: height < 340
     objectName: "lobby-room"
     function selected(key) { return focused && social.lobbyRoomFocus === key }
     function indexOf(rows,key) { for(let i=0;i<rows.length;i++)if(rows[i].key===key)return i;return -1 }
     Item {
         id: gathering; visible: !root.expanded; x: root.margin; y: 10
-        width: root.width*(root.room.type==="local"?1:.655)-root.margin*2; height: root.height-22
-        Text { id: title; width: parent.width-115; height: 30; text: root.room.title || "Our lobby"
+        width: root.width*(root.room.type==="local"?1:.655)-root.margin*2; height: root.height-(root.desktop ? 43 : 22)
+        SocialIconButton {
+            visible: root.desktop; objectName: "lobby-back-to-catalogue"
+            icon: "arrow-left"; label: "Back to catalogue"; tint: Theme.blue
+            onClicked: root.social.lobbyAction("browse")
+        }
+        Text { id: title; x: root.desktop ? 42 : 0; width: parent.width-x-115; height: 30; text: root.room.title || "Our lobby"
             font.family: Theme.displayFamily; font.pixelSize: 24; color: Theme.ink; elide: Text.ElideRight; textFormat: Text.PlainText }
         SocialIconButton { objectName: "lobby-room-menu"; anchors.right: parent.right; y: 0; icon: "dots-three"; label: "Room options"
             onClicked: { root.menuAnchored(this); root.social.lobbyAction("room-menu") } }
@@ -30,7 +36,7 @@ Item {
             Accessible.onPressAction: root.social.lobbyAction("leave-confirm")
         }
         Item {
-            id: showcase; y: root.compact ? 30 : 36; width: parent.width; height: root.compact ? 50 : 64
+            id: showcase; y: root.desktop ? 46 : root.compact ? 30 : 36; width: parent.width; height: root.desktop ? Math.min(124,root.height*.21) : root.compact ? 50 : 64
             objectName: "lobby-room-game"
             Rectangle { anchors.fill: parent; radius: 10; color: Theme.rim; opacity: .09 }
             Rectangle { anchors.fill: parent; radius: 10; color: "transparent"; border.width: root.selected("game") ? 1 : 0; border.color: Theme.focusGlow }
@@ -40,12 +46,12 @@ Item {
                 Image { anchors.fill: parent; anchors.margins: 3; source: root.game.cover || ""; asynchronous: true; fillMode: Image.PreserveAspectFit }
                 MenuGlyph { anchors.centerIn: parent; width: 29; height: 29; glyph: "game-controller"; visible: !root.game.cover }
             }
-            Column { x: cover.x+cover.width+14; y: root.compact ? 3 : root.game.id ? 5 : 11; width: parent.width-x-(root.game.canStart ? 144 : 14)-(root.game.canConfigureConnection ? 36 : 0); spacing: root.compact ? 1 : 2
-                Text { width: parent.width; text: root.game.title || "Choosing Together"; color: Theme.ink; font.family: Theme.displayFamily; font.pixelSize: root.compact ? 17 : 20; elide: Text.ElideRight; textFormat: Text.PlainText }
+            Column { x: cover.x+cover.width+14; y: root.desktop ? (parent.height-height)/2 : root.compact ? 3 : root.game.id ? 5 : 11; width: parent.width-x-(root.game.canStart ? 144 : 14)-(root.game.canConfigureConnection ? 36 : 0); spacing: root.compact ? 1 : 2
+                Text { width: parent.width; text: root.game.title || "Choosing Together"; color: Theme.ink; font.family: Theme.displayFamily; font.pixelSize: root.desktop ? 24 : root.compact ? 17 : 20; elide: Text.ElideRight; textFormat: Text.PlainText }
                 Text { width: parent.width; visible: !!root.game.id; text: (root.game.platform || "")+"  ·  "+root.game.modeLabel
-                    color: Theme.muted; font.pixelSize: root.compact ? 9 : 11; elide: Text.ElideRight; textFormat: Text.PlainText }
+                    color: Theme.muted; font.pixelSize: root.desktop ? 13 : root.compact ? 9 : 11; elide: Text.ElideRight; textFormat: Text.PlainText }
                 Text { width: parent.width; text: root.game.canImport ? "＋ Import your game  ›" : root.game.id ? root.game.status : "Choose a game ›"
-                    color: Theme.muted; font.pixelSize: root.compact ? 9 : 10; elide: Text.ElideRight; textFormat: Text.PlainText }
+                    color: Theme.muted; font.pixelSize: root.desktop ? 13 : root.compact ? 9 : 10; elide: Text.ElideRight; textFormat: Text.PlainText }
             }
             MouseArea { anchors.fill: parent; onClicked: root.social.activateLobbyRoom("game") }
             SocialIconButton { objectName: "lobby-connection-settings"; visible: !!root.game.canConfigureConnection
@@ -61,7 +67,7 @@ Item {
         Text { id: time; y: showcase.y+showcase.height+4; width: parent.width; height: visible ? (root.compact ? 12 : 16) : 0
             visible: root.room.type==="local" || !!root.room.startsAt || !!root.room.connection
             text: root.room.connection || (root.room.type==="local"?"Local · same network · no chat or voice":("Gathering · "+Qt.formatDateTime(new Date((root.room.startsAt || 0)*1000),"ddd d MMM, HH:mm")))
-            font.pixelSize: root.compact ? 9 : 11; color: Theme.muted; elide: Text.ElideRight; textFormat: Text.PlainText }
+            font.pixelSize: root.desktop ? 13 : root.compact ? 9 : 11; color: Theme.muted; elide: Text.ElideRight; textFormat: Text.PlainText }
         Item { id: stage; objectName: "lobby-player-stage"; x: 0; y: time.y+time.height+5; width: parent.width
             height: Math.max(80,(disclosure.visible ? disclosure.y : actions.y)-y-9)
             GridView {
@@ -88,9 +94,9 @@ Item {
                     Accessible.onPressAction: root.social.activateLobbyRoom(modelData.key)
                 }
             }
-            ListView { id: seats; visible: root.players.length<=5; anchors.centerIn: parent; width: parent.width-16; height: Math.min(parent.height,170); orientation: ListView.Horizontal; spacing: 8; clip: true
+            ListView { id: seats; visible: root.players.length<=5; anchors.centerIn: parent; width: parent.width-16; height: Math.min(parent.height,root.desktop ? 208 : 170); orientation: ListView.Horizontal; spacing: 8; clip: true
                 model: root.players; currentIndex: root.indexOf(root.players,root.social.lobbyRoomFocus)
-                readonly property real cellWidth: Math.min(130,(width-24)/Math.min(4,Math.max(2,count)))
+                readonly property real cellWidth: root.desktop ? Math.min(170,(width-32)/Math.max(2,count)) : Math.min(130,(width-24)/Math.min(4,Math.max(2,count)))
                 readonly property real sideSpace: Math.max(0,(width-count*cellWidth-Math.max(0,count-1)*spacing)/2)
                 header: Item { width: seats.sideSpace; height: 1 }
                 footer: Item { width: seats.sideSpace; height: 1 }
@@ -136,7 +142,7 @@ Item {
         }
     }
     Rectangle { visible: !root.expanded && root.room.type!=="local"; x: root.width*.655; y: 18; width: 1; height: root.height-45; color: Theme.rim; opacity: .40 }
-    Item { id: chat; visible: root.room.type!=="local"; x: root.expanded ? root.margin : root.width*.655+root.margin; y: 10; width: root.width-x-root.margin; height: root.height-32
+    Item { id: chat; visible: root.room.type!=="local"; x: root.expanded ? root.margin : root.width*.655+root.margin; y: 10; width: root.width-x-root.margin; height: root.height-(root.desktop ? 43 : 32)
         Text { text: root.social.lobbySpectatorChat ? "Spectator chat" : "Room chat"; font.family: Theme.displayFamily; font.pixelSize: 20; color: Theme.ink }
         Item { objectName: "lobby-expand-chat"; anchors.right: parent.right; width: 32; height: 32
             enabled: root.social.lobbyChatVisible; opacity: enabled ? 1 : .35

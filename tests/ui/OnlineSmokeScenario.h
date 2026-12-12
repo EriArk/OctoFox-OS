@@ -25,7 +25,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
     const bool pointerOnly=qEnvironmentVariableIsSet("TRAINEROS_POINTER_SMOKE");
     const bool systemOnly=pointerOnly || qEnvironmentVariableIsSet("TRAINEROS_SYSTEM_PANELS_SMOKE");
     const auto appState=systemOnly?std::make_shared<QTemporaryDir>():nullptr;
-    auto step=std::make_shared<int>(pointerOnly?280:systemOnly?240:qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE")?100:collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(systemOnly?1250:700);
+    auto step=std::make_shared<int>(qEnvironmentVariableIsSet("TRAINEROS_DESKTOP_ONLINE_SMOKE")?350:pointerOnly?280:systemOnly?240:qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE")?100:collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(systemOnly?1250:700);
     auto grantSupport=std::make_shared<std::function<void()>>();
     auto pauseInventory=std::make_shared<bool>(false);
     auto heldInventory=std::make_shared<trainer::BackendAccount::Reply>();
@@ -56,6 +56,96 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             capture("context-"+name);
         };
         switch((*step)++) {
+        case 350: {
+            window->resize(1440,900);
+            auto* social=shell.social();
+            trainer::HomeSocialFixture::isolateProvider(*social);
+            shell.openOnlineFace("lobby");
+            QVariantList rooms, friends, communities;
+            QStringList names{"Mika","Ren","Sol","June","Lio","Kit"};
+            QStringList titles{"Sunset circuit","Afternoon break","The practice room","Open table","Sunday league","Newcomers"};
+            for(int i=0;i<6;++i) {
+                const auto id=QString::number(i+2);
+                friends.append(QVariantMap{{"id",id},{"name",names[i]},{"type",i==5?3:1},{"presence",i%2?"offline":"online"}});
+                communities.append(QVariantMap{{"id",id},{"name",titles[i]},{"kind","community"}});
+                rooms.append(QVariantMap{{"lobby",id},{"owner",id},{"title",titles[i]},{"name",names[i]},
+                    {"topic",i%2?"party-games":"racing"},{"access",i%3?"public":"approval"},
+                    {"seats",4},{"available",i%3+1},{"expires",QDateTime::currentSecsSinceEpoch()+600},
+                    {"game",QVariantMap{{"title",i%2?"Pocket Golf":"Micro Rally"},{"platform","Crates"}}}});
+            }
+            trainer::HomeSocialFixture::publish(*social,{{"state","connected"},{"userId","1"},{"name","Player"},
+                {"friends",friends},{"communities",communities},{"lobbyDirectory",QVariantMap{{"rows",rooms}}},
+                {"channel","dm"},{"chats",QVariantList{trainer::HomeSocialFixture::chat("dm","2","Mika")}},
+                {"messages",QVariantList{QVariantMap{{"id","m1"},{"author","2"},{"name","Mika"},{"text","Ready for another round?"}}}}});
+            QTest::mouseMove(window,{10,10});
+            break;
+        }
+        case 351:
+            if (auto* card=find("lobby-card-1"))
+                QTest::mouseMove(window,card->mapToScene(card->boundingRect().center()).toPoint());
+            break;
+        case 352:
+            check(find("desktop-room-preview") && shell.social()->lobbyFocus()==2 && shell.social()->menu().isEmpty(),"Preview without joining");
+            capture("desktop-lobby");click("lobby-create",Qt::LeftButton);break;
+        case 353: {
+            auto* social=shell.social();
+            check(social->lobbyCreateOpen(),"Create from catalogue");capture("desktop-create");
+            social->setLobbyGames({QVariantMap{{"key","race"},{"id","race"},{"title","Micro Rally"},{"platform","crates"},{"mode","netplay"},{"seats",4}},
+                QVariantMap{{"key","golf"},{"id","golf"},{"title","Pocket Golf"},{"platform","crates"},{"mode","netplay"},{"seats",2}}});
+            social->openLobbyPicker();break;
+        }
+        case 354:
+            check(find("lobby-picker-games"),"Desktop picker");
+            click("lobby-picker-mode-0",Qt::LeftButton);break;
+        case 355:
+            check(shell.social()->lobbyPicker()["choices"].toList().size()==1,"Mode added to proposal strip");
+            capture("desktop-picker");shell.social()->lobbyPickerAction("cancel");shell.social()->cancelLobbyDraft();
+            shell.openOnlineFace("bazaar");break;
+        case 356:
+            capture("desktop-bazaar");
+            check(shell.bazaar()->property("galleryColumns").toInt()>=2,"Bazaar gallery");
+            shell.openOnlineFace("chats");shell.selectChatFace("chats");break;
+        case 357:
+            capture("desktop-messages");shell.selectChatFace("contacts");break;
+        case 358:
+            check(find("desktop-social-gallery"),"Friends gallery");
+            capture("desktop-friends");shell.dispatch(Action::Down);shell.dispatch(Action::Right);break;
+        case 359:
+            check(shell.social()->galleryCanMoveLeft(),"Horizontal navigation in gallery");
+            shell.dispatch(Action::Left);check(!shell.chatNavigationFocused(),"Move within gallery before leaving it");
+            shell.selectChatFace("communities");break;
+        case 360:
+            capture("desktop-communities");window->resize(960,540);break;
+        case 361:
+            check(!find("desktop-social-gallery") && find("social-people") && shell.social()->property("galleryColumns")==1,
+                  "Compact layout restores the original list");
+            capture("compact-communities");window->resize(1280,720);
+            shell.openOnlineFace("lobby");shell.social()->createAnotherLobby();shell.social()->submitLobbyDraft();break;
+        case 362:
+            check(find("lobby-back-to-catalogue"),"Joined room opens");
+            capture("desktop-room");click("lobby-back-to-catalogue",Qt::LeftButton);break;
+        case 363:
+            check(find("lobby-catalogue") && !shell.social()->myLobbies().isEmpty(),"Browse without leaving the room");
+            capture("desktop-lobby-720");shell.openOnlineFace("chats");shell.selectChatFace("groups");
+            trainer::HomeSocialFixture::publish(*shell.social(),{{"state","connected"},{"userId","1"},{"channel","group"},
+                {"chats",QVariantList{QVariantMap{{"id","group"},{"kind","groups"},{"name","Weekend crew"}}}},
+                {"messages",QVariantList{QVariantMap{{"id","m2"},{"author","2"},{"name","Mika"},{"text","One more race?"}}}}});
+            break;
+        case 364: {
+            check(find("desktop-chat-play"),"Group conversation offers existing Together flow");
+            capture("desktop-groups");shell.selectChatFace("friends");
+            auto* social=shell.social();
+            social->setSearchKind("people");
+            social->editSearch();shell.keyboard()->insertText("Mi");shell.keyboard()->pressKey(Qt::Key_Return);
+            QVariantList people;
+            for (const auto& name : QStringList{"Mika","Mio","Mila","Mira","Miko","Minnie"})
+                people.append(QVariantMap{{"id",name},{"name",name},{"kind","person"},{"tag","@"+name.toLower()}});
+            trainer::HomeSocialFixture::publish(*social,{{"state","connected"},{"userId","1"},{"searchResults",people}});
+            break;
+        }
+        case 365:
+            check(shell.social()->property("galleryColumns")==2 && !shell.social()->query().isEmpty(),"Desktop people search");
+            capture("desktop-search");break;
         case 0: window->resize(1280,720);shell.goToPage(0);shell.openOnlineFace("lobby");break;
         case 1:
             check(shell.primaryId()=="online" && shell.socialActive(),"Lobby entry");

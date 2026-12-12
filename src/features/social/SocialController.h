@@ -24,6 +24,7 @@ class NativeActivityProvider;
 class SocialController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool contacts READ contacts NOTIFY changed)
+    Q_PROPERTY(int galleryColumns MEMBER galleryColumns_)
     Q_PROPERTY(QString peopleFilter READ peopleFilter NOTIFY changed)
     Q_PROPERTY(QString communityTitle READ communityTitle NOTIFY changed)
     Q_PROPERTY(bool communityOpen READ communityOpen NOTIFY changed)
@@ -289,6 +290,8 @@ public:
     int messageIndex() const {return messageFocus_;}
     bool reading() const {return reading_;}
     bool sectionRoot() const;
+    bool galleryCanMoveLeft() const;
+    Q_INVOKABLE void previewLobby(const QString& selection);
     int conversationControl() const {return conversationControl_;}
     QStringList menu() const {return menu_;}
     int menuIndex() const {return menuFocus_;}
@@ -423,6 +426,7 @@ private:
     bool resettingSocial_=false;
     QString enterConversationPerson_,enterConversationChannel_;
     bool dispatchConversationControls(Action action);
+    int galleryColumns_=1;
     QString peopleFilter_,communityId_,socialSettingsKey_;
     QStringList pinnedPeople_,pinnedGroups_,pinnedCommunities_;
     QHash<QString,QVariantMap> faceRoutes_;

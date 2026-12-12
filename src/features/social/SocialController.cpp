@@ -719,6 +719,9 @@ QString SocialController::conversationName() const {
     for(const auto& c:snapshot_.value("chats").toList())if(c.toMap()["id"]==snapshot_["channel"])return c.toMap()["name"].toString();
     return "Conversation";
 }
+bool SocialController::galleryCanMoveLeft() const {
+    return galleryColumns_ > 1 && focus_ > 0 && focus_ % galleryColumns_ != 0;
+}
 bool SocialController::sectionRoot() const {
     if (!QStringList{"chats", "groups", "communities", "friends", "contacts"}.contains(face_) || reading_ || partyFocus_
         || !menu_.isEmpty() || stream_.active() || snapshot_["state"] == "authorizing") return false;
@@ -1605,6 +1608,21 @@ void SocialController::dispatch(Action action) {
         emit changed();return;
     }
 
+    if (galleryColumns_ > 1 && !reading_ &&
+        (face_ == "contacts" || (face_ == "communities" && !communityOpen()))) {
+        const int last = int(rows().size()) - 1;
+        const int col = focus_ % galleryColumns_;
+        if (action == Action::Up) focus_ = qMax(-1, focus_ - galleryColumns_);
+        else if (action == Action::Down) {
+            if (focus_ < 0) focus_ = qMin(0, last);
+            else if (focus_ - col + galleryColumns_ <= last) focus_ = qMin(last, focus_ + galleryColumns_);
+        } else if (action == Action::Left && galleryCanMoveLeft()) --focus_;
+        else if (action == Action::Right && focus_ >= 0 && col < galleryColumns_ - 1 && focus_ < last) ++focus_;
+        if (action == Action::Up || action == Action::Down || action == Action::Left || action == Action::Right) {
+            emit changed();
+            return;
+        }
+    }
     if(dispatchConversationControls(action)){emit changed();return;}
 
     if(action==Action::Up||action==Action::Down) {

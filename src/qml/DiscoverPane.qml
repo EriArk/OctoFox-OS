@@ -77,14 +77,18 @@ Item {
                 DiscoverCommunityCard { required property var modelData; required property int index; entry: modelData; compact: root.compact; width: (cards.width-24)/3; height: root.viewState.home?Math.min(212,cards.height):Math.min(186,(cards.height-12)/2); selected: root.takesFocus&&root.viewState.area==="results"&&root.social.searchFocus===root.viewState.page*root.viewState.pageSize+index; onActivated: root.social.activateSearch(root.viewState.page*root.viewState.pageSize+index) }
             }
         }
-        Column { id: people; y: 35; width: parent.width; spacing: 0; visible: !root.viewState.all&&!root.viewState.home&&!cards.visible
+        Grid { id: people; y: 35; width: parent.width; columns: Theme.desktopLayout ? 2 : 1; spacing: Theme.desktopLayout ? 10 : 0; visible: !root.viewState.all&&!root.viewState.home&&!cards.visible
             Repeater { model: people.visible?root.social.searchResults.slice(root.viewState.page*6,(root.viewState.page+1)*6):[]
-                Item { required property var modelData; required property int index; width: people.width; height: Math.min(58,(content.height-35)/6)
+                Item { required property var modelData; required property int index; width: (people.width-people.spacing)/people.columns
+                    height: Theme.desktopLayout ? Math.min(86,(content.height-55)/3) : Math.min(58,(content.height-35)/6)
+                    Rectangle { visible: Theme.desktopLayout; anchors.fill: parent; color: Theme.surface; border.color: Theme.divider; radius: 10 }
                     Rectangle { anchors.fill: parent; radius: 7; color: Theme.chassis; opacity: root.takesFocus&&root.viewState.area==="results"&&root.social.searchFocus===root.viewState.page*6+index ? .09 : 0 }
                     AccountAvatar { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 35; name: modelData.name; source: modelData.avatar || "" }
-                    Text { x: 58; y: 5; width: parent.width-180; text: modelData.name; color: Theme.ink; font.pixelSize: 17; elide: Text.ElideRight; textFormat: Text.PlainText }
-                    Text { x: 58; y: 29; text: modelData.tag || modelData.description || ""; color: Theme.muted; font.pixelSize: 11; textFormat: Text.PlainText }
-                    Text { anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 13 } text: modelData.kind==="request-tag"?(root.viewState.busy?"Sending…":modelData.action==="Sent"?"Request sent":"Send request ›"):modelData.detail || "Profile ›"; color: Theme.muted; font.pixelSize: 12 }
+                    Text { x: 58; y: Theme.desktopLayout ? parent.height/2-21 : 5; width: parent.width-180; text: modelData.name; color: Theme.ink; font.pixelSize: 17; elide: Text.ElideRight; textFormat: Text.PlainText }
+                    Text { x: 58; y: Theme.desktopLayout ? parent.height/2+4 : 29; width: Theme.desktopLayout ? parent.width-180 : implicitWidth; elide: Text.ElideRight; text: modelData.tag || modelData.description || ""; color: Theme.muted; font.pixelSize: 11; textFormat: Text.PlainText }
+                    Text { anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 13 }
+                        width: Theme.desktopLayout ? 106 : implicitWidth; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
+                        text: modelData.kind==="request-tag"?(root.viewState.busy?"Sending…":modelData.action==="Sent"?"Request sent":"Send request ›"):modelData.detail || "Profile ›"; color: Theme.muted; font.pixelSize: 12 }
                     Rectangle { x: 58; anchors.bottom: parent.bottom; width: parent.width-x-12; height: 1; color: Theme.chassis; opacity: .12 }
                     MouseArea { anchors.fill: parent; onClicked: root.social.activateSearch(root.viewState.page*6+index) }
                 }

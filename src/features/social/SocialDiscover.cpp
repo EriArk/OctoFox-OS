@@ -72,7 +72,7 @@ void SocialController::dispatchDiscover(Action action) {
         else if(action==Action::Up){if(discoverAll_&&recentFocus()>=3){selectRecent(recentFocus()-3);discoverPage_=recentFocus()/6;}else discoverArea_="search";}
         else if(action==Action::Down){if(discoverAll_){selectRecent(qMin(recentFocus()+3,int(recentPeople().size())-1));discoverPage_=recentFocus()/6;}else {discoverArea_="results";searchFocus_=searchResults().isEmpty()?-1:0;}}
     } else {
-        const int columns=home?3:searchKind_=="people"?1:3,count=searchResults().size(),pageSize=state["pageSize"].toInt();
+        const int columns=home?3:searchKind_=="people"?qMax(1,galleryColumns_):3,count=searchResults().size(),pageSize=state["pageSize"].toInt();
         if(action==Action::Confirm){if(count)activateSearch(searchFocus_);else runSearch();}
         else if(action==Action::Up){if(searchFocus_<columns)discoverArea_=home&&!recentPeople().isEmpty()?"recent":"search";else searchFocus_-=columns;}
         else if(action==Action::Down&&count)searchFocus_=qMin(count-1,searchFocus_+columns);

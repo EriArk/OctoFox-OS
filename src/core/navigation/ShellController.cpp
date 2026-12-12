@@ -2708,7 +2708,7 @@ void ShellController::dispatch(Action action) {
                 else if(action==Action::Back)goToPage(HomePage);
                 emit changed();
             } else if(onlineFace_=="chats" && social_.sectionRoot()
-                      && (action==Action::Back || (action==Action::Left && socialFace_!="friends"))) {
+                      && (action==Action::Back || (action==Action::Left && socialFace_!="friends" && !social_.galleryCanMoveLeft()))) {
                 chatNavigationFocused_=true;emit changed();
             } else social_.dispatch(action);
             return;

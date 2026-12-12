@@ -50,6 +50,15 @@ void SocialController::focusLobbyCard(int index) {
     if(index>0)lobbyLastRoom_=lobbySelection_;
     lobbyRailFocused_=false;
 }
+void SocialController::previewLobby(const QString& selection) {
+    const auto rows = lobbyRows();
+    for (int i = 1; i < rows.size(); ++i) {
+        if (rows[i].toMap()["selection"] != selection) continue;
+        focusLobbyCard(i);
+        emit changed();
+        return;
+    }
+}
 void SocialController::activateLobbyRail(int index) {
     const auto categories=QStringList{QString()}+lobbyDirectory::publicationTopics();
     if(index<0||index>categories.size()+2)return;
