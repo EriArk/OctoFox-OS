@@ -51,7 +51,7 @@ Panel {
         Rectangle { anchors.fill: parent; radius: action.glyph ? width/2 : 5; color: action.focused ? Theme.selection : pointer.containsMouse ? Theme.surface : action.background; border.width: action.focused ? 2 : 0; border.color: Theme.focus }
         Text { visible: !action.glyph; anchors.fill: parent; anchors.margins: 5; text: action.label; textFormat: Text.PlainText; color: action.focused || pointer.containsMouse ? root.accent : action.ink; font.pixelSize: action.textSize; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
         MenuGlyph { visible: !!action.glyph; anchors.centerIn: parent; width: 28; height: 28; glyph: action.glyph; ink: action.focused || pointer.containsMouse ? root.accent : action.ink }
-        ToolTip.visible: !!glyph && available && root.shell.profileContentActive && (focused || pointer.containsMouse)
+        ToolTip.visible: visible && !!glyph && available && root.shell.profileContentActive && (focused || pointer.containsMouse)
         ToolTip.text: label
         ToolTip.delay: 650
         MouseArea { id: pointer; onPositionChanged: if (containsMouse) root.track(action, true, true); onContainsMouseChanged: root.track(action, containsMouse, true); anchors.fill: parent; hoverEnabled: true; enabled: action.available && root.shell.profileContentActive; onClicked: root.shell.activate(action.actionIndex,"profile") }
@@ -63,6 +63,12 @@ Panel {
             id: heading; width: parent.width; height: 34; visible: !root.browsing
             Text { text: "\u2039  Back"; font.family: Theme.brandFamily; font.pixelSize: 17; color: Theme.ink
                 MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: root.shell.pressButton("B") }
+            }
+            Text {
+                visible: Theme.desktopProfile
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: -4; font.family: Theme.displayFamily; font.pixelSize: 23; color: Theme.ink
+                text: ({inventory: "Inventory", outfits: "Wardrobe", prizes: "Hall of Fame"})[root.shell.profileRoute] || ""
             }
             SocialIconButton { id: close; anchors.right: parent.right; y: -6; icon: "x"; label: "Back"; onClicked: root.shell.pressButton("B") }
             Rectangle { y: 30; width: parent.width; height: 1; color: Theme.divider }

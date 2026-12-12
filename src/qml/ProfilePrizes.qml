@@ -25,43 +25,53 @@ Item {
         Text {anchors.centerIn:parent;text:parent.text;color:Theme.ink;font.pixelSize:11}
         MouseArea {anchors.fill:parent;enabled:root.active&&parent.allowed;onClicked:root.shell.activate(parent.actionIndex,"profile")}
     }
-    Text {id:title;text:"Hall of fame";color:Theme.ink;font.family:Theme.displayFamily;font.pixelSize:root.compact?26:32}
-    Text {y:title.height+5;text:(view.pending||0)>0?view.pending+" rewards waiting to be celebrated":"Your adventures, kept forever";font.pixelSize:12;color:Theme.muted}
-    ListView {
-        id:list;y:66;width:parent.width*.43;height:parent.height-y-76;clip:true;spacing:3
-        model:root.view.items||[];currentIndex:root.view.index||0
-        onCurrentIndexChanged:positionViewAtIndex(currentIndex,ListView.Contain)
-        delegate:Item {
-            required property var modelData;required property int index
-            width:list.width;height:59
-            Rectangle {anchors.fill:parent;radius:6;color:root.view.index===index?Theme.selection:"transparent";border.color:Theme.focus;border.width:root.shell.profileFocus>=100&&root.view.index===index?2:0}
-            PrizeEmblem {x:3;y:3;width:48;height:48;kind:modelData.kind}
-            Text {x:60;y:9;width:parent.width-x-8;text:modelData.title;textFormat:Text.PlainText;color:Theme.ink;font.pixelSize:12;elide:Text.ElideRight}
-            Text {x:60;y:31;width:parent.width-x-8;text:root.summary(modelData);color:Theme.muted;font.pixelSize:10;elide:Text.ElideRight}
-            MouseArea {anchors.fill:parent;enabled:root.active;onClicked:root.shell.activate(100+index,"profile")}
-        }
-        Text {anchors.centerIn:parent;width:parent.width-20;visible:!list.count;text:root.view.connected?"Your first level rewards and verified game trophies will appear here.":"Sign in to restore your rewards.";wrapMode:Text.WordWrap;color:Theme.muted;font.pixelSize:13;horizontalAlignment:Text.AlignHCenter}
+    Loader {
+        anchors.fill: parent
+        active: Theme.desktopProfile && root.visible
+        visible: active && !root.view.celebrating
+        sourceComponent: DesktopPrizeGallery { panel: root }
     }
-    Rectangle {x:list.width+16;y:66;width:1;height:list.height;color:Theme.divider}
     Item {
-        x:list.width+34;y:61;width:parent.width-x;height:parent.height-y-76
-        PrizeEmblem {id:emblem;anchors.horizontalCenter:parent.horizontalCenter;width:Math.min(parent.width*.48,root.compact?130:185);height:width;kind:root.selected.kind||"beaten"}
-        Text {id:name;y:emblem.height+4;width:parent.width;text:root.selected.title||"A place for your victories";textFormat:Text.PlainText;color:Theme.ink;font.pixelSize:root.compact?17:21;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap;maximumLineCount:2;elide:Text.ElideRight}
-        Text {y:name.y+name.height+9;width:parent.width;text:root.selected.id?root.summary(root.selected)+"\n"+(root.selected.slot?"Your permanent look slot is ready.\n":"")+((root.selected.kinds||[]).indexOf("workshop")>=0?"Supplies added to your inventory":(root.selected.kinds||[]).indexOf("clothing")>=0?"Clothing earned · prize item being prepared":String(root.selected.earned_at).slice(0,10)):"Level up, finish games and choose\nfive trophies for your profile shelf.";color:Theme.muted;font.pixelSize:12;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap}
+        anchors.fill: parent
+        visible: !Theme.desktopProfile
+        Text {id:title;text:"Hall of fame";color:Theme.ink;font.family:Theme.displayFamily;font.pixelSize:root.compact?26:32}
+        Text {y:title.height+5;text:(view.pending||0)>0?view.pending+" rewards waiting to be celebrated":"Your adventures, kept forever";font.pixelSize:12;color:Theme.muted}
+        ListView {
+            id:list;y:66;width:parent.width*.43;height:parent.height-y-76;clip:true;spacing:3
+            model:Theme.desktopProfile?[]:root.view.items||[];currentIndex:root.view.index||0
+            onCurrentIndexChanged:positionViewAtIndex(currentIndex,ListView.Contain)
+            delegate:Item {
+                required property var modelData;required property int index
+                width:list.width;height:59
+                Rectangle {anchors.fill:parent;radius:6;color:root.view.index===index?Theme.selection:"transparent";border.color:Theme.focus;border.width:root.shell.profileFocus>=100&&root.view.index===index?2:0}
+                PrizeEmblem {x:3;y:3;width:48;height:48;kind:modelData.kind}
+                Text {x:60;y:9;width:parent.width-x-8;text:modelData.title;textFormat:Text.PlainText;color:Theme.ink;font.pixelSize:12;elide:Text.ElideRight}
+                Text {x:60;y:31;width:parent.width-x-8;text:root.summary(modelData);color:Theme.muted;font.pixelSize:10;elide:Text.ElideRight}
+                MouseArea {anchors.fill:parent;enabled:root.active;onClicked:root.shell.activate(100+index,"profile")}
+            }
+            Text {anchors.centerIn:parent;width:parent.width-20;visible:!list.count;text:root.view.connected?"Your first level rewards and verified game trophies will appear here.":"Sign in to restore your rewards.";wrapMode:Text.WordWrap;color:Theme.muted;font.pixelSize:13;horizontalAlignment:Text.AlignHCenter}
+        }
+        Rectangle {x:list.width+16;y:66;width:1;height:list.height;color:Theme.divider}
+        Item {
+            x:list.width+34;y:61;width:parent.width-x;height:parent.height-y-76
+            PrizeEmblem {id:emblem;anchors.horizontalCenter:parent.horizontalCenter;width:Math.min(parent.width*.48,root.compact?130:185);height:width;kind:root.selected.kind||"beaten"}
+            Text {id:name;y:emblem.height+4;width:parent.width;text:root.selected.title||"A place for your victories";textFormat:Text.PlainText;color:Theme.ink;font.pixelSize:root.compact?17:21;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap;maximumLineCount:2;elide:Text.ElideRight}
+            Text {y:name.y+name.height+9;width:parent.width;text:root.selected.id?root.summary(root.selected)+"\n"+(root.selected.slot?"Your permanent look slot is ready.\n":"")+((root.selected.kinds||[]).indexOf("workshop")>=0?"Supplies added to your inventory":(root.selected.kinds||[]).indexOf("clothing")>=0?"Clothing earned · prize item being prepared":String(root.selected.earned_at).slice(0,10)):"Level up, finish games and choose\nfive trophies for your profile shelf.";color:Theme.muted;font.pixelSize:12;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap}
+        }
+        Row {
+            y:parent.height-70;spacing:12
+            Repeater {model:root.view.upcoming||[];delegate:Text {required property var modelData;text:"Lv "+modelData.level+(modelData.workshop?" · Fabrication supplies":" · Clothing")+(modelData.slot?" + look slot":"");font.pixelSize:10;color:Theme.muted}}
+        }
+        Row {
+            anchors.bottom:parent.bottom;anchors.bottomMargin:22;spacing:6
+            Link {actionIndex:0;text:root.view.busy?"Refreshing…":"Refresh"}
+            Link {actionIndex:1;text:"Celebrate ("+(root.view.pending||0)+")";allowed:(root.view.pending||0)>0}
+            Link {actionIndex:2;text:root.pinned()?"Remove from shelf":"Place on shelf";allowed:!!root.selected.trophy}
+            Link {actionIndex:3;text:"Earlier rewards";allowed:!!root.view.next_before}
+            Link {actionIndex:4;text:"Wardrobe"}
+        }
+        Text {anchors.bottom:parent.bottom;width:parent.width;text:root.view.status||(root.view.stale?"Saved collection · reconnect to refresh":"");color:Theme.muted;font.pixelSize:10;elide:Text.ElideRight}
     }
-    Row {
-        y:parent.height-70;spacing:12
-        Repeater {model:root.view.upcoming||[];delegate:Text {required property var modelData;text:"Lv "+modelData.level+(modelData.workshop?" · Fabrication supplies":" · Clothing")+(modelData.slot?" + look slot":"");font.pixelSize:10;color:Theme.muted}}
-    }
-    Row {
-        anchors.bottom:parent.bottom;anchors.bottomMargin:22;spacing:6
-        Link {actionIndex:0;text:root.view.busy?"Refreshing…":"Refresh"}
-        Link {actionIndex:1;text:"Celebrate ("+(root.view.pending||0)+")";allowed:(root.view.pending||0)>0}
-        Link {actionIndex:2;text:root.pinned()?"Remove from shelf":"Place on shelf";allowed:!!root.selected.trophy}
-        Link {actionIndex:3;text:"Earlier rewards";allowed:!!root.view.next_before}
-        Link {actionIndex:4;text:"Wardrobe"}
-    }
-    Text {anchors.bottom:parent.bottom;width:parent.width;text:root.view.status||(root.view.stale?"Saved collection · reconnect to refresh":"");color:Theme.muted;font.pixelSize:10;elide:Text.ElideRight}
     Item {
         id:celebration;anchors.fill:parent;visible:root.visible&&!!root.view.celebrating;z:10
         property real reveal:0

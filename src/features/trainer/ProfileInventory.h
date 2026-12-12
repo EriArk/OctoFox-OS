@@ -22,6 +22,7 @@ public:
     void close();
     void dispatch(Action action);
     void applySearch(QString text);
+    Q_INVOKABLE void filterText(const QString& text);
     Q_INVOKABLE void selectCategory(int index);
     Q_INVOKABLE void activate(int index);
     Q_INVOKABLE void control(int index);

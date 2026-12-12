@@ -155,6 +155,13 @@ void ProfileInventory::applySearch(QString text) {
     if(!searchPending_||searchOwner_!=owner_||searchAccount_!=account_)return;
     searchPending_=false;control_=-1;search_=text.trimmed().left(64);rebuild();
 }
+void ProfileInventory::filterText(const QString& text) {
+    if(!open_)return;
+    searchPending_=false;
+    const auto query=text.left(64);
+    if(search_==query)return;
+    search_=query;control_=-1;rebuild();
+}
 void ProfileInventory::clearSearch() {searchPending_=false;search_.clear();rebuild();}
 void ProfileInventory::dispatch(Action action) {
     if(action==Action::PreviousFace || action==Action::NextFace) {

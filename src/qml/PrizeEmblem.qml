@@ -4,6 +4,8 @@ Item {
     id:root
     property string kind: "beaten"
     property bool bright: false
+    property bool gallery: false
+    readonly property bool garment: kind==="outfit_slot" || kind==="clothing"
     Rectangle {
         anchors.centerIn:parent;width:parent.width*.72;height:width;radius:width/2
         rotation:-12;color:root.bright?"#263b48":"#26353c";border.color:"#a6bcb3";border.width:1
@@ -11,7 +13,15 @@ Item {
         Rectangle {anchors.fill:parent;anchors.margins:5;radius:width/2;color:"transparent";border.width:1;border.color:"#547477"}
         Rectangle {x:width*.17;y:height*.10;width:parent.width*.48;height:parent.height*.16;radius:height/2;rotation:-20;color:"#effff4";opacity:.13}
     }
+    MenuGlyph {
+        anchors.centerIn: parent
+        width: parent.width*.40; height: width
+        visible: root.gallery && root.kind!=="completed"
+        glyph: root.garment ? "shirt" : root.kind==="workshop" ? "boxes" : root.kind==="hardcore" ? "shield" : "trophy"
+        ink: root.garment ? "#b8e8cf" : root.kind==="workshop" ? "#abdbec" : "#ffd884"
+    }
     Canvas {
+        visible: !root.gallery || root.kind==="completed"
         anchors.fill:parent
         onWidthChanged:requestPaint()
         onHeightChanged:requestPaint()
@@ -23,5 +33,5 @@ Item {
             c.closePath();c.fill();c.stroke();c.fillStyle="#fff3ca";c.beginPath();c.arc(x+s*.25,y-s*.22,s*.025,0,Math.PI*2);c.fill();
         }
     }
-    Text {anchors.horizontalCenter:parent.horizontalCenter;y:parent.height*.76;text:root.kind==="outfit_slot"?"LOOK":root.kind==="clothing"?"WARDROBE":root.kind==="hardcore"?"HARDCORE":root.kind==="completed"?"100%":"VICTORY";color:"#f9df9f";font.pixelSize:Math.max(8,parent.width*.065);font.letterSpacing:2}
+    Text {visible: !root.gallery;anchors.horizontalCenter:parent.horizontalCenter;y:parent.height*.76;text:root.kind==="outfit_slot"?"LOOK":root.kind==="clothing"?"WARDROBE":root.kind==="hardcore"?"HARDCORE":root.kind==="completed"?"100%":"VICTORY";color:"#f9df9f";font.pixelSize:Math.max(8,parent.width*.065);font.letterSpacing:2}
 }

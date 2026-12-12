@@ -866,8 +866,13 @@ Window {
             Loader {
                 readonly property int inset: parent.height < 500 ? 12 : 20
                 anchors.centerIn: parent
-                width: Theme.desktopLayout ? Math.min(parent.width - inset * 2, 1440) : parent.width - inset * 2
-                height: Theme.desktopLayout ? Math.min(parent.height - inset * 2, 880) : parent.height - inset * 2
+                readonly property string route: shell.profileRoute
+                readonly property bool collection: route === "inventory" || route === "prizes"
+                readonly property bool bounded: Theme.desktopProfile && !shell.trainer.editing
+                readonly property int preferredWidth: route === "summary" ? 1000 : route === "outfits" ? 1100 : collection ? 1200 : 1440
+                readonly property int preferredHeight: route === "summary" ? 600 : route === "outfits" ? 660 : collection ? 700 : 880
+                width: Math.min(parent.width - inset * 2, bounded ? preferredWidth : Theme.desktopLayout ? 1440 : parent.width)
+                height: Math.min(parent.height - inset * 2, bounded ? preferredHeight : Theme.desktopLayout ? 880 : parent.height)
                 active: parent.visible
                 sourceComponent: PlayerProfilePanel { shell: shellController }
             }

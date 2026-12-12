@@ -2156,6 +2156,19 @@ void ShellController::dispatchProfile(Action action) {
             if(action==Action::Back||action==Action::Confirm)backendAccount_.closeCelebration(action==Action::Confirm);
             else if(action==Action::LocalAction)activateProfile(backendAccount_.prizes()["ceremony"].toMap()["slot"].toBool()?4:5);
         }else if(action==Action::Back){profileRoute_="summary";profileFocus_=11;}
+        else if(desktopPrizeGrid_) {
+            switch(action){
+            case Action::Left: emit prizeNavigation("left");break;
+            case Action::Right: emit prizeNavigation("right");break;
+            case Action::Up: emit prizeNavigation("up");break;
+            case Action::Down: emit prizeNavigation("down");break;
+            case Action::PreviousFace: emit prizeNavigation("previous");break;
+            case Action::NextFace: emit prizeNavigation("next");break;
+            case Action::Confirm: emit prizeNavigation("confirm");break;
+            case Action::LocalAction: emit prizeNavigation("actions");break;
+            default: break;
+            }
+        }
         else if(action==Action::Confirm)activateProfile(profileFocus_>=100?2:profileFocus_);
         else if(action==Action::Up||action==Action::Down) {
             const auto count=backendAccount_.prizes()["items"].toList().size();
@@ -2528,6 +2541,7 @@ void ShellController::dispatch(Action action) {
     if (action == Action::PreviousFace || action == Action::NextFace) {
         if(service_=="profile" && !menuOpen_ && !homeMenuOpen_ && !keyboard_.isOpen() && !drawerOpen_ && notice_.isEmpty()) {
             if(profileRoute_=="inventory" && profileContentActive())inventory_.dispatch(action);
+            else if(profileRoute_=="prizes" && desktopPrizeGrid_ && profileContentActive())dispatchProfile(action);
             else if(profileRoute_=="outfits"&&!trainer_.editing())outfits_.dispatch(action);
             else if(trainer_.avatarEditing())trainer_.dispatch(Action::Back,true);
             else if(profileRoute_=="summary" && !trainer_.editing())activateProfile(1);

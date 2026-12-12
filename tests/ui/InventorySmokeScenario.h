@@ -73,7 +73,16 @@ inline void startInventorySmoke(QQuickWindow* window,trainer::ShellController& s
         }
         case 61:
             check(inventory->property("gridColumns").toInt()==6,"Compact grid restores six columns");
-            click("inventory-search");*step=7;break;
+            click("inventory-search");
+            if(find("inventory-selected-art")){
+                check(window->activeFocusItem() && window->activeFocusItem()->objectName()=="inventory-search","Desktop search accepts typing");
+                for(auto key:{Qt::Key_T,Qt::Key_R,Qt::Key_E,Qt::Key_E})QTest::keyClick(window,key);
+                check(inventory->view()["items"].toList().size()==4,"Desktop search narrows items without submission");
+                QTest::keyClick(window,Qt::Key_Return);
+                inventory->clearSearch();
+                shell.dispatch(Action::ChangeView);
+            }
+            *step=7;break;
         case 7:
             check(shell.keyboard()->isOpen(),"Search uses shared keyboard");shell.keyboard()->insertText("treecko");shell.keyboard()->pressKey(Qt::Key_Return);break;
         case 8:
@@ -143,7 +152,9 @@ inline void startInventorySmoke(QQuickWindow* window,trainer::ShellController& s
         case 21:
             check(inventory->view()["selected"].toMap()["title"]=="Copper loach","Fishing shows the catch on the second page");
             capture("fishing-tab-800");
-            check(find("inventory-tabs")->width()==find("inventory-grid")->width(),"Tabs stop at the inventory grid");
+            if(find("inventory-selected-art"))
+                check(find("inventory-tabs")->width()==find("profile-inventory-page")->width(),"Desktop tabs span the inventory and inspector");
+            else check(find("inventory-tabs")->width()==find("inventory-grid")->width(),"Console tabs stop at the inventory grid");
             click("inventory-category-2");
             check(inventory->view()["category"].toInt()==2,"Touch selects a visible category");
             for(int i=0;i<3;++i)shell.dispatch(Action::NextFace);

@@ -120,6 +120,7 @@ public:
     Q_INVOKABLE void selectPrize(int index);
     Q_INVOKABLE void celebratePrizes();
     Q_INVOKABLE void closeCelebration(bool acknowledge=false);
+    Q_INVOKABLE void removeDisplayedTrophy(int gameId);
     Q_INVOKABLE void togglePrizeShelf(bool celebration=false);
     QVariantMap support() const;
     void refreshSupport();
@@ -161,6 +162,7 @@ private:
     bool validBazaar(const QJsonObject&) const;
     bool validBazaarDetails(const QJsonObject&) const;
     bool validOutfits(const QJsonObject&) const;
+    void updatePrizeShelf(int gameId, bool removeOnly, bool addOnly);
     bool adoptPrizes(const QJsonObject&,bool cached=false);
     void loadCommerce();
     void flushOutfits();

@@ -73,14 +73,37 @@ bool BackendAccount::adoptPrizes(const QJsonObject& value,bool cached) {
             for(const auto g:grants){const auto row=g.toObject();if(row["player_id"]!=player||QUuid(row["id"].toString()).isNull())return false;}
         }
     }
+    // A new distinction can change the representative grant of a game.
+    // Keep the group selected across refreshes, never a previous player's index.
+    const bool sameOwner=prizeSnapshot_["player_id"]==player;
+    const auto previous=collection(prizeSnapshot_).at(prizeIndex_).toObject();
+    const auto groups=collection(value);
+    prizeIndex_=0;
+    if(sameOwner && !previous.isEmpty()) {
+        for(int i=0;i<groups.size();++i) {
+            const auto group=groups.at(i).toObject();
+            const int game=previous["game_id"].toInt(),level=previous["level"].toInt();
+            if((game>0 && group["game_id"].toInt()==game) ||
+               (game==0 && level>0 && !group["game_id"].toInt() && group["level"].toInt()==level) ||
+               group["id"]==previous["id"]){prizeIndex_=i;break;}
+        }
+    }
     prizeSnapshot_=value;prizeStale_=cached;
-    prizeIndex_=qBound(0,prizeIndex_,qMax(0,int(collection(value).size())-1));return true;
+    return true;
 }
 QVariantMap BackendAccount::prizes() const {
     auto result=prizeSnapshot_.toVariantMap();
     result["busy"]=prizeBusy_;result["stale"]=prizeStale_;result["status"]=prizeStatus_;
     result["connected"]=state_=="connected";result["index"]=prizeIndex_;
-    const auto items=collection(prizeSnapshot_).toVariantList();result["items"]=items;
+    auto items=collection(prizeSnapshot_).toVariantList();
+    QSet<int> displayed;
+    for(const auto& trophy:prizeSnapshot_["shelf"].toArray())displayed.insert(trophy.toObject()["game_id"].toInt());
+    for(auto& item:items) {
+        auto award=item.toMap();
+        award["on_shelf"]=displayed.contains(award["game_id"].toInt());
+        item=award;
+    }
+    result["items"]=items;
     result["selected"]=items.value(prizeIndex_).toMap();
     result["next_before"]=prizeSnapshot_.contains("collection")?prizeSnapshot_["collection_before"].toVariant():prizeSnapshot_["next_before"].toVariant();
     result["celebrating"]=!celebrationIds_.isEmpty();result["celebrationCount"]=celebrationIds_.size();
@@ -139,10 +162,19 @@ void BackendAccount::togglePrizeShelf(bool celebration) {
     if(collection(prizeSnapshot_).isEmpty()&&(!celebration||celebrationIds_.isEmpty()))return;
     const auto selected=celebration&&!celebrationIds_.isEmpty()?describe(celebrationGroups_.first().toObject()):collection(prizeSnapshot_).at(prizeIndex_).toObject();
     if(selected["kind"]!="beaten"&&selected["kind"]!="completed"&&selected["kind"]!="hardcore")return;
-    const auto game=selected["game_id"];QJsonArray games;bool found=false;
+    updatePrizeShelf(selected["game_id"].toInt(),false,celebration);
+}
+void BackendAccount::removeDisplayedTrophy(int gameId) {
+    // The shelf can contain an award outside the current collection page.
+    updatePrizeShelf(gameId,true,false);
+}
+void BackendAccount::updatePrizeShelf(int game,bool removeOnly,bool addOnly) {
+    if(game<=0||prizeBusy_||state_!="connected"||prizeStale_)return;
+    QJsonArray games;bool found=false;
     for(const auto v:prizeSnapshot_["shelf"].toArray()) {
-        if(v.toObject()["game_id"]==game){if(celebration)return;found=true;}else games.append(v.toObject()["game_id"]);
+        if(v.toObject()["game_id"].toInt()==game){if(addOnly)return;found=true;}else games.append(v.toObject()["game_id"]);
     }
+    if(!found && removeOnly)return;
     if(!found) {
         if(games.size()==5){prizeStatus_="Your shelf has five trophies. Remove one to make room.";emit changed();return;}
         games.append(game);

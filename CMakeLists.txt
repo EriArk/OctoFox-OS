@@ -589,6 +589,7 @@ qt_add_qml_module(traineros
         src/qml/ProfileShop.qml
         src/qml/ProfileSupport.qml
         src/qml/ProfilePrizes.qml
+        src/qml/DesktopPrizeGallery.qml
         src/qml/PrizeEmblem.qml
         src/qml/ProfileOutfits.qml
         src/qml/AvatarEditor.qml
@@ -964,6 +965,8 @@ if(BUILD_TESTING)
     target_sources(traineros PRIVATE tests/ui/ExitSmokeScenario.cpp tests/ui/ExitSmokeScenario.h)
     target_sources(traineros PRIVATE tests/ui/AppsSmokeScenario.cpp tests/ui/AppsSmokeScenario.h)
     target_sources(traineros PRIVATE tests/ui/BazaarSmokeScenario.h tests/fixtures/BazaarFixture.h tests/ui/InventorySmokeScenario.h tests/fixtures/ProfileInventoryFixture.h)
+    add_test(NAME profile_collection_smoke COMMAND traineros --online-smoke-test --screenshot-dir "${CMAKE_CURRENT_BINARY_DIR}/screenshots/profile-collection")
+    set_tests_properties(profile_collection_smoke PROPERTIES ENVIRONMENT "TRAINEROS_PROFILE_COLLECTION_SMOKE=1;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1" TIMEOUT 55)
     add_test(NAME inventory_qml_smoke COMMAND traineros --online-smoke-test --screenshot-dir "${CMAKE_CURRENT_BINARY_DIR}/screenshots/inventory")
     set_tests_properties(inventory_qml_smoke PROPERTIES ENVIRONMENT "TRAINEROS_INVENTORY_SMOKE=1;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1" TIMEOUT 45)
     add_test(NAME bazaar_qml_smoke COMMAND traineros --online-smoke-test --screenshot-dir "${CMAKE_CURRENT_BINARY_DIR}/screenshots/bazaar")

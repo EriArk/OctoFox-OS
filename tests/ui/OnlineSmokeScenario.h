@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QMouseEvent>
+#include <QTest>
 #include <QUuid>
 #include "../fixtures/HomeSocialFixture.h"
 #include <memory>
@@ -17,11 +18,13 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
     bool& completed,int& warnings,QStringList& diagnostics) {
     if(qEnvironmentVariableIsSet("TRAINEROS_CHATS_SMOKE")){startChatsSmoke(window,shell,directory,completed,warnings,diagnostics);return;}
     using trainer::Action;
-    auto step=std::make_shared<int>(0);auto timer=new QTimer(window);timer->setInterval(700);
+    const bool collectionOnly=qEnvironmentVariableIsSet("TRAINEROS_PROFILE_COLLECTION_SMOKE");
+    auto step=std::make_shared<int>(collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(700);
     auto grantSupport=std::make_shared<std::function<void()>>();
     auto pauseInventory=std::make_shared<bool>(false);
     auto heldInventory=std::make_shared<trainer::BackendAccount::Reply>();
     auto replayPrizes=std::make_shared<std::function<void()>>();
+    auto originalHair=std::make_shared<QString>();
     auto prizeWait=std::make_shared<int>(0);
     QObject::connect(timer,&QTimer::timeout,window,[=,&shell,&completed,&warnings,&diagnostics] {
         auto check=[&](bool ok,const QString& why){if(!ok)diagnostics.append(why);};
@@ -201,6 +204,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             if(shell.trainer()->avatarDescriptor().isEmpty()){--*step;break;}
             const QString player="11111111-1111-4111-8111-111111111111";
             auto store=std::make_shared<QJsonObject>(QJsonObject{{"player_id",player},{"revision","1"},{"items",QJsonArray{}},{"catalogue",QJsonArray{}},{"equipped",QJsonValue()}});
+            *originalHair=shell.trainer()->avatarDescriptor()["appearance"].toObject()["hair"].toString();
             QJsonArray offers,items,looks;
             for(int i=1;i<=3;++i){
                 QJsonObject slot{{"id","outfit.slot."+QString::number(i)},{"slot_number",i},{"purpose","outfit_slot"},{"title","Look slot "+QString::number(i)},
@@ -225,6 +229,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
         }
         case 38:
             if(shell.outfits()->view()["previewBusy"].toBool()){--*step;break;}
+            if((*prizeWait)++<2){--*step;break;}
             check(shell.profileRoute()=="outfits","Wardrobe opens saved looks");
             check(shell.outfits()->view()["rows"].toList().size()==4,"Owned slots plus one purchase entry");capture("outfits-wide");
             *pauseInventory=true;shell.backendAccount()->refreshShop();
@@ -232,7 +237,8 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             shell.outfits()->select(1);break;
         case 39:
             if(shell.trainer()->saving()||shell.trainer()->avatarBusy()){--*step;break;}
-            check(shell.trainer()->avatarDescriptor()["appearance"].toObject()["hair"]=="bob","Wear applies complete saved look");
+            check(shell.trainer()->avatarDescriptor()["appearance"].toObject()["hair"]==*originalHair,"Clothes do not change the player's hair");
+            check(shell.trainer()->avatarDescriptor()["appearance"].toObject()["shirtColor"]=="#aabddd","Saved set applies the garment colour");
             check(shell.outfits()->view()["wearing"].toBool(),"Saved look is marked as worn");
             if(*heldInventory){(*heldInventory)(503,{});*heldInventory={};}*pauseInventory=false;shell.backendAccount()->refreshShop();
             shell.outfits()->activate(2);shell.keyboard()->cancel();shell.outfits()->acceptName("Arcade night");window->resize(960,540);break;
@@ -256,15 +262,27 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
                     {"kind",kind},{"title",sequence==1?"A completed adventure":sequence==2?"Level 3 look slot":"Level 3 wardrobe reward"},
                     {"game_id",sequence==1?QJsonValue(7):QJsonValue()},{"level",sequence==1?QJsonValue():QJsonValue(3)},{"earned_at",now},{"sequence",sequence}});
             }
-            auto prizes=std::make_shared<QJsonObject>(QJsonObject{{"player_id",player},{"revision","50"},{"pending",3},{"items",rows},{"waiting",rows},
+            // Previously collected groups test scrolling without changing the pending ceremony.
+            auto earned=rows;
+            for(int i=0;i<12;++i){
+                auto grant=rows.first().toObject();
+                grant["id"]=QUuid::createUuid().toString(QUuid::WithoutBraces);
+                grant["sequence"]=++sequence;
+                grant["title"]=QStringList{"Micro Rally","Octo Golf","Island survey","Arcade league"}[i%4]+(i>=4?QString(" · Season %1").arg(i/4+1):QString());
+                grant["kind"]=QStringList{"completed","hardcore","workshop","beaten"}[i%4];
+                grant["game_id"]=i%4==2?QJsonValue():QJsonValue(20+i);
+                grant["level"]=i%4==2?QJsonValue(2+i/4*6):QJsonValue();
+                earned.append(grant);
+            }
+            auto prizes=std::make_shared<QJsonObject>(QJsonObject{{"player_id",player},{"revision","50"},{"pending",3},{"items",earned},{"waiting",rows},
                 {"shelf",QJsonArray{}},{"upcoming",QJsonArray{QJsonObject{{"level",4},{"slot",false}},QJsonObject{{"level",5},{"slot",false}},QJsonObject{{"level",6},{"slot",true}}}}});
             *replayPrizes=[prizes,rows]{(*prizes)["waiting"]=rows;(*prizes)["pending"]=rows.size();};
             shell.backendAccount()->setServices({[player,prizes](QByteArray,QString path,QJsonObject body,QByteArray,trainer::BackendAccount::Reply done){
                 if(path=="/v1/auth/refresh")done(200,{{"player_id",player},{"session_id","33333333-3333-4333-8333-333333333333"},{"fluxer_subject","12345"},
                     {"access_token",QString(43,'a')},{"refresh_token",QString(43,'r')},{"expires_at",QDateTime::currentDateTimeUtc().addSecs(900).toString(Qt::ISODateWithMs)}});
                 else if(path.startsWith("/v1/me/prizes")) {
-                    if(path.endsWith("/seen")){QJsonArray left;for(const auto v:(*prizes)["waiting"].toArray())if(!body["ids"].toArray().contains(v.toObject()["id"]))left.append(v);(*prizes)["pending"]=left.size();(*prizes)["waiting"]=left;}
-                    if(path.endsWith("/shelf"))(*prizes)["shelf"]=body["games"].toArray().isEmpty()?QJsonArray{}:QJsonArray{QJsonObject{{"game_id",7},{"title","A completed adventure"},{"beaten",true},{"completed",false}}};
+                    if(path.section('?',0,0).endsWith("/seen")){QJsonArray left;for(const auto v:(*prizes)["waiting"].toArray())if(!body["ids"].toArray().contains(v.toObject()["id"]))left.append(v);(*prizes)["pending"]=left.size();(*prizes)["waiting"]=left;}
+                    if(path.section('?',0,0).endsWith("/shelf"))(*prizes)["shelf"]=body["games"].toArray().isEmpty()?QJsonArray{}:QJsonArray{QJsonObject{{"game_id",7},{"title","A completed adventure"},{"beaten",true},{"completed",false}}};
                     done(200,*prizes);
                 } else done(503,{});
             },[](QString,auto done){done(true,QJsonDocument(QJsonObject{{"refresh_token",QString(43,'r')}}).toJson());},[](QString,QByteArray,auto done){done(true);},[](QUrl){return false;},[](QString){return QByteArray();},[](QString,QByteArray){return true;}});
@@ -273,7 +291,18 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
         case 44:
             check(shell.profileRoute()=="prizes","Reward collection route");capture("prizes-wide");
             shell.activate(100,"profile");shell.activate(2,"profile");check(shell.backendAccount()->prizes()["shelf"].toList().size()==1,"Trophy added to shelf");
-            shell.activate(1,"profile");break;
+            *step=144;break;
+        case 144:
+            capture("prizes-displayed");
+            check(shell.backendAccount()->prizes()["selected"].toMap()["on_shelf"].toBool(),"Selected game reflects the displayed trophy");
+            if(shell.property("desktopPrizeGrid").toBool()){
+                shell.dispatch(Action::NextFace);
+                shell.dispatch(Action::NextFace);
+                check(shell.backendAccount()->prizes()["selected"].toMap()["level"].toInt()==3,"Desktop level filter selects an earned milestone");
+                shell.dispatch(Action::PreviousFace);
+                check(shell.backendAccount()->prizes()["selected"].toMap()["game_id"].toInt()==7,"Desktop trophy filter selects a verified game");
+            }
+            shell.activate(1,"profile");*step=45;break;
         case 45:
             check(shell.backendAccount()->prizes()["celebrating"].toBool(),"Explicit grouped celebration");capture("prizes-celebration-wide");
             shell.dispatch(Action::Back);check(shell.backendAccount()->prizes()["pending"].toInt()==3,"Later keeps unpresented grants");
@@ -284,15 +313,18 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             capture("prizes-celebration-compact");shell.dispatch(Action::Confirm);
             check(shell.backendAccount()->prizes()["pending"].toInt()==2,"Only this game's moment acknowledged");
             check(shell.backendAccount()->prizes()["ceremony"].toMap()["slot"].toBool(),"Level groups clothing with slot");
+            *step=147;break;
+        }
+        case 147: {
+            *step=48;
             const std::function<QQuickItem*(QQuickItem*)> find=[&](QQuickItem* item)->QQuickItem* {
                 if(item->objectName()=="prize-ceremony-action"&&item->isVisible())return item;
                 for(auto* child:item->childItems())if(auto* result=find(child))return result;return nullptr;
             };
             auto* action=find(window->contentItem());check(action!=nullptr,"Ceremony touch action exists");
-            if(action){const auto point=action->mapToScene({action->width()/2,action->height()/2});const auto global=QPointF(window->mapToGlobal(point.toPoint()));
-                QMouseEvent down(QEvent::MouseButtonPress,point,global,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier),up(QEvent::MouseButtonRelease,point,global,Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
-                QCoreApplication::sendEvent(window,&down);QCoreApplication::sendEvent(window,&up);
-            }
+            capture("prizes-level-action");
+            if(action)QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,
+                action->mapToScene({action->width()/2,action->height()/2}).toPoint());
             check(shell.profileRoute()=="outfits","Ceremony touch opens wardrobe");break;
         }
         case 48:
@@ -315,7 +347,9 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             if(!shell.serviceOpen()&&++*prizeWait<10){--*step;break;}
             check(shell.profileRoute()=="prizes"&&shell.backendAccount()->prizes()["celebrating"].toBool(),"Post-game pending awards open on safe shell");
             shell.dispatch(Action::LocalAction);check(shell.backendAccount()->prizes()["shelf"].toList().size()==1,"Ceremony pin is idempotent");
-            capture("prizes-postgame");shell.dispatch(Action::Back);shell.dispatch(Action::Back);shell.dispatch(Action::Back);break;
+            capture("prizes-postgame");shell.dispatch(Action::Back);shell.dispatch(Action::Back);shell.dispatch(Action::Back);
+            if(collectionOnly)*step=1000;
+            break;
         case 53: {
             const QString player="11111111-1111-4111-8111-111111111111";
             auto privacy=std::make_shared<QJsonObject>(QJsonObject{{"revision","0"},{"level",true},{"shelf",true},{"history",true},{"activity",false}});

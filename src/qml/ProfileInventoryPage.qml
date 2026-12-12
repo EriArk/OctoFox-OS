@@ -1,10 +1,13 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Basic as Basic
 
 Item {
     id: root
     objectName: "profile-inventory-page"
     required property var shell
+    readonly property bool desktop: Theme.desktopProfile
+    readonly property bool wide: desktop && width>=930
     readonly property var inventory: shell.inventory
     readonly property var view: inventory.view
     readonly property var selected: view.selected || ({})
@@ -18,32 +21,63 @@ Item {
     component Tool: Rectangle {
         required property int action
         required property string label
-        height: 29; radius: 5
+        height: root.desktop ? 36 : 29; radius: 6
         color: root.view.control === action ? Theme.selection : Theme.surface
         border.color: root.view.control === action ? Theme.focus : Theme.divider
-        opacity: enabled ? 1 : .45
-        Text { x: 9; width: parent.width - 18; anchors.verticalCenter: parent.verticalCenter; text: parent.label; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.ink; font.pixelSize: 12 }
-        MouseArea { anchors.fill: parent; onClicked: root.inventory.control(parent.action) }
+        opacity: enabled || (root.desktop && action===3) ? 1 : .45
+        Text { x: 9; width: parent.width - 18; anchors.verticalCenter: parent.verticalCenter; text: parent.label; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.ink; font.pixelSize: root.desktop ? 14 : 12; horizontalAlignment: root.desktop ? Text.AlignHCenter : Text.AlignLeft }
+        MouseArea { anchors.fill: parent; onClicked: { if(root.desktop)root.forceActiveFocus();root.inventory.control(parent.action) } }
         Accessible.role: Accessible.Button; Accessible.name: label
         Accessible.onPressAction: root.inventory.control(action)
     }
+    Shortcut {
+        sequence: "Ctrl+F"; enabled: root.desktop && root.visible && root.enabled
+        onActivated: { query.forceActiveFocus(); query.selectAll() }
+    }
+    Shortcut {
+        sequence: "Escape"; enabled: root.desktop && query.activeFocus && root.visible && root.enabled
+        onActivated: { root.inventory.clearSearch(); root.forceActiveFocus() }
+    }
     Row {
-        id: toolbar; width: parent.width; height: 30; spacing: 7
-        Text { width: 90; height: 29; verticalAlignment: Text.AlignVCenter; text: "Inventory"; font.family: Theme.displayFamily; font.pixelSize: 21; color: Theme.ink }
-        Tool { objectName: "inventory-search"; width: Theme.desktopLayout ? Math.min(460, Math.max(100, root.width - 421)) : Math.max(100, root.width - 421); action: 0; label: root.view.search || "Search…  R3" }
-        Tool { objectName: "inventory-filter"; width: 76; action: 1; label: root.view.filter + " ↻" }
-        Tool { objectName: "inventory-sort"; width: 82; action: 2; label: root.view.sort + " ↻" }
-        Tool { objectName: "inventory-more"; width: 100; action: 3; label: root.view.loaded + " / " + root.view.total + (root.view.hasMore ? " ↓" : ""); enabled: root.view.hasMore && !root.view.busy; Accessible.name: "Load more items" }
-        Tool { objectName: "inventory-refresh"; width: 38; action: 4; label: "↻"; enabled: root.view.connected && !root.view.busy && !root.view.preview; Accessible.name: "Refresh inventory" }
+        id: toolbar; width: parent.width; height: root.desktop ? 36 : 30; spacing: 7
+        Text { visible: !root.desktop; width: 90; height: 29; verticalAlignment: Text.AlignVCenter; text: "Inventory"; font.family: Theme.displayFamily; font.pixelSize: 21; color: Theme.ink }
+        Tool { visible: !root.desktop; objectName: "inventory-search"; width: Math.max(100, root.width - 421); action: 0; label: root.view.search || "Search…  R3" }
+        Basic.TextField {
+            id: query; visible: root.desktop; objectName: "inventory-search"
+            width: Math.max(72,toolbar.width-condition.width-order.width-load.width-refresh.width-28); height: 36
+            maximumLength: 64; selectByMouse: true; leftPadding: 35; rightPadding: 32
+            placeholderText: root.view.hasMore ? "Search loaded items…" : "Search items…"
+            color: Theme.ink; placeholderTextColor: Theme.muted; font.pixelSize: 14
+            Accessible.name: placeholderText
+            readonly property string search: root.view.search
+            onSearchChanged: if(text!==search)text=search
+            Component.onCompleted: text=search
+            onTextEdited: root.inventory.filterText(text)
+            Keys.onReturnPressed: event => { event.accepted=true; Qt.callLater(() => root.forceActiveFocus()) }
+            Keys.onEnterPressed: event => { event.accepted=true; Qt.callLater(() => root.forceActiveFocus()) }
+            background: Rectangle { radius: 7; color: Theme.surface; border.color: query.activeFocus ? root.accent : root.view.control===0 ? Theme.focusGlow : Theme.divider }
+            MenuGlyph { x: 10; y: 9; width: 17; height: 17; glyph: "search"; ink: Theme.muted }
+            MenuGlyph {
+                anchors.right: parent.right; anchors.rightMargin: 9; y: 9; width: 18; height: 18
+                visible: !!query.text; glyph: "close"; ink: Theme.muted
+                Accessible.role: Accessible.Button; Accessible.name: "Clear search"
+                Accessible.onPressAction: root.inventory.clearSearch()
+                MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: root.inventory.clearSearch() }
+            }
+        }
+        Tool { id: condition; objectName: "inventory-filter"; width: root.desktop ? (root.wide ? 138 : 96) : 76; action: 1; label: (root.wide && root.view.filter==="All" ? "All states" : root.view.filter) + " ↻" }
+        Tool { id: order; objectName: "inventory-sort"; width: root.desktop ? (root.wide ? 169 : 108) : 82; action: 2; label: (root.wide && root.view.sort==="Recent" ? "Received order" : root.view.sort) + " ↻" }
+        Tool { id: load; objectName: "inventory-more"; width: root.desktop ? (root.wide ? 203 : 125) : 100; action: 3; label: root.view.loaded + " / " + root.view.total + (root.view.hasMore ? (root.wide ? "   Load more ↓" : " ↓") : root.wide ? " items loaded" : ""); enabled: root.view.hasMore && !root.view.busy; Accessible.name: "Load more items" }
+        Tool { id: refresh; objectName: "inventory-refresh"; width: 38; action: 4; label: "↻"; enabled: root.view.connected && !root.view.busy && !root.view.preview; Accessible.name: "Refresh inventory" }
     }
     Item {
         id: sections
         objectName: "inventory-tabs"
-        y: toolbar.height + 2; width: grid.width; height: 28
+        y: toolbar.height + (root.desktop ? 8 : 2); width: root.desktop ? root.width : grid.width; height: root.desktop ? 35 : 28
 
         component Shoulder: Text {
             required property int step
-            width: 26; height: parent.height; color: Theme.muted
+            visible: !root.desktop || tabs.width>sections.width; width: visible ? 26 : 0; height: parent.height; color: Theme.muted
             text: step < 0 ? "L2" : "R2"
             horizontalAlignment: step < 0 ? Text.AlignLeft : Text.AlignRight
             verticalAlignment: Text.AlignVCenter; font.bold: true; font.pixelSize: 11
@@ -82,14 +116,19 @@ Item {
                         required property int index
                         required property string modelData
                         readonly property bool chosen: index === strip.category
-                        width: Math.ceil(label.implicitWidth) + 24; height: sections.height
+                        width: Math.max(Math.ceil(label.implicitWidth)+24,root.desktop ? Math.floor(sections.width/root.view.categories.length) : 0); height: sections.height
+                        Rectangle {
+                            visible: root.desktop; width: parent.width-5; height: parent.height; radius: 7
+                            color: parent.chosen ? Theme.selection : Theme.surface
+                            border.color: parent.chosen ? root.accent : Theme.divider
+                        }
                         objectName: "inventory-category-" + index
                         Text {
                             id: label; anchors.centerIn: parent; text: parent.modelData
                             color: parent.chosen ? root.accent : Theme.muted
-                            font.bold: parent.chosen; font.pixelSize: 13
+                            font.bold: parent.chosen; font.pixelSize: root.desktop ? 14 : 13
                         }
-                        Rectangle { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 10; height: 2; color: root.accent; visible: parent.chosen }
+                        Rectangle { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 10; height: 2; color: root.accent; visible: !root.desktop && parent.chosen }
                         MouseArea { anchors.fill: parent; onClicked: root.inventory.selectCategory(parent.index) }
                         Accessible.role: Accessible.PageTab; Accessible.name: modelData; Accessible.selected: chosen
                         Accessible.onPressAction: root.inventory.selectCategory(index)
@@ -114,11 +153,17 @@ Item {
             }
         }
     }
+    component Artwork: Item {
+        id: art
+        required property var record
+            Image { id: image; anchors.centerIn: parent; width: Math.min(parent.width - 8, parent.height - 4); height: width; source: art.record.image || ""; fillMode: Image.PreserveAspectFit }
+            MenuGlyph { anchors.centerIn: parent; width: Math.min(parent.width - 18, parent.height - 16); height: width; visible: !!art.record.id && (!art.record.image || (root.desktop && image.status===Image.Error)); glyph: art.record.kind === "garment" ? "shirt" : art.record.icon === "inventory" ? "boxes" : art.record.icon === "gamepad" ? "game-controller" : art.record.icon === "map" ? "journey" : art.record.icon || "boxes"; ink: art.record.swatch || root.accent }
+    }
     GridView {
         id: grid; objectName: "inventory-grid"
-        y: sections.y + sections.height + 5; width: Theme.desktopLayout ? root.width - Math.min(410, Math.ceil(root.width * .39)) : Math.floor(root.width * .61); height: root.height - y - 42; clip: true
-        readonly property int columns: Theme.desktopLayout ? Math.max(6, Theme.fittedColumns(width - 9, 88)) : 6
-        readonly property int visibleRows: Theme.desktopLayout ? Math.max(5, Math.floor(height / 74)) : 5
+        y: sections.y + sections.height + (root.desktop ? 12 : 5); width: root.wide ? root.width - Math.ceil(root.width * .34) : Math.floor(root.width * .61); height: root.height - y - (root.desktop ? 35 : 42); clip: true
+        readonly property int columns: root.wide ? Math.max(7, Math.floor((width-9)/92)) : 6
+        readonly property int visibleRows: root.wide ? Math.max(5, Math.floor(height / 82)) : 5
         Binding { target: root.inventory; property: "gridColumns"; value: grid.columns }
         model: Math.max(columns * visibleRows, root.view.items.length)
         cellWidth: (width - 9) / columns; cellHeight: height / visibleRows
@@ -151,29 +196,36 @@ Item {
             width: grid.cellWidth - 4; height: grid.cellHeight - 4; radius: 5
             color: chosen ? Theme.selection : Theme.surface
             border.width: chosen ? 2 : 1; border.color: chosen ? Theme.focus : Theme.divider
-            Image { anchors.centerIn: parent; width: Math.min(parent.width - 8, parent.height - 4); height: width; source: slot.record.image || ""; fillMode: Image.PreserveAspectFit }
-            MenuGlyph { anchors.centerIn: parent; width: Math.min(parent.width - 18, parent.height - 16); height: width; visible: slot.occupied && !slot.record.image; glyph: slot.record.kind === "garment" ? "shirt" : slot.record.icon === "inventory" ? "boxes" : slot.record.icon === "gamepad" ? "game-controller" : slot.record.icon === "map" ? "journey" : slot.record.icon || "boxes"; ink: slot.record.swatch || root.accent }
-            Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4; text: slot.record.subtitle || ""; textFormat: Text.PlainText; font.pixelSize: 10; color: Theme.ink; style: Text.Outline; styleColor: slot.color }
+            Artwork { anchors.fill: parent; record: slot.record }
+            Rectangle {
+                visible: root.desktop && !!slot.record.equipped; width: 18; height: 18; radius: 9; x: parent.width-22; y: 4; color: root.accent
+                Text { anchors.centerIn: parent; text: "✓"; color: Theme.paper }
+            }
+            Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4; text: slot.record.subtitle || (root.desktop && slot.record.level ? "Lv. "+slot.record.level : ""); textFormat: Text.PlainText; font.pixelSize: 10; color: Theme.ink; style: Text.Outline; styleColor: slot.color }
             Rectangle {
                 visible: slot.record.state === "listed"; x: 4; y: 4; width: 16; height: 16; radius: 4; color: Theme.yellow
                 MenuGlyph { anchors.centerIn: parent; width: 12; height: 12; glyph: "shop"; ink: "#203c38" }
             }
             MouseArea {
                 anchors.fill: parent; enabled: slot.occupied
-                onClicked: root.inventory.activate(slot.index)
+                onClicked: { if (root.desktop)root.forceActiveFocus(); root.inventory.activate(slot.index) }
             }
             Accessible.role: Accessible.Button
             Accessible.name: occupied ? record.title + ", " + record.subtitle + (record.state === "listed" ? ", on sale" : "") : "Empty slot"
             Accessible.onPressAction: if (occupied) root.inventory.activate(index)
         }
     }
-    Rectangle { x: grid.width + 5; y: grid.y; width: 1; height: grid.height; color: Theme.divider }
+    Rectangle {
+        visible: root.desktop; x: grid.width+6; y: grid.y; width: parent.width-x; height: grid.height
+        radius: 12; color: Qt.alpha(Theme.selection,.48); border.color: Theme.divider
+    }
+    Rectangle { visible: !root.desktop; x: grid.width + 5; y: grid.y; width: 1; height: grid.height; color: Theme.divider }
     Item {
         id: inspector; objectName: "inventory-inspector"
-        x: grid.width + 17; y: grid.y; width: parent.width - x; height: grid.height
+        x: grid.width + 17; y: grid.y+(root.desktop?12:0); width: parent.width - x-(root.desktop?9:0); height: grid.height-(root.desktop?23:0)
         Column {
             id: empty; objectName: "inventory-empty"; visible: !root.selected.id
-            width: parent.width - 8; spacing: 12
+            width: parent.width - 8; spacing: root.desktop && inspector.height<235 ? 5 : 12
             Text { width: parent.width; text: root.view.busy ? "Loading inventory" : root.view.loaded ? (root.view.category && !root.view.search && root.view.filter === "All" && !root.view.hasMore ? "No items in " + root.view.categories[root.view.category] : "No matches") : root.view.state === "ready" ? "Your inventory is empty" : root.view.state === "signed_out" ? "Your profile inventory" : "Inventory unavailable"; wrapMode: Text.WordWrap; font.family: Theme.displayFamily; font.pixelSize: 22; color: Theme.ink }
             Text { width: parent.width; text: root.view.busy || root.view.message ? root.statusText : root.view.loaded ? (root.view.search || root.view.filter !== "All" ? "Try another name or filter." : "Choose another tab to see your items.") : root.view.state === "ready" ? "Collectibles from supported games will appear here. You won't need your own bazaar." : root.statusText; textFormat: Text.PlainText; wrapMode: Text.WordWrap; font.pixelSize: 13; color: Theme.muted }
             CapButton { objectName: "inventory-clear-search"; visible: !!root.view.search; width: 150; height: 30; label: "Clear search"; textSize: 12; onActivated: root.inventory.clearSearch() }
@@ -188,10 +240,20 @@ Item {
             onSelectedIdChanged: contentY = 0
             Column {
                 id: detailBody; width: parent.width - 10; spacing: 8
+                Rectangle {
+                    objectName: "inventory-selected-art"; visible: root.desktop
+                    width: parent.width; height: Math.max(72, Math.min(155,details.height*.35)); radius: 10
+                    gradient: Gradient { GradientStop { position: 0; color: Theme.selection } GradientStop { position: 1; color: Theme.paper } }
+                    Repeater {
+                        model: root.desktop ? 3 : 0
+                        Rectangle { required property int index; anchors.centerIn: parent; height: parent.height*(.7+index*.14); width: height; radius: width/2; color: "transparent"; border.color: Qt.alpha(root.accent,.12) }
+                    }
+                    Artwork { anchors.fill: parent; anchors.margins: 5; record: root.selected }
+                }
                 Column {
                     width: parent.width; spacing: 3
                     Text { objectName: "inventory-selected-name"; width: parent.width; text: root.selected.title || ""; textFormat: Text.PlainText; font.family: Theme.displayFamily; font.pixelSize: 23; color: Theme.ink; wrapMode: Text.Wrap }
-                    Text { width: parent.width; text: (root.selected.game || "") + (root.selected.state === "listed" ? " · On sale" : ""); textFormat: Text.PlainText; font.pixelSize: 11; color: root.accent; elide: Text.ElideRight }
+                    Text { width: parent.width; text: (root.selected.game || "") + (root.selected.state === "listed" ? " · On sale" : root.desktop && root.selected.equipped ? " · Equipped" : root.desktop && root.selected.state==="stored" ? " · Stored" : ""); textFormat: Text.PlainText; font.pixelSize: 11; color: root.accent; elide: Text.ElideRight }
                 }
                 Flow {
                     width: parent.width; spacing: 5
@@ -199,9 +261,9 @@ Item {
                         model: root.selected.facts || []
                         delegate: Column {
                             required property var modelData
-                            width: (detailBody.width - 5) / 2; height: 32; spacing: 2
+                            width: (detailBody.width - 5) / 2; spacing: 2; height: root.desktop ? implicitHeight : 32
                             Text { width: parent.width; text: modelData.label; textFormat: Text.PlainText; font.pixelSize: 10; color: Theme.muted; elide: Text.ElideRight }
-                            Text { width: parent.width; text: modelData.value; textFormat: Text.PlainText; font.pixelSize: 13; color: Theme.ink; elide: Text.ElideRight }
+                            Text { width: parent.width; text: modelData.value; textFormat: Text.PlainText; wrapMode: root.desktop ? Text.Wrap : Text.NoWrap; font.pixelSize: 13; color: Theme.ink; elide: Text.ElideRight }
                         }
                     }
                 }
@@ -227,11 +289,11 @@ Item {
         }
     }
     Text {
-        anchors.bottom: parent.bottom; anchors.bottomMargin: 18; width: parent.width; font.pixelSize: 11; color: root.accent; elide: Text.ElideRight
+        anchors.bottom: parent.bottom; anchors.bottomMargin: root.desktop ? 6 : 18; width: parent.width-(root.desktop?203:0); font.pixelSize: root.desktop?12:11; color: root.accent; elide: Text.ElideRight
         text: root.statusText; textFormat: Text.PlainText
     }
     Text {
-        anchors.bottom: parent.bottom; width: parent.width; font.pixelSize: 10; color: Theme.muted; elide: Text.ElideRight
-        text: (root.view.preview ? "SAMPLE ITEMS · " : "") + "↑↓←→ Select · R3 Search · Select Controls · RS Read · B Profile     |     Transfers / trading unavailable"
+        anchors.bottom: parent.bottom; anchors.bottomMargin: root.desktop?6:0; width: parent.width; horizontalAlignment: root.desktop ? Text.AlignRight : Text.AlignLeft; font.pixelSize: root.desktop?11:10; color: Theme.muted; elide: Text.ElideRight
+        text: root.desktop ? "Transfers / trading unavailable" : (root.view.preview ? "SAMPLE ITEMS · " : "") + "↑↓←→ Select · R3 Search · Select Controls · RS Read · B Profile     |     Transfers / trading unavailable"
     }
 }
