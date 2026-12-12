@@ -1,0 +1,18 @@
+{
+    "diagnostics": [
+        "Controller chat sections",
+        "Profile returns to chats",
+        "GameHub excludes profile and lobby",
+        "Explicit review",
+        "Purchase updates real projection",
+        "Purchased appearance applied",
+        "Support preview includes spent rewards",
+        "Support credit does not multiply XP",
+        "Signed-out touch entry has no fake balance",
+        "Controller reopens focused support entry",
+        "Removed self-preview action cannot open a hidden route",
+        "Edit moves directly to privacy"
+    ],
+    "success": false,
+    "warnings": 0
+}

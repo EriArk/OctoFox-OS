@@ -200,7 +200,11 @@ Item {
         GridView {
             id: grid; objectName: "desktop-prize-grid"
             y: filters.y+filters.height+6; width: parent.width; height: Math.max(1,footer.y-y-4)
-            model: root.rows.length; currentIndex: root.selectedRow; clip: true; boundsBehavior: Flickable.StopAtBounds
+            // A ceremony can close straight into the profile. Avoid pending offscreen
+            // delegates when the gallery loader is released in the same frame.
+            model: visible ? root.rows.length : 0
+            cacheBuffer: 0
+            currentIndex: visible ? root.selectedRow : -1; clip: true; boundsBehavior: Flickable.StopAtBounds
             cellWidth: Math.floor((width-6)/root.columns)
             cellHeight: Math.max(82,Math.floor(height/Math.max(1,Math.round(height/(root.compact?91:119)))))
             onCellHeightChanged: Qt.callLater(root.reveal)

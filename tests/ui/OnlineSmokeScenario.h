@@ -8,7 +8,6 @@
 #include <QSysInfo>
 #include <QJsonDocument>
 #include <QJsonArray>
-#include <QMouseEvent>
 #include <QTest>
 #include <QTemporaryDir>
 #include <QIcon>
@@ -430,10 +429,17 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             capture("apps-crates-wide");shell.openOnlineFace("chats");break;
         case 4:
             check(shell.onlineFace()=="chats" && shell.socialActive(),"Chats entry");
-            capture("online-chats-wide");shell.dispatch(Action::Back);shell.dispatch(Action::Right);break;
+            capture("online-chats-wide");
+            shell.dispatch(Action::Back);
+            check(shell.chatNavigationFocused() && shell.socialFace()=="chats","Back enters the chat rail");
+            shell.dispatch(Action::Down);
+            check(shell.chatNavigationFocused() && shell.socialFace()=="groups","Groups follows Messages");
+            shell.dispatch(Action::Down);break;
         case 5:
             check(shell.socialFace()=="communities" && shell.chatNavigationFocused(),"Controller chat sections");
-            capture("online-communities-wide");shell.dispatch(Action::Down);shell.openProfile();break;
+            capture("online-communities-wide");shell.dispatch(Action::Right);
+            check(!shell.chatNavigationFocused() && shell.socialFace()=="communities","Right enters the selected section");
+            shell.openProfile();break;
         case 6:
             check(shell.service()=="profile","Profile overlay");capture("online-profile-return");
             shell.dispatch(Action::Back);window->resize(960,540);break;
@@ -446,28 +452,32 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
         case 9:
             check(shell.faceNames()==QStringList({"Apps","Crates","Browser","Files"}),"Apps faces");
             capture("apps-compact");shell.openGameHubFace("spaces");break;
-        case 10:
-            check(shell.faceNames().size()<=2,"GameHub excludes profile and lobby");
-            capture("gamehub-compact");window->resize(1280,720);shell.openOnlineFace("chats");break;
+        case 10: {
+            QStringList screens;
+            for(const auto& entry:shell.adapterMenu()) {
+                const auto screen=entry.toMap();
+                const auto id=screen["id"].toString();
+                check(!id.isEmpty() && id!="lobby","Lobby stays in Online");
+                screens.append(screen["label"].toString());
+            }
+            check(shell.adapterActive() && !screens.isEmpty() && shell.faceNames()==screens,"GameHub shows the adapter's screens in order");
+            capture("gamehub-compact");
+            // The adapter's Trainer Card uses the local ID "profile".
+            shell.selectAdapterScreen("profile");
+            check(shell.adapterActive() && shell.adapterScreen()=="profile" && !shell.serviceOpen(),
+                  "Trainer Card stays inside the game module");
+            window->resize(1280,720);shell.openOnlineFace("chats");break;
+        }
         case 11: {
             trainer::HomeSocialFixture::isolateProvider(*shell.social());
             trainer::HomeSocialFixture::publish(*shell.social(),{{"state","connected"},{"userId","self"},{"name","Player"},{"channel","dm"},
                 {"chats",QVariantList{trainer::HomeSocialFixture::chat("dm","friend","A friend")}},
                 {"messages",QVariantList{QVariantMap{{"id","m1"},{"author","friend"},{"name","A friend"},{"timestamp","2026-12-12T15:20:00Z"},{"text","Ready for another round?"}}}}});
-            const std::function<QQuickItem*(QQuickItem*)> find=[&](QQuickItem* item)->QQuickItem* {
-                if(item->objectName()=="online-chat-chats" && item->isVisible())return item;
-                for(auto* child:item->childItems())if(auto* result=find(child))return result;
-                return nullptr;
-            };
-            auto* tab=find(window->contentItem());
-            check(tab && tab->isVisible(),"Touch chat selector missing");
-            if(tab) {
-                auto point=tab->mapToScene({tab->width()/2,tab->height()/2});auto global=QPointF(window->mapToGlobal(point.toPoint()));
-                QMouseEvent down(QEvent::MouseButtonPress,point,global,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier),up(QEvent::MouseButtonRelease,point,global,Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
-                QCoreApplication::sendEvent(window,&down);QCoreApplication::sendEvent(window,&up);
-            }
-            break;
+            *step=472;break;
         }
+        case 472:
+            click("online-chat-chats",Qt::LeftButton);
+            *step=12;break;
         case 12:
             check(shell.socialFace()=="chats","Touch did not select Messages");
             check(shell.social()->account()["state"]=="connected","Connected fixture was replaced");
@@ -483,7 +493,18 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             QJsonArray offers;
             for(const auto name:{"aurora","dusk","orbit"})offers.append(QJsonObject{{"id","profile."+QString(name)},{"appearance",name},{"title",QString(name).left(1).toUpper()+QString(name).mid(1)},
                 {"description","A permanent illustrated world for your character."},{"price",250},{"minimum_level",1},{"revision","1"},{"kind","permanent_license"},{"available",true}});
-            (*store)["catalogue"]=offers;auto balance=std::make_shared<int>(1000);
+            // Scenery is acquired through Bazaar. The profile only applies owned scenes.
+            QJsonArray scenes;
+            for(const auto& offer:offers){
+                auto scene=offer.toObject();
+                scene["purchase_id"]=QUuid::createUuid().toString(QUuid::WithoutBraces);
+                scenes.append(scene);
+            }
+            (*store)["catalogue"]=offers;
+            (*store)["items"]=scenes;
+            (*store)["outfit_catalogue"]=QJsonArray{QJsonObject{{"id","outfit.slot.1"},{"slot_number",1},
+                {"purpose","outfit_slot"},{"title","Look slot 1"},{"revision","1"},{"price",250},{"kind","permanent_license"}}};
+            auto balance=std::make_shared<int>(1000);
             auto supported=std::make_shared<bool>(false);
             *grantSupport=[store,balance,supported]{*supported=true;*balance+=2000;(*store)["revision"]="40";};
             account->setServices({[player,date,store,balance,supported](QByteArray,QString path,QJsonObject body,QByteArray,trainer::BackendAccount::Reply done){
@@ -502,9 +523,13 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
                         {"title","Example completed set"},{"xp",*supported?0:1100},{"sparks",*supported?1100:550},{"support_multiplier",3},{"earned_at",date}}}}});
                 else if(path=="/v1/me/inventory")done(200,*store);
                 else if(path=="/v1/me/purchases") {
-                    for(const auto row:(*store)["catalogue"].toArray())if(row.toObject()["id"]==body["offer_id"]){auto owned=row.toObject();owned["purchase_id"]="55555555-5555-4555-8555-555555555555";(*store)["items"]=QJsonArray{owned};}
+                    auto slot=(*store)["outfit_catalogue"].toArray().first().toObject();
+                    if(body["offer_id"]!=slot["id"] || body["expected_price"]!=slot["price"] || body["offer_revision"].toInt()!=1
+                        || !(*store)["outfit_items"].toArray().isEmpty()){done(409,{{"code","offer_changed"}});return;}
+                    slot["purchase_id"]="55555555-5555-4555-8555-555555555555";
+                    (*store)["outfit_items"]=QJsonArray{slot};
                     auto receipt=body;receipt["id"]="55555555-5555-4555-8555-555555555555";receipt["player_id"]=player;receipt["price"]=receipt.take("expected_price");
-                    (*store)["receipt"]=receipt;(*store)["revision"]="32";*balance-=250;done(200,*store);
+                    (*store)["receipt"]=receipt;(*store)["revision"]="33";*balance-=slot["price"].toInt();done(200,*store);
                 } else if(path=="/v1/me/inventory/appearance") {(*store)["equipped"]=body["offer_id"];(*store)["revision"]=QString::number((*store)["revision"].toString().toInt()+1);done(200,*store);}
                 else done(503,{});
             },[](QString,auto done){done(true,QJsonDocument(QJsonObject{{"refresh_token",QString(43,'r')}}).toJson());},[](QString,QByteArray,auto done){done(true);},[](QUrl){return false;},[](QString){return QByteArray();},[](QString,QByteArray){return true;}});
@@ -526,22 +551,36 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             check(shell.profileRoute()=="shop","Appearance route");
             shell.dispatch(Action::Left);shell.dispatch(Action::Confirm);
             check(shell.backendAccount()->shop()["review"].toMap().isEmpty(),"Controller Refresh does not buy");
-            shell.dispatch(Action::Right);capture("shop-aurora-wide");shell.dispatch(Action::Confirm);break;
+            shell.dispatch(Action::Right);capture("shop-aurora-wide");shell.dispatch(Action::Down);break;
         case 21:
-            check(!shell.backendAccount()->shop()["review"].toMap().isEmpty(),"Explicit review");capture("shop-confirm-wide");shell.dispatch(Action::Back);shell.backendAccount()->selectShopItem(2);break;
+            check(shell.backendAccount()->shop()["selected"].toMap()["id"]=="profile.dusk","Choose owned scenery");
+            capture("shop-dusk-wide");window->resize(960,540);shell.dispatch(Action::Down);break;
         case 22:
-            capture("shop-dusk-wide");window->resize(960,540);shell.backendAccount()->selectShopItem(3);break;
-        case 23:
+            check(shell.backendAccount()->shop()["selected"].toMap()["id"]=="profile.orbit","Controller selects Orbit");
             capture("shop-orbit-compact");shell.dispatch(Action::Confirm);break;
-        case 24:
-            capture("shop-confirm-compact");shell.dispatch(Action::Right);shell.dispatch(Action::Confirm);break;
+        case 23:
+            check(shell.backendAccount()->profileAppearance()=="orbit" && shell.profileAccount()["sparksText"]=="1000"
+                  && shell.backendAccount()->shop()["review"].toMap().isEmpty(),"Applying owned scenery is free");
+            capture("shop-applied-compact");shell.dispatch(Action::Back);
+            shell.activate(1,"profile");shell.outfits()->select(1);break;
+        case 24: {
+            const auto review=shell.backendAccount()->outfits()["review"].toMap();
+            check(shell.profileRoute()=="outfits" && review["id"]=="outfit.slot.1" && review["price"]==250,"Explicit slot purchase review");
+            capture("slot-confirm-compact");shell.dispatch(Action::Back);
+            check(shell.backendAccount()->outfits()["review"].toMap().isEmpty() && shell.profileAccount()["sparksText"]=="1000"
+                  && shell.backendAccount()->outfits()["items"].toList().isEmpty(),"Cancel leaves balance and slots intact");
+            window->resize(1280,720);shell.dispatch(Action::Right);break;
+        }
         case 25:
+            check(shell.backendAccount()->outfits()["review"].toMap()["id"]=="outfit.slot.1","Controller reopens slot review");
+            capture("slot-confirm-wide");shell.dispatch(Action::Right);shell.dispatch(Action::Confirm);break;
+        case 26: {
+            const auto slotsOwned=shell.backendAccount()->outfits()["items"].toList();
             check(shell.profileAccount()["sparksText"]=="750","Purchase updates real projection");
-            check(shell.backendAccount()->shop()["selected"].toMap()["owned"].toBool(),"Purchase delivers ownership");
-            shell.dispatch(Action::Confirm);shell.dispatch(Action::Back);break;
-        case 26:
-            check(shell.backendAccount()->profileAppearance()=="orbit","Purchased appearance applied");capture("shop-applied-compact");
-            shell.activate(9,"profile");shell.backendAccount()->selectShopItem(0);shell.dispatch(Action::Confirm);shell.dispatch(Action::Back);shell.dispatch(Action::Back);break;
+            check(slotsOwned.size()==1 && slotsOwned.first().toMap()["id"]=="outfit.slot.1","Purchase delivers one slot");
+            check(shell.backendAccount()->profileAppearance()=="orbit","Slot purchase preserves applied scenery");
+            shell.dispatch(Action::Back);shell.dispatch(Action::Back);break;
+        }
         case 27:
             shell.openProfile();shell.activate(10,"profile");window->resize(1280,720);break;
         case 28:
@@ -570,21 +609,16 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             for(int i=0;i<20 && shell.profileFocus()!=10;++i)shell.dispatch(Action::Down);break;
         }
         case 35: {
-            const std::function<QQuickItem*(QQuickItem*)> find=[&](QQuickItem* item)->QQuickItem* {
-                if(item->objectName()=="profile-support" && item->isVisible())return item;
-                for(auto* child:item->childItems())if(auto* result=find(child))return result;
-                return nullptr;
-            };
-            auto* entry=find(window->contentItem());check(entry,"Support touch entry missing");
-            if(entry) {
-                auto point=entry->mapToScene({entry->width()/2,entry->height()/2});auto global=QPointF(window->mapToGlobal(point.toPoint()));
-                QMouseEvent down(QEvent::MouseButtonPress,point,global,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier),up(QEvent::MouseButtonRelease,point,global,Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
-                QCoreApplication::sendEvent(window,&down);QCoreApplication::sendEvent(window,&up);
-            }
-            break;
+            auto* entry=find("profile-support");
+            check(shell.profileFocus()==10 && entry && window->contentItem()->boundingRect().contains(
+                entry->mapRectToScene(entry->boundingRect())),"Focused Support button is inside the window");
+            capture("support-entry-compact");
+            click("profile-support",Qt::LeftButton);break;
         }
         case 36:
-            check(shell.profileRoute()=="support" && !shell.profileAccount()["previewKnown"].toBool(),"Signed-out touch entry has no fake balance");
+            check(shell.profileRoute()=="support","Pointer opens Support from the profile");
+            check(!shell.profileAccount()["signedIn"].toBool() && !shell.profileAccount()["previewKnown"].toBool()
+                  && !shell.profileAccount()["balanceKnown"].toBool(),"Signed-out profile has no balance or projected rewards");
             capture("support-unavailable-compact");shell.dispatch(Action::Back);shell.dispatch(Action::Confirm);
             check(shell.profileRoute()=="support","Controller reopens focused support entry");
             shell.dispatch(Action::Back);shell.dispatch(Action::Back);break;
@@ -755,9 +789,15 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
                     done(200,value);
                 }else done(503,{});
             },[](QString,auto done){done(true,QJsonDocument(QJsonObject{{"refresh_token",QString(43,'r')}}).toJson());},[](QString,QByteArray,auto done){done(true);},[](QUrl){return false;},[](QString){return QByteArray();},[](QString,QByteArray){return true;}});
-            shell.backendAccount()->configure("ui-visitor-fixture");window->resize(1280,720);shell.openProfile();shell.activate(12,"profile");
-            check(shell.profileRoute()=="summary","Removed self-preview action cannot open a hidden route");
+            shell.backendAccount()->configure("ui-visitor-fixture");window->resize(1280,720);shell.openProfile();
+            check(shell.profileFocus()==0,"Profile opens on Edit");
             shell.dispatch(Action::Right);check(shell.profileFocus()==13,"Edit moves directly to privacy");
+            shell.dispatch(Action::Right);shell.dispatch(Action::Right);
+            check(shell.profileFocus()==12,"Wardrobe leads to inventory");
+            shell.dispatch(Action::Confirm);
+            check(shell.profileRoute()=="inventory" && !shell.visitorProfile()->preview(),"Inventory does not expose self-preview");
+            shell.dispatch(Action::Back);
+            check(shell.profileRoute()=="summary" && shell.profileFocus()==12,"Inventory restores profile focus");
             shell.openVisitorProfile(player);*prizeWait=0;break;
         }
         case 54:
