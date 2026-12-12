@@ -13,36 +13,37 @@ Item {
     property Item hoveredSlot: null
     Timer { id: keyboardHint; interval: 2000 }
     onEnabledChanged: if (!enabled) { hoveredSlot=null; keyboardHint.stop() }
-    readonly property int pitch: desktop ? 68 : 62
+    readonly property int pitch: grouped ? 55 : desktop ? 68 : 62
+    readonly property int slotHeight: grouped ? 46 : 54
     implicitWidth: entries.length*pitch+sectionGap
     readonly property var favorites: entries.filter(row => row.railPinned)
     readonly property var running: entries.filter(row => !row.railPinned)
-    readonly property real sectionGap: favorites.length && running.length ? (grouped ? 32 : 20) : 0
+    readonly property real sectionGap: favorites.length && running.length ? (grouped ? 18 : 20) : 0
     Item {
         id: row
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(root.width,root.implicitWidth)
-        height: 54
-        y: root.grouped ? 25 : 0
+        height: root.slotHeight
+        y: root.grouped ? 18 : 0
         Item {
             visible: root.grouped
-            y: -25; width: parent.width; height: 21; clip: true
+            y: -18; width: parent.width; height: 17; clip: true
             readonly property real split: root.favorites.length*root.pitch+root.sectionGap-(pins.contentX-pins.originX)
             Text {
-                x: 6; width: Math.max(0,parent.split-x-15); clip: true
+                x: 7; width: Math.max(0,parent.split-x-9); clip: true
                 visible: root.favorites.length>0
-                text: "PINNED"; color: Qt.alpha(Theme.accentInk,.84)
-                font.pixelSize: 12; font.weight: Font.DemiBold
+                text: "Pinned"; color: Qt.alpha(Theme.accentInk,.84)
+                font.pixelSize: 11; font.weight: Font.Medium
             }
             Text {
-                x: Math.max(6,parent.split+8); visible: root.running.length>0
-                text: "RUNNING"; color: Qt.alpha(Theme.accentInk,.84)
-                font.pixelSize: 12; font.weight: Font.DemiBold
+                x: Math.max(6,parent.split+5); visible: root.running.length>0
+                text: "Running"; color: Qt.alpha(Theme.accentInk,.84)
+                font.pixelSize: 11; font.weight: Font.Medium
             }
         }
         ListView {
             id: pins; objectName: "quick-apps-favorites"
-            width: root.desktop ? parent.width : root.favorites.length*62; height: 54
+            width: root.desktop ? parent.width : root.favorites.length*62; height: root.slotHeight
             model: root.desktop ? root.entries : root.favorites; orientation: ListView.Horizontal
             interactive: root.desktop && contentWidth>width; clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -92,9 +93,9 @@ Item {
         readonly property string detail: targetSlot?.windows>1 ? targetSlot.windows+" open windows" : targetSlot?.stateLabel || ""
         visible: root.grouped && root.enabled && root.visible && !!targetSlot && center>=0 && center<=root.width
         delay: root.hoveredSlot ? 300 : 0
-        width: Math.min(240, Math.max(172, title.implicitWidth+26))
+        width: Math.min(240, Math.max(116, title.implicitWidth+24))
         height: detail ? 44 : 32
-        x: Math.max(0,center-width/2); y: -height-12
+        x: Math.max(0,center-width/2); y: -height-21
         padding: 4
         contentItem: Column {
             spacing: 1
@@ -124,16 +125,15 @@ Item {
             property int railIndex: index
             objectName: "quick-app-slot-"+railIndex
             property int gap: 0
-            width: root.pitch+gap; height: 54
+            width: root.pitch+gap; height: root.slotHeight
             readonly property bool active: root.desktop && root.flow.current===modelData.id && !modelData.minimized
             readonly property int windows: root.desktop ? (modelData.windowChoices?.length || 0) : 0
             readonly property string stateLabel: modelData.launching ? "Opening…" : modelData.minimized ? "Minimized" : active ? "Active" : modelData.running ? "Open" : ""
             Rectangle {
-                visible: slot.gap>0; x: slot.gap/2-1; y: 1; height: 52; width: 3; radius: 1; color: Theme.chassisDark
-                Rectangle { anchors.right: parent.right; height: parent.height; width: 1; color: Theme.rim }
+                visible: slot.gap>0; x: Math.floor(slot.gap/2); y: 5; height: 34; width: 1; color: Theme.rim; opacity: .65
             }
             Rectangle {
-                x: slot.gap+4; width:root.pitch-8; height:49; radius:12
+                x: slot.gap+4; width:root.pitch-8; height:root.grouped?41:49; radius:10
                 visible: root.desktop && (pointer.containsMouse || slot.selected)
                 color: Qt.alpha(Theme.accentInk,pointer.containsMouse?.18:.1)
             }
@@ -146,7 +146,7 @@ Item {
             Accessible.onPressAction: root.flow.open(railIndex, true)
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: slot.gap/2
-                y: pointer.pressed ? 4 : 1; width: root.grouped ? 47 : 44; height: width
+                y: pointer.pressed ? 4 : 1; width: root.grouped ? 38 : 44; height: width
                 fillMode: Image.PreserveAspectFit
                 source: "image://desktop-app/" + encodeURIComponent(modelData.icon || "application-x-executable")
                 sourceSize: Qt.size(88,88)
@@ -155,14 +155,14 @@ Item {
             }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: slot.gap/2
-                y: root.grouped ? 51 : 49; width: slot.selected ? 30 : 19; height: 3; radius: 1.5
+                y: root.grouped ? 43 : 49; width: !root.grouped || slot.selected ? 30 : 16; height: 3; radius: 1.5
                 visible: slot.selected || (root.grouped && !!(modelData.running || modelData.launching))
                 color: slot.selected || modelData.launching ? Theme.yellow : modelData.minimized ? Theme.rim : "#b9dfa0"
             }
             Rectangle {
-                x: root.desktop ? parent.width-width-5 : parent.width-10; y: root.desktop?3:4
-                width: root.desktop ? (slot.windows>1 ? count.implicitWidth+10 : 11) : 4
-                height: slot.windows>1 ? 18 : width; radius: height/2
+                x: root.desktop ? parent.width-width-(root.grouped ? 2 : 5) : parent.width-10; y: root.grouped ? 0 : root.desktop?3:4
+                width: root.desktop ? (slot.windows>1 ? count.implicitWidth+(root.grouped?8:10) : 11) : 4
+                height: slot.windows>1 ? (root.grouped?16:18) : width; radius: height/2
                 visible: slot.windows>1 || (!root.grouped && (modelData.running || modelData.launching))
                 color: root.grouped ? "#efd793" : !root.desktop ? (modelData.launching?Theme.yellow:Theme.surfaceColor("#b6ef9d"))
                      : modelData.launching ? "#ffd465" : slot.active ? "#a8f49e" : modelData.minimized ? Theme.chassisDark : "#96dcff"
