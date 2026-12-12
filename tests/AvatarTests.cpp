@@ -132,7 +132,7 @@ private slots:
         auto original=AvatarAssets::defaults();original["hair"]="bob";original["bottom"]="golf-shorts";
         auto dress=AvatarAssets::equipped(original,"top","sundress");
         QCOMPARE(dress["bottom"],original["bottom"]);QCOMPARE(dress["shirtColor"],QJsonValue("#eab2a1"));
-        QCOMPARE(AvatarAssets::equipped(dress,"bottom","denim-breeches")["top"],QJsonValue("tank"));
+        QCOMPARE(AvatarAssets::equipped(dress,"bottom","denim-breeches")["top"],QJsonValue("sundress-top"));
         auto inspect=[&](const QJsonObject& a,const QString& name) {
             const auto r=AvatarAssets::resolve(a,{},cachePath);
             if(r.contains("error"))qWarning()<<r;
@@ -157,6 +157,12 @@ private slots:
             const auto bare=AvatarAssets::equipped(a,"headwear","none");QCOMPARE(bare["hair"],a["hair"]);
             g=inspect(bare,prefix+"bare-"+hair);QVERIFY(!g.isEmpty());QVERIFY(visible(g).contains("hair-"+hair));
         }
+        for(auto id:{"aloha-shorts","sunset-shorts"}){
+            auto look=AvatarAssets::equipped(original,"top",id);
+            const auto shown=visible(inspect(look,id));
+            QVERIFY(shown.contains(id));
+            QVERIFY(!shown.contains("shirt") && !shown.contains("golf-shorts"));
+        }
         // A new offline character has both starter sets without a purchase/level.
         TrainerProfile p;p.id="starter-owner";p.name="New player";p.avatar=AvatarAssets::defaults();
         MockTrainerRepository repo(p);TrainerController trainer(repo);BackendAccount account;
@@ -164,16 +170,42 @@ private slots:
         services.readCommerce=[](QString){return QByteArray();};services.writeCommerce=[](QString,QByteArray){return true;};
         services.request=[](QByteArray,QString,QJsonObject,QByteArray,auto done){done(0,{});};
         account.setServices(services);account.configure(p.id);
-        OutfitController wardrobe(account,trainer);wardrobe.open();wardrobe.selectCategory(8);
-        QCOMPARE(wardrobe.view()["items"].toList().size(),3);wardrobe.selectItem(0);wardrobe.equip();
+        OutfitController wardrobe(account,trainer);wardrobe.open();wardrobe.selectCategory(5);
+        QCOMPARE(wardrobe.view()["items"].toList().size(),7);wardrobe.selectItem(1);wardrobe.equip();
         QCOMPARE(trainer.appearance()["top"],QJsonValue("sundress"));
         wardrobe.selectCategory(2);QVERIFY(wardrobe.view()["colours"].toStringList().isEmpty());
-        wardrobe.selectItem(3);wardrobe.equip();QCOMPARE(trainer.appearance()["top"],QJsonValue("tank"));
+        wardrobe.selectItem(3);wardrobe.equip();QCOMPARE(trainer.appearance()["top"],QJsonValue("sundress-top"));
         QCOMPARE(trainer.appearance()["bottom"],QJsonValue("denim-breeches"));
         wardrobe.selectItem(4);wardrobe.equip();
         QCOMPARE(trainer.appearance()["bottom"],QJsonValue("denim-breeches-womens"));
         QVERIFY(visible(inspect(trainer.appearance(),"women-denim")).contains("denim-breeches-womens"));
         wardrobe.close();
+    }
+    void interchangeablePieces() {
+        const auto beach=AvatarAssets::equipped(AvatarAssets::defaults(),"top","reef-set");
+        QCOMPARE(beach["top"],QJsonValue("reef-top"));
+        QCOMPARE(beach["bottom"],QJsonValue("reef-shorts"));
+        for(auto shorts:{"aloha-shorts","sunset-shorts"}){
+            const auto next=AvatarAssets::equipped(beach,"top",shorts);
+            QVERIFY(AvatarAssets::valid(next));
+            QVERIFY(AvatarAssets::onePiece(next["top"].toString()));
+            QCOMPARE(next["bottom"],beach["bottom"]);
+            QCOMPARE(next["top"],QJsonValue(shorts));
+            QCOMPARE(AvatarAssets::equipped(next,"bottom","denim-breeches")["top"],QJsonValue("tank"));
+        }
+        const auto suit=AvatarAssets::equipped(beach,"top","reef-suit");
+        QVERIFY(AvatarAssets::onePiece(suit["top"].toString()));
+        QCOMPARE(AvatarAssets::equipped(suit,"bottom","golf-shorts")["top"],beach["top"]);
+        const auto pilot=AvatarAssets::equipped(beach,"top","racing-suit");
+        QCOMPARE(AvatarAssets::gloves(pilot),QString("racing-gloves"));
+        auto split=AvatarAssets::equipped(pilot,"bottom","sundress-skirt");
+        QCOMPARE(split["top"],QJsonValue("racing-jacket"));
+        QCOMPARE(split["gloves"],QJsonValue("racing-gloves"));
+        split=AvatarAssets::equipped(split,"gloves","none");
+        QVERIFY(AvatarAssets::valid(split));
+        QCOMPARE(AvatarAssets::gloves(split),QString("none"));
+        split["gloves"]="reef-suit";
+        QVERIFY(!AvatarAssets::valid(split));
     }
     void shoePalettePreservesLegacyAndAppliesIvory() {
         auto legacy=AvatarAssets::defaults();legacy["schema"]=2;
@@ -254,7 +286,7 @@ private slots:
     void shipGarmentsResolveWithTheCurrentCharacter() {
         QTemporaryDir cache;
         auto person=AvatarAssets::defaults();person["hair"]="bob";
-        for(const auto style:{"traveller","mage","merchant"}){
+        for(const auto style:{"traveller","mage","merchant","captain","botanist","polar"}){
             auto outfit=AvatarAssets::defaults();
             for(const auto part:{"top","bottom","boots","hat"}){
                 QJsonObject piece{{"sku",QString(style)+"."+part},{"id",QUuid::createUuid().toString(QUuid::WithoutBraces)},
@@ -339,7 +371,7 @@ private slots:
         if(!AvatarAssets::available())QSKIP("External avatar pack not installed");
         QTemporaryDir cache;QSet<QString> hashes;int index=0;
         QFile manifest(AvatarAssets::packRoot()+"/manifest.json");QVERIFY(manifest.open(QIODevice::ReadOnly));
-        const auto pack=QJsonDocument::fromJson(manifest.readAll()).object();QCOMPARE(pack["revision"].toInt(),17);
+        const auto pack=QJsonDocument::fromJson(manifest.readAll()).object();QCOMPARE(pack["revision"].toInt(),18);
         const auto templateBytes=AvatarResource::read(AvatarAssets::packRoot()+"/template.glb");QVERIFY(!templateBytes.isEmpty());
         const auto templateJson=QJsonDocument::fromJson(templateBytes.mid(20,qFromLittleEndian<quint32>(templateBytes.constData()+12))).object();
         const auto face=templateJson["extras"].toObject()["trainerFace"].toObject();
