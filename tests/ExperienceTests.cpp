@@ -271,6 +271,24 @@ private slots:
         library.revision.reset();library.games.clear();QVERIFY(dashboard.achievements().isEmpty());
         library.games={game};QCOMPARE(dashboard.achievements().size(),1);
     }
+    void journalCombinesPhotoFiltersAndResetsOnOwnerChange() {
+        ScreensController album;
+        album.setOwner("one");
+        album.setMedia({QVariantMap{{"id","a"},{"adventure","first"},{"kind","photo"}},
+                        QVariantMap{{"id","b"},{"adventure","first"},{"kind","achievement"}},
+                        QVariantMap{{"id","c"},{"adventure","second"},{"kind","achievement"}},
+                        QVariantMap{{"id","d"},{"adventure","first"}}});
+        QCOMPARE(album.kinds().size(),3);
+        album.select(1);album.chooseKind("achievement");album.chooseFilter(1);
+        QCOMPARE(album.count(),1);QCOMPARE(album.current()["id"].toString(),"b");
+        album.chooseKind("unknown");QCOMPARE(album.kind(),"achievement");
+        auto state=album.navigationState();
+        album.setExpanded(true);album.chooseFilter(0);QCOMPARE(album.count(),2);
+        QVERIFY(album.showCapture("a"));QVERIFY(!album.expanded());QVERIFY(album.kind().isEmpty());
+        album.restoreNavigation(state);QCOMPARE(album.current()["id"].toString(),"b");
+        album.setExpanded(true);album.setOwner("two");album.restoreNavigation(state);
+        QVERIFY(!album.expanded());QVERIFY(album.kind().isEmpty());QVERIFY(album.current().isEmpty());
+    }
     void albumKeepsIdentityFiltersAndOwnerScopedStars() {
         QTemporaryDir temp;ScreensController album;
         album.configure(temp.path(),"one");

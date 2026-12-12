@@ -110,6 +110,7 @@
 #include "ExperienceSmokeScenario.h"
 #include "LobbySmokeScenario.h"
 #include "OnlineSmokeScenario.h"
+#include "../fixtures/ProfileJournalFixture.h"
 #include "BazaarSmokeScenario.h"
 #include "InventorySmokeScenario.h"
 #include "PlayerOverlaySmokeScenario.h"
@@ -358,7 +359,14 @@ int main(int argc, char* argv[]) {
     do {
         SessionConnections bindings;
         restartTrainer = false;
-        MockLibraryRepository repository;
+        MockLibraryRepository mockRepository;
+        LibraryRepository* sample=&mockRepository;
+#ifdef TRAINEROS_UI_TESTS
+        ProfileJournalFixture journalFixture;
+        const bool journalSmoke=onlineSmoke && qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE");
+        if(journalSmoke)sample=&journalFixture;
+#endif
+        auto& repository=*sample;
         MockTrainerRepository profiles;
 #ifdef TRAINEROS_UI_TESTS
         if (platformSmoke || avatarSmoke || onlineSmoke) profiles.save({"sdk-demo", "Developer"});
@@ -374,6 +382,9 @@ int main(int argc, char* argv[]) {
         MockAchievementProvider shellAchievements;
         if (hallSmoke || diagnosticsSmoke || firstRunSmoke) shellAchievements.enableAccountPreview();
         if(firstRunSmoke)shellAchievements.setAccount({});
+#ifdef TRAINEROS_UI_TESTS
+        if(journalSmoke)shellAchievements.enableGalleryPreview();
+#endif
         std::unique_ptr<LocalStateStore> store;
         QString stateDirectory;
         if (firstRunSmoke || (!smoke && !parser.isSet("ephemeral")) || !persistencePhase.isEmpty()) {

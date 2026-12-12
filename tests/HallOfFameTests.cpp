@@ -114,6 +114,17 @@ private slots:
         provider.setAccount({});QVERIFY(shell.hall()->rows().isEmpty());QCOMPARE(shell.hall()->route(),"sets");
         provider.setAccount("different-account");QVERIFY(shell.hall()->route()!="achievement-detail");
     }
+    void desktopSetBrowserSharesGalleryIdentityAndAccountChecks() {
+        MutableArchive archive; GalleryProvider provider; HallOfFameController hall(archive,provider);
+        hall.showAchievementLibrary();hall.browseGame("missing");QCOMPARE(hall.route(),"sets");
+        hall.browseGame("set");QCOMPARE(hall.route(),"achievements");
+        hall.focusAchievement(4);QCOMPARE(hall.gameRows().size(),1);
+        QCOMPARE(hall.gameRows().first().toMap()["earned"].toInt(),43);
+        QCOMPARE(hall.rowIndex(),4);QCOMPARE(hall.selectedGame(),"set");
+        provider.owner.accountId.clear();provider.publish();
+        QVERIFY(hall.gameRows().isEmpty());QVERIFY(hall.selectedGame().isEmpty());
+        hall.browseGame("set");QCOMPARE(hall.route(),"sets");
+    }
     void gameBrowserPreservesUnknownAndRejectsForeignProgress() {
         MutableArchive archive;GalleryProvider provider;HallOfFameController hall(archive,provider);
         hall.showAchievementLibrary();QCOMPARE(hall.route(),"sets");

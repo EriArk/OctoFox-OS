@@ -2187,6 +2187,30 @@ void ShellController::dispatchProfile(Action action) {
         }
         emit changed();return;
     }
+    // Let nested dialogs keep their own input. Desktop panes share a page,
+    // so directional movement follows the visible (filtered) rows and columns.
+    if(desktopJournal_ && profileContentActive()) {
+        const bool library=profileRoute_=="ra" && !hall_.account()->isOpen() && !hall_.historyOpen()
+            && !hall_.galleryMenuOpen() && hall_.route()!="achievement-detail";
+        const bool story=profileRoute_=="story" && overviewFace_!="screens";
+        const bool photos=profileRoute_=="story" && overviewFace_=="screens" && !album_.filtering();
+        if(photos && album_.expanded() && (action==Action::Back || action==Action::Confirm)) {
+            album_.setExpanded(false);return;
+        }
+        if((library || story) && action==Action::Back) {
+            profileRoute_="summary";emit changed();return;
+        }
+        if(library || story || photos) {
+            switch(action) {
+            case Action::Left: emit journalNavigate("left");return;
+            case Action::Right: emit journalNavigate("right");return;
+            case Action::Up: emit journalNavigate("up");return;
+            case Action::Down: emit journalNavigate("down");return;
+            case Action::Confirm: emit journalNavigate("open");return;
+            default: break;
+            }
+        }
+    }
     if(dashboardReturn_ && !achievementPhotoReturn_ && action==Action::Back
        && ((profileRoute_=="ra" && hall_.route()=="achievement-detail" && !hall_.account()->isOpen() && !hall_.historyOpen() && !hall_.galleryMenuOpen())
            || (profileRoute_=="story" && overviewFace_=="screens" && !album_.filtering()))) {

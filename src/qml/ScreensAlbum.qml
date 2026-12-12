@@ -3,6 +3,7 @@ import QtQuick
 Item {
     id: root
     required property var shell
+    property bool embedded: false
     property bool active: false
     readonly property var album: shell.album
     readonly property var current: album.current
@@ -11,7 +12,7 @@ Item {
     readonly property bool canBrowse: active && !album.filtering && !album.busy
     objectName: "screens-album"
     Item {
-        width: parent.width; height: 27
+        visible: !root.embedded; width: parent.width; height: 27
         Text {
             text: "\u2039  My Story"; font.pixelSize: 14; color: Theme.muted
             MouseArea { anchors.fill: parent; anchors.margins: -6; enabled: root.canBrowse; onClicked: root.shell.showOverview("summary") }
@@ -31,18 +32,19 @@ Item {
     }
     Item {
         id: stage; objectName: "album-triptych"
-        x: 28; y: 30; width: parent.width-56; height: Math.max(80,film.y-y-39)
+        x: root.embedded ? 48 : 28; y: root.embedded ? 12 : 30
+        width: parent.width-2*x; height: Math.max(80,film.y-y-(root.embedded ? 20 : 39))
         visible: root.album.count>0
-        readonly property real mainWidth: Math.min(width*.61,height*1.9)
+        readonly property real mainWidth: Math.min(width*(root.embedded ? .52:.61),height*1.9)
         AlbumPhoto {
             width: hero.frameWidth*.82; height: stage.height*.77
-            x: stage.width/2-hero.frameWidth*.90; y: stage.height*.025
+            x: stage.width/2-hero.frameWidth*.90; y: stage.height*(root.embedded ? .103:.025)
             rotation: -9; source: root.previous.source || ""; ratio: root.previous.ratio || 16/9; visible: !!root.previous.source
             available: root.canBrowse; onActivated: root.album.select(root.album.index-1)
         }
         AlbumPhoto {
             width: hero.frameWidth*.81; height: stage.height*.75
-            x: stage.width/2+hero.frameWidth*.12; y: stage.height*.17
+            x: stage.width/2+hero.frameWidth*.12; y: stage.height*(root.embedded ? .135:.17)
             rotation: 8; source: root.next.source || ""; ratio: root.next.ratio || 16/9; visible: !!root.next.source
             available: root.canBrowse; onActivated: root.album.select(root.album.index+1)
         }
@@ -50,24 +52,29 @@ Item {
             id: hero
             anchors.horizontalCenter: parent.horizontalCenter; y: 0
             width: stage.mainWidth; height: stage.height; prominent: true
-            source: root.current.source || ""; ratio: root.current.ratio || 16/9; available: false
+            source: root.current.source || ""; ratio: root.current.ratio || 16/9; available: root.embedded && root.canBrowse
+            onActivated: root.album.expanded=true
         }
     }
     Repeater {
         model: [-1,1]
         Text {
             required property int modelData
-            x: modelData<0 ? 0 : root.width-width; y: stage.y+stage.height/2-height/2
+            x: (modelData<0 ? 0 : root.width-width)+(root.embedded?-modelData*14:0); y: stage.y+stage.height/2-height/2
             text: modelData<0 ? "\u2039" : "\u203a"; font.pixelSize: 34; color: Theme.ink
+            Rectangle {
+                visible:root.embedded; z:-1; width:36; height:36; radius:18; anchors.centerIn:parent
+                color:Theme.paper; border.color:Theme.rim
+            }
             opacity: modelData<0 ? (root.album.index>0? .65 : .15) : (root.album.index+1<root.album.count ? .65 : .15)
             MouseArea {
-                anchors.fill: parent; anchors.margins: -6; enabled: root.canBrowse
+                anchors.fill: parent; anchors.margins: root.embedded?-11:-6; enabled: root.canBrowse
                 onClicked: root.album.select(root.album.index+modelData)
             }
         }
     }
     Item {
-        id: caption; y: film.y-37; width: parent.width; height: 34; visible: root.album.count>0
+        id: caption; y: film.y-37; width: parent.width; height: 34; visible: !root.embedded && root.album.count>0
         Text {
             id: gameTitle; anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(parent.width-100,implicitWidth); text: root.current.game || ""; textFormat: Text.PlainText
@@ -138,7 +145,7 @@ Item {
         }
     }
     Item {
-        visible: !root.album.count; x: 0; y: stage.y; width: parent.width; height: stage.height+30
+        visible: !root.embedded && !root.album.count; x: 0; y: stage.y; width: parent.width; height: stage.height+30
         HomeScreensCollage { width: Math.min(300,parent.width*.5); height: Math.max(70,parent.height-42); anchors.horizontalCenter: parent.horizontalCenter; balanced: true; frameCount: 3; enabled: false }
         Text {
             anchors.bottom: parent.bottom; width: parent.width; horizontalAlignment: Text.AlignHCenter
@@ -146,7 +153,7 @@ Item {
             color: Theme.muted; font.pixelSize: 14; wrapMode: Text.WordWrap
         }
     }
-    Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 77; width: parent.width; text: root.album.error; color: Theme.ink; font.pixelSize: 12; wrapMode: Text.WordWrap; visible: text.length>0 }
+    Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 77; width: parent.width; text: root.embedded?"":root.album.error; color: Theme.ink; font.pixelSize: 12; wrapMode: Text.WordWrap; visible: text.length>0 }
     Rectangle {
         anchors.fill: parent; visible: root.album.filtering; color: Theme.surfaceColor("#aafffef9"); z: 4
         MouseArea { anchors.fill: parent; enabled: root.active; onClicked: root.album.close() }

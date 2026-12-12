@@ -867,14 +867,36 @@ Window {
                 readonly property int inset: parent.height < 500 ? 12 : 20
                 anchors.centerIn: parent
                 readonly property string route: shell.profileRoute
-                readonly property bool collection: route === "inventory" || route === "prizes"
+                readonly property bool collection: route === "inventory" || route === "prizes" || route === "story"
                 readonly property bool bounded: Theme.desktopProfile && !shell.trainer.editing
-                readonly property int preferredWidth: route === "summary" ? 1000 : route === "outfits" ? 1100 : collection ? 1200 : 1440
-                readonly property int preferredHeight: route === "summary" ? 600 : route === "outfits" ? 660 : collection ? 700 : 880
+                readonly property int preferredWidth: route === "summary" ? 1000 : route === "outfits" ? 1100 : route === "ra" ? 1280 : collection ? 1200 : 1440
+                readonly property int preferredHeight: route === "summary" ? 600 : route === "outfits" ? 660 : route === "ra" ? 740 : collection ? 700 : 880
                 width: Math.min(parent.width - inset * 2, bounded ? preferredWidth : Theme.desktopLayout ? 1440 : parent.width)
                 height: Math.min(parent.height - inset * 2, bounded ? preferredHeight : Theme.desktopLayout ? 880 : parent.height)
                 active: parent.visible
                 sourceComponent: PlayerProfilePanel { shell: shellController }
+            }
+        }
+        Loader {
+            anchors.fill: parent; z: 2.75
+            active: Theme.desktopProfile && shell.service==="profile" && shell.profileRoute==="story"
+                && shell.overviewFace==="screens" && shell.album.expanded
+            sourceComponent: Rectangle {
+                color: "#090e11"
+                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: shell.album.expanded=false }
+                Image {
+                    id: fullPhoto; objectName: "screens-full-photo"
+                    anchors.fill: parent; source: shell.album.current.source||""
+                    fillMode: Image.PreserveAspectFit; asynchronous: true
+                    Text {
+                        anchors.centerIn: parent; color: "white"; font.pixelSize: 18
+                        text: fullPhoto.status===Image.Error?"Picture unavailable":fullPhoto.status===Image.Loading?"Loading…":""
+                    }
+                }
+                JournalTool {
+                    anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 18
+                    text: "Close   ×"; onClicked: shell.album.expanded=false
+                }
             }
         }
         Loader { anchors.fill: screen; active: shell.service === "trainer-setup"; visible: active; sourceComponent: TrainerSetupPanel { shell: shellController } }

@@ -10,9 +10,14 @@ Item {
         && !shell.quickAppsOpen && !shell.keyboard.open && !shell.notice.length && !hall.account.open && !hall.historyOpen
     readonly property bool browsing: active && hall.route !== "sets" && !detailOpen && !hall.galleryMenuOpen
     objectName: "achievement-gallery"
-    AchievementGames {anchors.fill: parent; shell: root.shell; visible: root.hall.route === "sets"}
+    readonly property bool integrated: Theme.desktopProfile && shell.service === "profile"
+    Loader {
+        anchors.fill: parent; active: root.integrated && (root.visible || root.shell.achievementPhotoReturn)
+        sourceComponent: DesktopAchievements { gallery: root }
+    }
+    AchievementGames {anchors.fill: parent; shell: root.shell; visible: !root.integrated && root.hall.route === "sets"}
     Item {
-        visible: root.hall.route !== "sets"
+        visible: !root.integrated && root.hall.route !== "sets"
         anchors.fill: parent
         Item {
             id: header; width: parent.width; height: root.height < 300 ? 52 : 60

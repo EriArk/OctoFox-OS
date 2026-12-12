@@ -176,11 +176,28 @@ QList<HallOfFameController::Row> HallOfFameController::currentRows() const {
     return result;
 }
 QVariantList HallOfFameController::rows() const {
+    return presentRows(currentRows(),route_=="sets");
+}
+QVariantList HallOfFameController::gameRows() const {
+    if (!gameBrowser_ || isArchive()) return {};
+    QList<Row> games;
+    for (const auto& set : browsableSets()) games.append({set.id,set.title,{}});
+    return presentRows(games,true);
+}
+void HallOfFameController::browseGame(const QString& id) {
+    if (!gameBrowser_ || isArchive() || account_.isOpen() || historyOpen_ || galleryMenuOpen_) return;
+    const auto games=browsableSets();
+    if (std::none_of(games.cbegin(),games.cend(),[&](const auto& set){return set.id==id;})) return;
+    setId_=id;
+    route_="achievements"; zone_="list"; actionFocus_=0;
+    reconcile();
+}
+QVariantList HallOfFameController::presentRows(const QList<Row>& rows, bool sets) const {
     QVariantList result;
-    const auto snapshot = isArchive() ? AchievementSnapshot{} : currentSnapshot();
-    for (const auto& row : currentRows()) {
+    const auto snapshot = isArchive() || sets ? AchievementSnapshot{} : currentSnapshot();
+    for (const auto& row : rows) {
         QVariantMap item{{"id", row.id}, {"title", row.title}, {"subtitle", row.subtitle}};
-        if (gameBrowser_ && route_ == "sets") {
+        if (gameBrowser_ && sets) {
             AchievementSet set;for(const auto& candidate:provider_.sets())if(candidate.id==row.id){set=candidate;break;}
             const auto records=checkedSnapshot(set);int earned=0,unknown=0;
             for(const auto& definition:records.definitions) {const auto u=unlockFor(records,definition.id);if(!u.unlocked)++unknown;else if(*u.unlocked)++earned;}
@@ -201,7 +218,7 @@ QVariantList HallOfFameController::rows() const {
             }
             item["cover"]=cover;
         }
-        if (!isArchive() && route_ != "sets") {
+        if (!isArchive() && !sets) {
             const auto unlock = unlockFor(snapshot, row.id);
             item["tint"] = !unlock.unlocked ? "#d9cfdf" : *unlock.unlocked ? "#f5d886" : "#c8d3d0";
             item["earnedState"] = !unlock.unlocked ? "unknown" : *unlock.unlocked ? "earned" : "locked";
@@ -697,7 +714,7 @@ void HallOfFameController::beginMemory(bool edit) {
     for (const auto& entry : archive_) if (entry.id == archiveId_) { editor_.begin(entry); return; }
 }
 void HallOfFameController::openMoment() {
-    if(route_!="achievement-detail")return;
+    if(route_!="achievement-detail" && route_!="achievements")return;
     const auto capture=detail()["capture"].toString();if(!capture.isEmpty())emit momentRequested(capture);
 }
 }

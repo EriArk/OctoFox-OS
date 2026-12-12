@@ -16,6 +16,10 @@ class ScreensController : public QObject {
     Q_PROPERTY(int index READ index NOTIFY changed)
     Q_PROPERTY(bool filtering READ filtering NOTIFY changed)
     Q_PROPERTY(int filterFocus READ filterFocus NOTIFY changed)
+    Q_PROPERTY(QString kind READ kind NOTIFY itemsChanged)
+    Q_PROPERTY(QVariantList kinds READ kinds NOTIFY itemsChanged)
+    Q_PROPERTY(QString filterId READ filterId NOTIFY itemsChanged)
+    Q_PROPERTY(bool expanded READ expanded WRITE setExpanded NOTIFY changed)
     Q_PROPERTY(QString filterLabel READ filterLabel NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
     Q_PROPERTY(bool favoritesView READ favoritesView NOTIFY changed)
@@ -28,7 +32,7 @@ public:
     void setMedia(const QVariantList& media);
     void dispatch(Action action);
     void forGame(const QString& id);
-    bool showCapture(const QString& id);
+    Q_INVOKABLE bool showCapture(const QString& id);
     QVariantList items() const {return items_;}
     QVariantList filters() const;
     QVariantMap current() const;
@@ -37,6 +41,12 @@ public:
     bool filtering() const {return filtering_;}
     int filterFocus() const {return filterFocus_;}
     QString filterLabel() const;
+    QString filterId() const { return filter_; }
+    QString kind() const { return kind_; }
+    QVariantList kinds() const;
+    Q_INVOKABLE void chooseKind(const QString& kind);
+    bool expanded() const { return expanded_; }
+    void setExpanded(bool expanded);
     QString error() const {return error_;}
     bool favoritesView() const {return favoritesView_;}
     bool busy() const {return busy_;}
@@ -60,6 +70,7 @@ private:
     LibraryRepository* repository_=nullptr;
     bool favoritesView_=false,busy_=false;
     int index_=0,filterFocus_=0;
-    bool filtering_=false;
+    bool filtering_=false, expanded_=false;
+    QString kind_;
 };
 }

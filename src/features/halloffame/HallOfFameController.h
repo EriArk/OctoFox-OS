@@ -27,6 +27,8 @@ class HallOfFameController final : public QObject {
     Q_PROPERTY(int focusIndex READ focusIndex NOTIFY changed)
     Q_PROPERTY(int rowIndex READ rowIndex NOTIFY changed)
     Q_PROPERTY(bool archive READ isArchive NOTIFY changed)
+    Q_PROPERTY(QVariantList gameRows READ gameRows NOTIFY rowsChanged)
+    Q_PROPERTY(QString selectedGame READ selectedGame NOTIFY changed)
     Q_PROPERTY(QVariantList rows READ rows NOTIFY rowsChanged)
     Q_PROPERTY(QVariantMap detail READ detail NOTIFY changed)
     Q_PROPERTY(QVariantList team READ team NOTIFY changed)
@@ -56,6 +58,9 @@ public:
     int focusIndex() const;
     int rowIndex() const;
     QVariantList rows() const;
+    QVariantList gameRows() const;
+    QString selectedGame() const { return setId_; }
+    Q_INVOKABLE void browseGame(const QString& setId);
     QVariantMap detail() const;
     QVariantList team() const;
     QVariantList actions() const;
@@ -119,6 +124,7 @@ private:
     QVariantList moments_;
     struct Row { QString id; QString title; QString subtitle; };
     QList<Row> currentRows() const;
+    QVariantList presentRows(const QList<Row>& rows, bool sets) const;
     AchievementSet selectedSet() const;
     AchievementSnapshot currentSnapshot() const;
     AchievementSnapshot checkedSnapshot(const AchievementSet&) const;

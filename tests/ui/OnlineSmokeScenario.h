@@ -19,7 +19,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
     if(qEnvironmentVariableIsSet("TRAINEROS_CHATS_SMOKE")){startChatsSmoke(window,shell,directory,completed,warnings,diagnostics);return;}
     using trainer::Action;
     const bool collectionOnly=qEnvironmentVariableIsSet("TRAINEROS_PROFILE_COLLECTION_SMOKE");
-    auto step=std::make_shared<int>(collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(700);
+    auto step=std::make_shared<int>(qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE")?100:collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(700);
     auto grantSupport=std::make_shared<std::function<void()>>();
     auto pauseInventory=std::make_shared<bool>(false);
     auto heldInventory=std::make_shared<trainer::BackendAccount::Reply>();
@@ -434,6 +434,76 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             check(shell.profileRoute()=="privacy","Privacy icon keeps its existing action");shell.dispatch(Action::Back);shell.settings()->cycleTheme();window->resize(1280,720);break;
         case 71:
             capture("profile-final-light-1280");shell.dispatch(Action::Back);break;
+        case 100:
+            window->resize(1440,850);shell.openProfile();shell.activate(3,"profile");break;
+        case 101:
+            check(shell.hall()->route()=="achievements" && shell.hall()->rows().size()>20,"Integrated game and achievement rows");
+            capture("profile-achievements");shell.dispatch(Action::Right);break;
+        case 102: {
+            check(shell.hall()->rowIndex()==1,"Move badge selection");
+            auto query=window->findChild<QQuickItem*>("ra-search");
+            if(query) {
+                QTest::mouseClick(window,Qt::LeftButton,{},query->mapToScene(query->boundingRect().center()).toPoint());
+                for(auto key:{Qt::Key_C,Qt::Key_R,Qt::Key_Y})QTest::keyClick(window,key);
+                QTest::keyClick(window,Qt::Key_Return);
+            }
+            break;
+        }
+        case 103: {
+            check(shell.hall()->selectedGame()=="crystal-sample","Search selects matching set");
+            auto query=window->findChild<QQuickItem*>("ra-search");
+            if(query)query->setProperty("text","");
+            shell.hall()->browseGame("emerald-sample");
+            check(shell.hall()->rowIndex()==1,"Badge selection survives changing games");
+            shell.dispatch(Action::Confirm);break;
+        }
+        case 104:
+            check(shell.hall()->route()=="achievement-detail","Open achievement");
+            shell.dispatch(Action::Back);shell.dispatch(Action::Back);
+            check(shell.profileRoute()=="summary","Collection returns to profile");
+            shell.activate(2,"profile");break;
+        case 105:
+            capture("profile-story");shell.dispatch(Action::Down);shell.dispatch(Action::Confirm);break;
+        case 106:
+            check(shell.overviewFace()=="screens" && shell.album()->count()==11,"Story opens recent photos");
+            shell.dispatch(Action::Right);break;
+        case 107: {
+            capture("profile-screens");
+            auto button=window->findChild<QQuickItem*>("screens-grid");
+            check(button,"Grid control");
+            if(button)QTest::mouseClick(window,Qt::LeftButton,{},button->mapToScene(button->boundingRect().center()).toPoint());
+            break;
+        }
+        case 108:
+            check(window->findChild<QQuickItem*>("screens-contact-sheet") && window->findChild<QQuickItem*>("screens-contact-sheet")->isVisible(),"Grid visible");
+            check(shell.album()->index()==1,"Grid keeps selected photo");capture("profile-grid");
+            shell.dispatch(Action::Confirm);break;
+        case 109:
+            check(shell.album()->expanded() && window->findChild<QQuickItem*>("screens-full-photo"),"Fullscreen photo");
+            QTest::keyClick(window,Qt::Key_Escape);
+            *step=120;break;
+        case 120:
+            check(!shell.album()->expanded() && shell.album()->index()==1 && shell.overviewFace()=="screens","Back restores selected photo");
+            shell.album()->chooseKind("exit");shell.album()->chooseFilter(1);
+            check(shell.album()->count()==1,"Game and type intersect");
+            shell.album()->switchLibrary();check(!shell.album()->count(),"Favorites keep both filters");
+            shell.album()->chooseFilter(0);check(shell.album()->count()==1,"Favorite visible with type");
+            shell.album()->switchLibrary();shell.album()->chooseKind("");
+            window->resize(860,510);*step=110;break;
+        case 110:
+            capture("grid-compact");shell.dispatch(Action::Back);
+            check(shell.overviewFace()=="summary" && shell.profileRoute()=="story","Back to story");break;
+        case 111:
+            capture("story-compact");shell.dispatch(Action::Back);shell.activate(3,"profile");break;
+        case 112:
+            capture("ra-compact");shell.dispatch(Action::Back);
+            shell.settings()->cycleTheme();shell.activate(2,"profile");window->resize(1920,1080);break;
+        case 113:
+            capture("story-dark");shell.dispatch(Action::Confirm);break;
+        case 114:
+            capture("screens-dark");shell.dispatch(Action::Back);shell.dispatch(Action::Back);shell.activate(3,"profile");break;
+        case 115:
+            capture("ra-dark");shell.dispatch(Action::Back);shell.dispatch(Action::Back);break;
         default:
             check(warnings==0,"QML warnings during Online navigation");
             if(!directory.isEmpty()){QFile f(directory+"/online-report.json");if(f.open(QIODevice::WriteOnly))f.write(QJsonDocument(QJsonObject{{"warnings",warnings},{"success",diagnostics.isEmpty()},{"diagnostics",QJsonArray::fromStringList(diagnostics)}}).toJson());}

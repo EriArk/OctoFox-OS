@@ -11,6 +11,7 @@ namespace trainer {
 void ScreensController::configure(const QString& directory,const QString& owner) {
     const auto path=directory.isEmpty() || owner.isEmpty()?QString():QDir(directory).filePath("screens/"+QString::fromLatin1(QCryptographicHash::hash(owner.toUtf8(),QCryptographicHash::Sha256).toHex())+".json");
     if(owner_==owner && path_==path)return;
+    kind_.clear();expanded_=false;
     directory_=directory;owner_=owner;path_=path;favorites_.clear();source_.clear();items_.clear();filter_.clear();selected_.clear();error_.clear();index_=0;filtering_=false;
     favoritesView_=false;busy_=false;bufferSelection_.clear();favoriteSelection_.clear();
     QFile file(path_);
@@ -26,19 +27,23 @@ void ScreensController::configure(const QString& directory,const QString& owner)
 }
 void ScreensController::setMedia(const QVariantList& media) {
     if(source_==media)return;
-    source_=media;rebuild();
+    source_=media;
+    if(!kind_.isEmpty() && !kinds().contains(kind_))kind_.clear();
+    rebuild();
 }
 void ScreensController::rebuild() {
     items_.clear();
     for(const auto& item:source_) {
         auto row=item.toMap();const bool favorite=row.contains("favorite")?row["favorite"].toBool():favorites_.contains(row["id"].toString());
         if(favorite!=favoritesView_)continue;
+        if(!kind_.isEmpty() && row.value("kind","exit").toString()!=kind_)continue;
         if(filter_.startsWith("game:") && row["adventure"].toString()!=filter_.mid(5))continue;
         row["favorite"]=favorite;items_.append(row);
     }
     index_=std::clamp(index_,0,qMax(0,count()-1));
     for(int i=0;i<count();++i)if(items_[i].toMap()["id"].toString()==selected_){index_=i;break;}
     selected_=current()["id"].toString();
+    if(selected_.isEmpty())expanded_=false;
     emit itemsChanged();emit changed();
 }
 QVariantMap ScreensController::current() const {return items_.value(index_).toMap();}
@@ -51,24 +56,41 @@ QVariantList ScreensController::filters() const {
     }
     return result;
 }
+QVariantList ScreensController::kinds() const {
+    QVariantList result;
+    for(const auto& item:source_) {
+        const auto kind=item.toMap().value("kind","exit").toString();
+        if(!kind.isEmpty() && !result.contains(kind))result.append(kind);
+    }
+    return result;
+}
+void ScreensController::chooseKind(const QString& kind) {
+    if(kind==kind_ || (!kind.isEmpty() && !kinds().contains(kind)))return;
+    kind_=kind;index_=0;rebuild();
+}
+void ScreensController::setExpanded(bool value) {
+    if(expanded_==value || (value && !count()))return;
+    expanded_=value;emit changed();
+}
 QString ScreensController::filterLabel() const {
     for(const auto& row:filters())if(row.toMap()["id"].toString()==filter_)return row.toMap()["label"].toString();
     return filter_.startsWith("game:")?QString("This game"):QString("All games");
 }
 QVariantMap ScreensController::navigationState() const {
-    return {{"owner",owner_},{"filter",filter_},{"selected",selected_},{"favorites",favoritesView_},
+    return {{"owner",owner_},{"kind",kind_},{"filter",filter_},{"selected",selected_},{"favorites",favoritesView_},
         {"bufferSelection",bufferSelection_},{"favoriteSelection",favoriteSelection_}};
 }
 void ScreensController::restoreNavigation(const QVariantMap& state) {
     if(state["owner"].toString()!=owner_)return;
+    expanded_=false;kind_=state["kind"].toString();if(!kinds().contains(kind_))kind_.clear();
     filter_=state["filter"].toString();selected_=state["selected"].toString();
     favoritesView_=state["favorites"].toBool();bufferSelection_=state["bufferSelection"].toString();
     favoriteSelection_=state["favoriteSelection"].toString();filtering_=false;index_=0;rebuild();
 }
 void ScreensController::select(int index) {if(index<0 || index>=count())return;index_=index;selected_=current()["id"].toString();emit changed();}
-void ScreensController::close() {filtering_=false;emit changed();}
+void ScreensController::close() {expanded_=false;filtering_=false;emit changed();}
 void ScreensController::forGame(const QString& id) {
-    filter_="game:"+id;selected_.clear();index_=0;filtering_=false;favoritesView_=false;
+    kind_.clear();expanded_=false;filter_="game:"+id;selected_.clear();index_=0;filtering_=false;favoritesView_=false;
     // Home's latest picture may already live in the favorite library.
     for(const auto& item:source_) {
         const auto row=item.toMap();if(row["adventure"].toString()!=id)continue;
@@ -84,7 +106,7 @@ void ScreensController::showFilters() {
 bool ScreensController::showCapture(const QString& id) {
     for(const auto& value:source_) {
         const auto row=value.toMap();if(row["id"].toString()!=id)continue;
-        selected_=id;filter_="game:"+row["adventure"].toString();filtering_=false;
+        kind_.clear();expanded_=false;selected_=id;filter_="game:"+row["adventure"].toString();filtering_=false;
         favoritesView_=row.contains("favorite")?row["favorite"].toBool():favorites_.contains(id);rebuild();return true;
     }
     return false;

@@ -81,6 +81,7 @@ class ShellController final : public QObject {
     Q_PROPERTY(QVariantList gameHistory READ gameHistory NOTIFY changed)
     Q_PROPERTY(QVariantMap story READ story NOTIFY changed)
     Q_PROPERTY(QVariantMap playerProfile READ playerProfile NOTIFY changed)
+    Q_PROPERTY(bool desktopJournal MEMBER desktopJournal_)
     Q_PROPERTY(bool desktopPrizeGrid MEMBER desktopPrizeGrid_)
     Q_PROPERTY(int profileFocus READ profileFocus NOTIFY changed)
     Q_PROPERTY(QString profileRoute READ profileRoute NOTIFY changed)
@@ -357,6 +358,7 @@ public:
     Q_INVOKABLE void goToTrainerFace(const QString& face);
     Q_INVOKABLE void activate(int index, const QString& area = {});
 signals:
+    void journalNavigate(const QString& command);
     void prizeNavigation(QString direction);
     void workspaceKey(int key);
     void notificationsChanged();
@@ -455,6 +457,7 @@ private:
     PlayerStory story_;
     QVariantMap profileSnapshot_;
     QJsonObject profileReturnNavigation_;
+    bool desktopJournal_=false;
     bool desktopPrizeGrid_=false;
     int profileFocus_=0;
     QString profileRoute_="summary";

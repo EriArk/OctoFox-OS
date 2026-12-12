@@ -17,6 +17,7 @@ Panel {
     radius: 28
     MouseArea { anchors.fill: parent }
 
+    Binding { target: root.shell; property: "desktopJournal"; value: Theme.desktopProfile && root.visible }
     property Item pointerTarget
     readonly property int navigationIndex: shell.profileContentActive ? shell.profileFocus : -1
     onNavigationIndexChanged: pointerTarget = null
@@ -68,7 +69,7 @@ Panel {
                 visible: Theme.desktopProfile
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: -4; font.family: Theme.displayFamily; font.pixelSize: 23; color: Theme.ink
-                text: ({inventory: "Inventory", outfits: "Wardrobe", prizes: "Hall of Fame"})[root.shell.profileRoute] || ""
+                text: ({inventory: "Inventory", outfits: "Wardrobe", prizes: "Hall of Fame", ra: "RetroAchievements", story: root.shell.overviewFace==="screens" ? "Screens" : "My Story"})[root.shell.profileRoute] || ""
             }
             SocialIconButton { id: close; anchors.right: parent.right; y: -6; icon: "x"; label: "Back"; onClicked: root.shell.pressButton("B") }
             Rectangle { y: 30; width: parent.width; height: 1; color: Theme.divider }
@@ -252,7 +253,12 @@ Panel {
         ProfileShop { x:0;y:42;width:parent.width;height:parent.height-y;shell:root.shell;visible:root.shell.profileRoute==="shop" }
         ProfilePrizes { x:0;y:42;width:parent.width;height:parent.height-y;shell:root.shell;visible:root.shell.profileRoute==="prizes" }
         ProfileSupport { x:0;y:42;width:parent.width;height:parent.height-y;shell:root.shell;visible:root.shell.profileRoute==="support" }
-        GameHubOverview { x:0;y:42;width:parent.width;height:parent.height-y; shell:root.shell; visible:root.shell.profileRoute==="story" }
+        GameHubOverview { x:0;y:42;width:parent.width;height:parent.height-y; shell:root.shell; visible:!Theme.desktopProfile && root.shell.profileRoute==="story" }
+        Loader {
+            x:0;y:42;width:parent.width;height:parent.height-y
+            active: Theme.desktopProfile && root.shell.profileRoute==="story"
+            sourceComponent: DesktopStory { shell:root.shell }
+        }
         AchievementGallery { x:0;y:42;width:parent.width;height:parent.height-y;shell:root.shell;visible:root.shell.profileRoute==="ra" }
         Item {
             id:rewardAccountPage
