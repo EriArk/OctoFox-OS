@@ -27,10 +27,18 @@ Rectangle {
     property real dragY: 0
     signal moved(real dx,real dy)
     signal swiped(int delta)
-    radius: 10
-    color: selected && kind!=="scraper" ? Theme.selection : Qt.alpha(Theme.ink,Theme.dark?.025:.035)
+    readonly property bool desktop: Theme.desktopLayout
+    readonly property bool inlineBattery: desktop && shortWidget && width>=120 && kind==="battery"
+    HoverHandler { id: hover; enabled: root.desktop; cursorShape: Qt.PointingHandCursor }
+    radius: desktop ? 14 : 10
+    color: desktop ? Qt.tint(Theme.surface, Qt.alpha(accent, hover.hovered || selected ? .32 : .12)) : selected && kind!=="scraper" ? Theme.selection : Qt.alpha(Theme.ink,Theme.dark?.025:.035)
     border.width: selected ? 1.5 : 1
-    border.color: selected ? Theme.focusGlow : Qt.alpha(Theme.divider,.5)
+    border.color: selected ? Theme.focusGlow : desktop ? Qt.tint(Theme.divider,Qt.alpha(accent,.5)) : Qt.alpha(Theme.divider,.5)
+    Rectangle {
+        visible: root.desktop
+        anchors.fill: parent; anchors.topMargin: 3; anchors.bottomMargin: -2; radius: parent.radius
+        color: Qt.alpha(Theme.chassisDark,.2); z: -1
+    }
     z: dragX || dragY || board.moving&&selected ? 2 : 0
     transform: Translate { x: root.dragX; y: root.dragY }
     Accessible.role: Accessible.Button
@@ -56,8 +64,8 @@ Rectangle {
         anchors.fill: parent; anchors.margins: root.narrow?7:12
         enabled: !root.board.editing
         // Legacy single-column widgets remain usable; full names are in the footer.
-        MenuGlyph { id: glyph; x: root.slider&&!root.verticalSlider&&!root.narrow ? 0 : (parent.width-width)/2; y: root.slider?0:3; width: 23; height: 23; glyph: root.icon
-            visible: !root.external && root.kind!=="clock" && root.kind!=="storage" && root.kind!=="downloads" && !(root.kind==="scraper"&&root.width>=250) && !(root.shortWidget&&root.kind==="battery")
+        MenuGlyph { id: glyph; x: root.inlineBattery ? 5 : root.slider&&!root.verticalSlider&&!root.narrow ? 0 : (parent.width-width)/2; y: root.inlineBattery?(parent.height-height)/2:root.slider?0:3; width: 23; height: 23; glyph: root.icon
+            visible: !root.external && root.kind!=="clock" && root.kind!=="storage" && root.kind!=="downloads" && !(root.kind==="scraper"&&root.width>=250) && !(root.shortWidget&&root.kind==="battery"&&!root.inlineBattery)
             ink: root.radio&&root.radioData.level===1 ? root.readableAccent : Theme.ink
             opacity: root.available?1:.4
             MouseArea { anchors.fill: parent; anchors.margins: -5; enabled: root.kind==="volume"&&root.level>=0; onClicked: {root.board.select(root.kind);root.shell.systemAction("volume")} }
@@ -82,7 +90,7 @@ Rectangle {
         }
         Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; visible: root.slider
             objectName: "start-output-"+root.kind
-            text: (root.narrow&&!root.available?"—":root.valueText)+(root.kind==="volume"?" ›":""); font.pixelSize: root.narrow?12:13; color: root.available?Theme.ink:Theme.muted
+            text: (root.narrow&&!root.available?"—":root.valueText)+(root.kind==="volume"?" ›":""); font.pixelSize: root.desktop?14:root.narrow?12:13; color: root.available?Theme.ink:Theme.muted
             MouseArea { anchors.fill: parent; anchors.margins: 6; enabled: root.kind==="volume"
                 onClicked: {root.board.select(root.kind);root.board.audioOutputs()}
             }
@@ -97,7 +105,7 @@ Rectangle {
                 Rectangle { height: parent.height; radius: 2; width: parent.width*Math.max(0,Math.min(1,Number(parent.current.progress || 0))); color: root.readableAccent }
             }
         }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; y: root.shortWidget ? (parent.height-height)/2 : 31; visible: root.kind==="battery"
+        Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset:root.inlineBattery?14:0; y: root.shortWidget ? (parent.height-height)/2 : 31; visible: root.kind==="battery"
             text: typeof powerStatus!=="undefined"&&powerStatus.available?powerStatus.percent+"%":"—"; font.pixelSize: 19; color: Theme.ink }
         Column { anchors.centerIn: parent; width: parent.width; spacing: 5; visible: root.kind==="clock"
             property date now: new Date()
@@ -114,18 +122,26 @@ Rectangle {
             }
         }
         Column { width: parent.width; spacing: 10; visible: root.kind==="storage"&&root.tallDetails
-            Text { text: "Storage"; color: Theme.ink; font.pixelSize: 16; font.family: Theme.displayFamily }
+            Text { text: "Storage"; leftPadding: root.desktop?29:0; MenuGlyph { visible: root.desktop; width:20;height:20;glyph:"storage" } color: Theme.ink; font.pixelSize: 16; font.family: Theme.displayFamily }
             Repeater { model: root.shell.device.status.slice(1)
                 Column { required property var modelData; width: parent.width; spacing: 6
                     Rectangle { width: parent.width; height: 1; color: Theme.divider }
-                    MenuGlyph { width: 23; height: 23; glyph: "storage"; ink: Theme.muted }
-                    Text { width: parent.width; text: modelData.title; color: Theme.ink; font.pixelSize: 13; wrapMode: Text.Wrap }
-                    Text { width: parent.width; text: modelData.value; color: Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    MenuGlyph { width: 23; height: 23; glyph: "storage"; ink: Theme.muted; visible: !root.desktop }
+                    Text { width: parent.width; text: modelData.title; color: Theme.ink; font.pixelSize: root.desktop?15:13; wrapMode: Text.Wrap }
+                    Rectangle {
+                        visible: root.desktop && modelData.usedFraction>=0
+                        width: parent.width; height: 10; radius: 5; color: Qt.alpha(Theme.ink,.12)
+                        Rectangle {
+                            width: parent.width*Math.max(0,modelData.usedFraction); height: 10; radius: 5
+                            color: modelData.usedFraction>.9 ? Theme.pink : root.readableAccent
+                        }
+                    }
+                    Text { width: parent.width; text: modelData.value; color: Theme.muted; font.pixelSize: root.desktop?13:11; wrapMode: Text.Wrap }
                 }
             }
         }
         Item { anchors.fill: parent; visible: root.kind==="downloads"&&root.tallDetails
-            Text { id: downloadTitle; text: "Downloads"; color: Theme.ink; font.pixelSize: 16; font.family: Theme.displayFamily }
+            Text { id: downloadTitle; text: "Downloads"; leftPadding: root.desktop?29:0; MenuGlyph { visible: root.desktop; width:20;height:20;glyph:"download" } color: Theme.ink; font.pixelSize: 16; font.family: Theme.displayFamily }
             Text { y: 25; width: parent.width; text: root.shell.downloads.summary; color: Theme.muted; font.pixelSize: 10; elide: Text.ElideRight }
             Column { id: downloadRows; objectName: "start-download-rows"; y: 43; width: parent.width; spacing: 7
                 readonly property int capacity: Math.max(1,Math.floor((parent.height-y-15)/39))
@@ -139,7 +155,11 @@ Rectangle {
                     }
                 }
             }
-            Text { anchors.centerIn: parent; visible: root.shell.downloads.tasks.length===0; text: "Nothing in the queue"; color: Theme.muted; font.pixelSize: 12 }
+            Column {
+                anchors.centerIn:parent; spacing:8; visible: root.shell.downloads.tasks.length===0
+                MenuGlyph { visible: root.desktop && root.width>150; anchors.horizontalCenter:parent.horizontalCenter; width:36; height:36; glyph:"boxes"; ink: Theme.accent }
+                Text { text: "Nothing in the queue"; color: Theme.muted; font.pixelSize: 12 }
+            }
             Text { anchors.bottom: parent.bottom; text: root.shell.downloads.tasks.length>downloadRows.capacity ? "+"+(root.shell.downloads.tasks.length-downloadRows.capacity)+" more · Open queue" : "Open queue"; color: Theme.muted; font.pixelSize: 10 }
         }
     }

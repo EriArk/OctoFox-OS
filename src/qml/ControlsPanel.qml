@@ -10,27 +10,47 @@ Rectangle {
     readonly property var selectedRadioData: selectedRadio<0 ? ({}) : (shell.device.radios[selectedRadio] || {})
     readonly property string selectedDescription: board.selectedTitle + (selectedRadio<0 ? "" : " · "+(selectedRadioData.level===1?"On":selectedRadioData.level===0?"Off":"Unavailable"))
     readonly property int displayRows: board.editing ? 4 : Math.max(2, ...board.widgets.map(w => w.y+w.h))
-    implicitWidth: Theme.desktopLayout ? Math.min(900, Math.max(760, Theme.viewportWidth * .66)) : 760
-    implicitHeight: (board.editing ? 178 : 148) + displayRows*52
+    readonly property bool desktop: Theme.desktopLayout
+    implicitWidth: desktop ? 888 : 760
+    implicitHeight: (board.editing ? 178 : 148) + displayRows*(desktop ? 66 : 52)
     radius: 18
     color: subpage ? "transparent" : Theme.paper
     border.color: subpage ? "transparent" : Theme.divider
 
+    Rectangle {
+        visible: root.desktop && !root.subpage
+        anchors.fill: parent; anchors.margins: -3; radius: root.radius+3; z: -1
+        color: Theme.chassis; border.color: Theme.chassisDark
+        Rectangle { y: 5; width: parent.width; height: parent.height; radius: parent.radius; color: Qt.alpha(Theme.chassisDark,.58); z: -1 }
+    }
+
     component ActionButton: Rectangle {
+        id: cap
         property string label
         property string glyph: ""
         property bool selected: false
         signal activated()
-        implicitWidth: glyph.length ? 58 : 80
+        implicitWidth: glyph.length ? (root.desktop ? 105 : 58) : 80
         implicitHeight: 38
         radius: 8
-        color: selected ? Theme.selection : "transparent"
+        readonly property color face: selected ? Theme.yellow : glyph==="power" ? Theme.pink :
+            glyph==="settings" ? Theme.blue : glyph==="desktop" ? Theme.green : Theme.selection
+        color: root.desktop ? Qt.darker(face,1.18) : selected ? Theme.selection : "transparent"
+        HoverHandler { id: over; enabled: root.desktop; cursorShape: Qt.PointingHandCursor }
+        Rectangle {
+            visible: root.desktop; y: press.pressed?2:0; width: parent.width; height: parent.height-2
+            radius: parent.radius; border.color: Qt.darker(parent.face,1.1)
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.lighter(cap.face,over.hovered?1.22:1.10) }
+                GradientStop { position: 1; color: cap.face }
+            }
+        }
         border.width: selected ? 1 : 0
         border.color: Theme.focusGlow
         opacity: enabled ? 1 : .35
-        MenuGlyph { anchors.horizontalCenter: parent.horizontalCenter; y: 0; width: 21; height: 21; glyph: parent.glyph; visible: parent.glyph.length>0 }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; y: parent.glyph.length ? 25 : (parent.height-height)/2; text: parent.label; color: Theme.ink; font.pixelSize: parent.glyph.length ? 10 : 13 }
-        MouseArea { anchors.fill: parent; onClicked: parent.activated() }
+        MenuGlyph { anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: root.desktop?-32:0; y: root.desktop?7:0; width: 21; height: 21; glyph: parent.glyph; visible: parent.glyph.length>0 }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: root.desktop && parent.glyph.length ? 12 : 0; font.family: root.desktop?Theme.brandFamily:Qt.application.font.family; y: !root.desktop && parent.glyph.length ? 25 : (parent.height-height)/2; text: parent.label; color: Theme.ink; font.pixelSize: !root.desktop && parent.glyph.length ? 10 : 13 }
+        MouseArea { id: press; anchors.fill: parent; onClicked: parent.activated() }
         Accessible.role: Accessible.Button
         Accessible.name: label
         Accessible.onPressAction: activated()
@@ -75,21 +95,21 @@ Rectangle {
         text: root.board.status || root.shell.device.error || (root.board.moving ? "Moving " + root.board.selectedTitle + " · choose a space or another page" : root.selectedDescription) }
     Row { x: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; spacing: 4; visible: root.board.editing
         ActionButton { objectName: "start-add"; label: "+ Add"; enabled: !root.board.moving; onActivated: root.board.pick() }
-        ActionButton { objectName: "start-size"; label: Theme.buttonLabel("X")+" Size"; enabled: root.board.widgetSelected&&!root.board.moving; onActivated: root.board.resize() }
-        ActionButton { objectName: "start-hide"; label: Theme.buttonLabel("Y")+" Hide"; enabled: root.board.widgetSelected&&!root.board.moving; onActivated: root.board.hide() }
+        ActionButton { objectName: "start-size"; label: root.desktop?"Size":Theme.buttonLabel("X")+" Size"; enabled: root.board.widgetSelected&&!root.board.moving; onActivated: root.board.resize() }
+        ActionButton { objectName: "start-hide"; label: root.desktop?"Hide":Theme.buttonLabel("Y")+" Hide"; enabled: root.board.widgetSelected&&!root.board.moving; onActivated: root.board.hide() }
         ActionButton { objectName: "start-move"; label: root.board.moving ? "Place" : "Move"; enabled: root.board.widgetSelected; onActivated: root.board.activate(root.board.selected) }
         ActionButton { objectName: "start-cancel"; label: "Cancel move"; width: 94; visible: root.board.moving; onActivated: root.board.back() }
     }
     ActionButton { objectName: "start-audio-output"; x: parent.width-340; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; width: 140
         visible: !root.board.editing && root.board.selected==="volume"
-        label: Theme.buttonLabel("Y")+" Sound"; onActivated: root.board.audioOutputs()
+        label: root.desktop?"Sound output":Theme.buttonLabel("Y")+" Sound"; onActivated: root.board.audioOutputs()
     }
     Text { x: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: root.board.editing ? 54 : 16; width: parent.width-(!root.board.editing&&root.board.selected==="volume"?370:230); elide: Text.ElideRight; color: Theme.muted; font.pixelSize: 11
-        text: root.board.moving ? Theme.buttonLabel("A")+" Place · "+Theme.buttonLabel("B")+" Cancel" : root.board.editing ? Theme.buttonLabel("A")+" Move · "+Theme.buttonLabel("L2")+" Add · "+Theme.buttonLabel("B")+" Done" : root.board.adjusting ? "← → / ↑ ↓ Adjust · "+(root.board.selected==="volume"?Theme.buttonLabel("X")+" Mute · ":"")+Theme.buttonLabel("B")+" Done" : Theme.buttonLabel("A")+" Select · "+Theme.buttonLabel("B")+" Close" }
+        visible: !root.desktop; text: root.board.moving ? Theme.buttonLabel("A")+" Place · "+Theme.buttonLabel("B")+" Cancel" : root.board.editing ? Theme.buttonLabel("A")+" Move · "+Theme.buttonLabel("L2")+" Add · "+Theme.buttonLabel("B")+" Done" : root.board.adjusting ? "← → / ↑ ↓ Adjust · "+(root.board.selected==="volume"?Theme.buttonLabel("X")+" Mute · ":"")+Theme.buttonLabel("B")+" Done" : Theme.buttonLabel("A")+" Select · "+Theme.buttonLabel("B")+" Close" }
     Row { anchors.right: parent.right; anchors.rightMargin: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; spacing: 4; visible: root.board.pages>1 || root.board.editing
-        ActionButton { objectName: "start-previous-page"; width: 46; label: "‹ "+Theme.buttonLabel("L1"); enabled: root.board.page>0; onActivated: root.board.changePage(-1) }
+        ActionButton { objectName: "start-previous-page"; width: 46; label: root.desktop?"‹":"‹ "+Theme.buttonLabel("L1"); enabled: root.board.page>0; onActivated: root.board.changePage(-1) }
         Text { width: 43; y: 12; text: (root.board.page+1)+" / "+root.board.pages; horizontalAlignment: Text.AlignHCenter; color: Theme.muted; font.pixelSize: 12 }
-        ActionButton { objectName: "start-next-page"; width: 46; label: Theme.buttonLabel("R1")+" ›"; enabled: root.board.page+1<root.board.pages || root.board.moving&&root.board.page<7; onActivated: root.board.changePage(1) }
+        ActionButton { objectName: "start-next-page"; width: 46; label: root.desktop?"›":Theme.buttonLabel("R1")+" ›"; enabled: root.board.page+1<root.board.pages || root.board.moving&&root.board.page<7; onActivated: root.board.changePage(1) }
     }
     }
     Rectangle { anchors.fill: parent; z: 10; radius: root.radius; color: "transparent"; visible: root.board.picking

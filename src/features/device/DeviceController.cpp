@@ -3,6 +3,9 @@
 
 namespace trainer {
 namespace {
+double usedFraction(qint64 free, qint64 total) {
+    return free<0 || total<=0 ? -1.0 : std::clamp(1.0-double(free)/double(total),0.0,1.0);
+}
 QString capacity(qint64 free, qint64 total) {
     if (free < 0 || total <= 0) return "Unavailable";
     constexpr double gib = 1024.0 * 1024 * 1024;
@@ -93,8 +96,10 @@ QVariantList DeviceController::rows() const {
 QVariantList DeviceController::status() const {
     const auto value = service_ ? service_->snapshot() : DeviceSnapshot{};
     return {QVariantMap{{"title", "Network"}, {"value", value.network}},
-            QVariantMap{{"title", "Trainer storage"}, {"value", capacity(value.internalFree, value.internalTotal)}},
-            QVariantMap{{"title", "Adventure storage"}, {"value", capacity(value.libraryFree, value.libraryTotal)}}};
+            QVariantMap{{"title", "Trainer storage"}, {"value", capacity(value.internalFree, value.internalTotal)},
+                        {"usedFraction",usedFraction(value.internalFree, value.internalTotal)}},
+            QVariantMap{{"title", "Adventure storage"}, {"value", capacity(value.libraryFree, value.libraryTotal)},
+                        {"usedFraction",usedFraction(value.libraryFree, value.libraryTotal)}}};
 }
 QVariantList DeviceController::radios() const {
     const auto value = service_ ? service_->snapshot() : DeviceSnapshot{};

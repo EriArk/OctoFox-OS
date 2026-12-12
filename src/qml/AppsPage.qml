@@ -19,18 +19,18 @@ Item {
         if (flow.hiddenView) flow.showHidden()
         flow.desktopScope=scope
     }
-    Binding {
-        target: root.flow
-        property: "desktopFolders"
-        value: {
-            if (!Theme.desktopProfile || !root.active) return []
-            const items = root.dashboard.desktopLayout
-            return items.filter(item => item.id.startsWith("folder:")).map(folder => ({
-                id: folder.id, name: folder.title, icon: "folder", folder: true,
-                members: items.filter(item => item.folder === folder.id && item.id.startsWith("app:"))
-                              .map(item => item.id.substring(4))
-            })).filter(folder => folder.members.length > 0)
-        }
+    property bool quickOpen: false
+    Binding { target: root.flow; property: "desktopFolders"; value: root.active ? root.organizedFolders : [] }
+    // Updating the rail emits shell.changed. Let the quickOpen binding settle first.
+    Binding { target: root.flow; property: "quickFolders"; delayed: true; value: root.quickOpen ? root.organizedFolders : [] }
+    readonly property var organizedFolders: {
+        if (!Theme.desktopProfile || !(root.active || root.quickOpen)) return []
+        const items = root.dashboard.desktopLayout
+        return items.filter(item => item.id.startsWith("folder:")).map(folder => ({
+            id: folder.id, name: folder.title, icon: "folder", folder: true,
+            members: items.filter(item => item.folder === folder.id && item.id.startsWith("app:"))
+                          .map(item => item.id.substring(4))
+        })).filter(folder => folder.members.length > 0)
     }
     Rectangle {
         id:rail

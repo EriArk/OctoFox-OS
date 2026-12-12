@@ -2,7 +2,9 @@ import QtQuick
 
 Item {
     id: root
-    property real textInset: 13
+    property bool grouped: false
+    property real textInset: grouped ? 18 : 13
+    HoverHandler { id: over; enabled:root.grouped && root.available; cursorShape:Qt.PointingHandCursor }
     property string title
     property string detail
     property string kind: "action"
@@ -24,7 +26,7 @@ Item {
     readonly property bool slider: kind === "volume" || kind === "brightness"
     readonly property bool available: kind!=="unavailable" && kind!=="status" && enabled
     readonly property int trailingSpace: slider ? 132 : adjustable ? (compact?86:104) : kind==="toggle"?64:36
-    Rectangle { anchors.fill: parent; anchors.bottomMargin: 1; radius: 5; color: root.primary && root.available ? Theme.accent : root.selected ? Theme.selection : "transparent"; border.width: root.selected?2:0; border.color: Theme.accent }
+    Rectangle { anchors.fill: parent; anchors.bottomMargin: 1; radius: 5; color: root.primary && root.available ? Theme.accent : root.selected ? Theme.selection : over.hovered ? Qt.alpha(Theme.accent,.08) : "transparent"; border.width: root.selected?2:0; border.color: Theme.accent }
     Rectangle { x: 0; y: 10; width: 3; height: parent.height-20; radius: 1; color: root.primary ? Theme.ink : Theme.accent; visible: root.selected }
     Column {
         id: labels; x: root.textInset; anchors.verticalCenter: parent.verticalCenter
@@ -32,11 +34,16 @@ Item {
         Text { width: parent.width; text: root.title; textFormat: Text.PlainText; color: root.primary && root.available ? (Theme.dark?Theme.surface:Theme.accentInk) : root.kind==="unavailable" ? Theme.muted : Theme.ink; font.pixelSize: root.compact?12:15; font.weight: root.selected || root.primary ? Font.DemiBold : Font.Normal; wrapMode: Text.WordWrap }
         Text { width: parent.width; visible: text.length>0; text: root.detail; textFormat: Text.PlainText; color: Theme.muted; font.pixelSize: root.compact?11:12; wrapMode: Text.WrapAnywhere }
     }
-    Rectangle { x: root.textInset; y: parent.height-1; width: parent.width-root.textInset; height: 1; color: Theme.divider; visible: !root.primary }
+    Rectangle { x: root.textInset; y: parent.height-1; width: parent.width-root.textInset*(root.grouped?2:1); height: 1; color: Theme.divider; visible: !root.primary }
     MouseArea { anchors.fill: parent; enabled: root.available; onClicked: root.activated() }
     Row { anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; spacing: 4; visible: root.adjustable
         Repeater { model: ["−", "+"]
             Text { required property int index; required property string modelData; objectName: index?"settings-step-next":"settings-step-previous"; text: modelData; color: Theme.accent; font.pixelSize: 22; width: root.compact?38:44; height: 44; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                Rectangle {
+                    visible: root.grouped; z: -1; anchors.fill: parent; anchors.margins: 4; radius: 10
+                    color: stepHover.hovered ? Theme.blue : Theme.selection; border.color: Theme.divider
+                }
+                HoverHandler { id: stepHover; enabled:root.grouped }
                 MouseArea { anchors.fill: parent; enabled: root.available; onClicked: root.adjustmentRequested(index?1:-1) }
             }
         }

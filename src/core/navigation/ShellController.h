@@ -233,6 +233,7 @@ public:
     bool gameControlsOpen() const{return gameControlsOpen_;}
     bool controlsNetworkOpen() const{return controlsNetworkOpen_;}
     Q_INVOKABLE void closeControlsNetwork();
+    Q_INVOKABLE void backFromSettings() { if(service_=="settings")dispatch(Action::Back); }
     Q_INVOKABLE void backControls(){dispatchControls(Action::Back);}
     void setGameControlsOpen(bool value);
     void dispatchGameControls(Action action);

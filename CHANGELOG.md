@@ -1,5 +1,12 @@
 # OctoFox OS — Changelog
 
+## 12 декабря 2026 — системные панели ПК, предпросмотр №286
+
+- В [Start](docs/design/desktop-ux-review/preview-286/desktop-start.png) сохранены отдельные виджеты загрузок и накопителей, вертикальные регуляторы и [редактор](docs/design/desktop-ux-review/preview-286/desktop-start-edit.png). Полоски занятости накопителей появляются только при наличии данных.
+- У [Settings](docs/design/desktop-ux-review/preview-286/desktop-settings.png) появились цветные значки разделов, кнопка возврата и компактная панель с поиском. [Тёмная тема](docs/design/desktop-ux-review/preview-286/desktop-settings-dark.png) использует ту же компоновку.
+- [Quick Apps](docs/design/desktop-ux-review/preview-286/desktop-quick-apps.png) подстраивается под количество приложений. [Папка](docs/design/desktop-ux-review/preview-286/desktop-quick-folder.png) открывается над иконками. Назад возвращает фокус на неё.
+- [Recent](docs/design/desktop-ux-review/preview-286/desktop-recent.png) и [Favorites](docs/design/desktop-ux-review/preview-286/desktop-favorites.png) занимают всю ширину. Карточки сохраняют размер при растягивании окна. Виджет недавних игр на Home сохраняет свой список при просмотре избранного.
+
 ## 12 декабря 2026 — оформление коллекций на ПК, предпросмотр №286
 
 - В [гардеробе](docs/design/desktop-ux-review/preview-286/profile-wardrobe.png) у зеркала появилась подсветка. Кнопки вращения разнесены по краям, а надетая вещь отмечена зелёной подписью и галочкой.

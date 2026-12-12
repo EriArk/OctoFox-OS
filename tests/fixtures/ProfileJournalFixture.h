@@ -3,7 +3,7 @@
 #include <QDir>
 #include <QUrl>
 
-// Only installed by --online-smoke-test with TRAINEROS_JOURNAL_SMOKE.
+// Only installed by --online-smoke-test for the journal or desktop panel scenarios.
 class ProfileJournalFixture final : public trainer::LibraryRepository {
     trainer::MockLibraryRepository base;
     const QStringList games{"Ship Home","Micro Rally","Octo Golf","Bazaar"};
@@ -32,6 +32,19 @@ public:
         // The remaining six sessions are outside the visible history window.
         out.recordedSeconds=43140;
         return out;
+    }
+    QList<trainer::PlaySession> recentSessions() const override {
+        return playerHistory().sessions;
+    }
+    std::optional<trainer::AdventureRegistration> registration(const QString& id) const override {
+        for(const auto& game:adventures()) if(game.id==id && id.startsWith("journal-"))
+            return trainer::AdventureRegistration{game};
+        return {};
+    }
+    QVariantMap artwork(const QString& id) const override {
+        for(int i=0;i<games.size();++i) if(key(i)==id)
+            return {{"favorite",i!=2},{"cover",screenMedia()->at(i).toMap()["source"]}};
+        return {};
     }
     std::optional<QVariantList> screenMedia() const override {
         QVariantList result;

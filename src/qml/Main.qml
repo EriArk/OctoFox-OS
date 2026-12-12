@@ -466,7 +466,7 @@ Window {
                     sourceComponent: DesktopHome { shell: shellController }
                 }
                 GameHubPage { id: gameHubPage; anchors.fill: parent; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "gamehub" }
-                AppsPage { anchors.fill: parent; flow: shell.apps; dashboard: shell.dashboard; active: shell.primaryId === "apps" && shell.appsFace === "apps"; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && active }
+                AppsPage { anchors.fill: parent; quickOpen: Theme.desktopLayout && shell.quickAppsOpen; flow: shell.apps; dashboard: shell.dashboard; active: shell.primaryId === "apps" && shell.appsFace === "apps"; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && active }
                 WorkspacePage {
                     id: workspacePage
                     Connections { target:shell; function onWorkspaceKey(key) { window.navigateForm(workspacePage,key) } }
@@ -557,6 +557,7 @@ Window {
         }
         QuickAppsDrawer {
             id: quickDrawer
+            availableWidth: Math.max(248,statusHandle.x-Theme.screenBounds.x-8)
             x: Theme.screenBounds.x
             anchors.bottom: footer.top
             shell: shellController; z: 3
@@ -923,16 +924,17 @@ Window {
             objectName: "settings-overlay"
             width: parent.width; height: Theme.footerTop; z: 2.2
             visible: shell.service === "settings"
-            readonly property bool bounded: Theme.desktopLayout && (width >= 1180 || height >= 850)
+            readonly property bool bounded: Theme.desktopLayout
             Rectangle { anchors.fill: parent; color: settingsOverlay.bounded ? "#990d2728" : Theme.surfaceColor("#fafbf7") }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true }
             Item {
                 id: settingsSurface
                 objectName: "settings-surface"
-                anchors.centerIn: parent; width: Theme.desktopLayout ? Math.min(1100, parent.width-24) : parent.width-24; height: Theme.desktopLayout ? Math.min(790, parent.height) : parent.height
+                anchors.centerIn: parent; width: Theme.desktopLayout ? Math.min(1100, parent.width-24) : parent.width-24; height: Theme.desktopLayout ? Math.min(650, parent.height-24) : parent.height
                 Rectangle {
-                    anchors.fill: parent; anchors.margins: -1; visible: settingsOverlay.bounded
-                    color: Theme.surface; border.color: Theme.divider; radius: 3
+                    anchors.fill: parent; anchors.margins: -3; visible: settingsOverlay.bounded
+                    color: Theme.chassis; border.color: Theme.chassisDark; radius: 21
+                    Rectangle { y:5; width:parent.width; height:parent.height; radius:parent.radius; color:Qt.alpha(Theme.chassisDark,.58); z:-1 }
                 }
                 Loader { anchors.fill: parent; active: settingsOverlay.created; sourceComponent: SettingsPanel { shell: shellController } }
             }

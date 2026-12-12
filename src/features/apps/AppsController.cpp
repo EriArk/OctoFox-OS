@@ -206,7 +206,8 @@ void AppsController::setDesktopScope(const QString& scope) {
 QVariantList AppsController::rows() const {
     if(!desktopScope_.isEmpty() && !hidden_) {
         QVariantList result;
-        for(const auto& item:rail()){
+        for(const auto& item:baseRail()){
+            if(item.toMap().value("folder").toBool())continue;
             const auto row=item.toMap();
             if(desktopScope_=="running" ? row["running"].toBool() || row["launching"].toBool() : row["railPinned"].toBool())result.append(row);
         }
@@ -232,13 +233,58 @@ QVariantList AppsController::rows() const {
     }
     return result;
 }
+void AppsController::setQuickFolders(const QVariantList& folders) {
+    if(quickFolders_==folders)return;
+    const auto previous=railFocused_?selected():QString{};
+    quickFolders_=folders;
+    normalize(previous);
+    emit changed();
+}
+QVariantList AppsController::folderApps(const QVariantMap& folder) const {
+    QVariantList result;
+    for(const auto& id:folder.value("members").toStringList()) {
+        if(hiddenIds_.contains(id))continue;
+        for(const auto& value:catalogue_) {
+            const auto row=value.toMap();
+            if(row.value("id")==id && !row.value("groupChild").toBool()) {
+                result.append(decorated(row));break;
+            }
+        }
+    }
+    return result;
+}
+void AppsController::openQuickFolder(const QString& id) {
+    quickFolder_=id;
+    railFocused_=true;railFocus_=0;
+    normalize();emit changed();
+}
+bool AppsController::closeQuickFolder() {
+    if(quickFolder_.isEmpty())return false;
+    const auto previous=quickFolder_;
+    quickFolder_.clear();
+    normalize(previous);emit changed();return true;
+}
 QVariantList AppsController::rail() const {
+    if(!quickFolder_.isEmpty()) {
+        for(const auto& value:quickFolders_)
+            if(value.toMap().value("id")==quickFolder_)return folderApps(value.toMap());
+        return {};
+    }
+    return baseRail();
+}
+QVariantList AppsController::baseRail() const {
     QVariantList result;QSet<QString> pinned;
     for(const auto& value:catalogue_) {
         const auto id=value.toMap()["id"].toString();
         if(favorites_.contains(id)&&(!hiddenIds_.contains(id)||decorated(value.toMap())["running"].toBool())&&pinned.size()<favoriteCapacity_) {
             auto row=decorated(value.toMap());row["railPinned"]=true;result.append(row);pinned.insert(id);
         }
+    }
+    for(const auto& value:quickFolders_) {
+        auto folder=value.toMap();
+        if(folderApps(folder).isEmpty())continue;
+        folder["railPinned"]=true;
+        result.append(folder);
     }
     for(const auto& value:catalogue_) {
         const auto id=value.toMap()["id"].toString();
@@ -283,6 +329,7 @@ void AppsController::normalize(const QString& preferredRailId,const QString& pre
     const auto grid=rows();
     for(int i=0;!preferredGridId.isEmpty()&&i<grid.size();++i)if(grid[i].toMap()["id"]==preferredGridId){focus_=i;break;}
     focus_=std::clamp(focus_,0,std::max(0,int(rows().size())-1));
+    if(!quickFolder_.isEmpty() && rail().isEmpty())quickFolder_.clear();
     const auto items=rail();
     for(int i=0;!preferredRailId.isEmpty()&&i<items.size();++i)if(items[i].toMap()["id"].toString()==preferredRailId){railFocus_=i;break;}
     railFocus_=std::clamp(railFocus_,0,std::max(0,int(items.size())-1));if(items.isEmpty())railFocused_=false;
@@ -334,6 +381,7 @@ void AppsController::launchDesktop(const QString& id,bool refreshCatalogue) {
 void AppsController::open(int index,bool rail) {
     if(index<0||index>=(rail?this->rail():rows()).size())return;
     select(index,rail);const auto id=selected();if(id.isEmpty()||!launching_.isEmpty())return;
+    if (rail && id.startsWith("folder:")) { openQuickFolder(id); return; }
     if (!rail && id.startsWith("folder:")) { enterFolder(id=="folder:back" ? QString() : id); return; }
     const auto game=(rail?this->rail():rows())[index].toMap()["gameId"].toString();
     if(!game.isEmpty()) {
@@ -408,7 +456,8 @@ void AppsController::menuAction(int index) {
     if(menuId_.startsWith("folder:")) {
         const auto id=menuId_;
         menuId_.clear();
-        if(index==0) enterFolder(id=="folder:back" ? QString() : id);
+        if(index==0 && railFocused_)openQuickFolder(id);
+        else if(index==0) enterFolder(id=="folder:back" ? QString() : id);
         else emit changed();
         return;
     }
@@ -434,7 +483,7 @@ void AppsController::menuAction(int index) {
     menuId_.clear();normalize(previous);emit changed();
 }
 void AppsController::showHidden(){scopeFocus_=-1;desktopScope_.clear();hidden_=!hidden_;focus_=0;railFocused_=false;menuId_.clear();emit changed();}
-void AppsController::leave(bool preserveLocation){windowChoiceMenu_.clear();menuId_.clear();scopeFocus_=-1;if(!preserveLocation){desktopScope_.clear();activeFolder_.clear();hidden_=false;railFocused_=false;}normalize();emit changed();}
+void AppsController::leave(bool preserveLocation){quickFolder_.clear();windowChoiceMenu_.clear();menuId_.clear();scopeFocus_=-1;if(!preserveLocation){desktopScope_.clear();activeFolder_.clear();hidden_=false;railFocused_=false;}normalize();emit changed();}
 void AppsController::showControls(){if(!current_.isEmpty()){status_.clear();emit commandRequested({{"command","controls"}});}}
 void AppsController::control(int index) {
     if(current_.isEmpty()||index<0||index>2)return;

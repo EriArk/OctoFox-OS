@@ -141,8 +141,16 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
             }
             check(desktop || (faces && !faces->property("inHeader").toBool()
                 && grid && grid->property("columns").toInt()==5), profile+" console navigation and grid");
-            check(tools && tools->isVisible() && footer && qAbs(tools->y()+tools->height()-footer->y())<1,
-                profile+" tools meet the footer");
+            if(desktop && files) {
+                auto* toolbar=item("desktop-files-toolbar");
+                check(tools && !tools->isVisible() && toolbar && toolbar->isVisible() && footer && faces && viewport
+                      && toolbar->mapToItem(viewport,QPointF()).y()>=faces->mapToItem(viewport,QPointF(0,faces->height())).y()
+                      && toolbar->mapToItem(viewport,QPointF(0,toolbar->height())).y()<footer->y(),
+                      "Desktop Files uses the inline toolbar between the header and footer");
+            } else {
+                check(tools && tools->isVisible() && footer && qAbs(tools->y()+tools->height()-footer->y())<1,
+                      profile+" tools meet the footer");
+            }
             capture(profile+(files ? "-files" : "-browser"));
             if (profile=="handheld") { setProfile("tv"); shell.openAppsFace("browser"); }
             else if (profile=="tv") { setProfile("desktop"); shell.openAppsFace("files"); }

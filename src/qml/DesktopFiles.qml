@@ -118,7 +118,7 @@ Item {
         onReleased: root.flow.setLayout(Math.round(root.sidebar),root.split)
     }
     Rectangle {
-        id: bar
+        id: bar; objectName: "desktop-files-toolbar"
         width: parent.width; height: 43; y: Theme.desktopLayout ? 16 : 9
         radius: 8; color: Theme.selection; border.color: Theme.divider
         Row {

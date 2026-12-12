@@ -19,6 +19,9 @@ class AppsController final : public QObject {
     Q_PROPERTY(QString workspaceError READ workspaceError NOTIFY changed)
     Q_PROPERTY(QVariantList rows READ rows NOTIFY changed)
     Q_PROPERTY(QVariantList rail READ rail NOTIFY changed)
+    Q_PROPERTY(QVariantList quickFolders READ quickFolders WRITE setQuickFolders NOTIFY changed)
+    Q_PROPERTY(QString quickFolder READ quickFolder NOTIFY changed)
+    Q_PROPERTY(QVariantList baseRail READ baseRail NOTIFY changed)
     Q_PROPERTY(QVariantList desktopFolders READ desktopFolders WRITE setDesktopFolders NOTIFY desktopFoldersChanged)
     Q_PROPERTY(int gridColumns MEMBER gridColumns_ NOTIFY gridColumnsChanged)
     Q_PROPERTY(int favoriteCapacity READ favoriteCapacity WRITE setFavoriteCapacity NOTIFY changed)
@@ -61,6 +64,11 @@ public:
     QString workspaceError() const { return workspaceError_; }
     Q_INVOKABLE void windowAction(const QString& action,const QString& target={},const QString& value={});
     QVariantList rail() const;
+    QVariantList baseRail() const;
+    QVariantList quickFolders() const { return quickFolders_; }
+    QString quickFolder() const { return quickFolder_; }
+    void setQuickFolders(const QVariantList&);
+    Q_INVOKABLE bool closeQuickFolder();
     int favoriteCapacity() const { return favoriteCapacity_; }
     void setFavoriteCapacity(int);
     QVariantList menu() const;
@@ -133,7 +141,10 @@ private:
     QUrl queuedWebUrl_;
     QByteArray buffer_;
     QVariantList catalogue_,desktopFolders_;
-    QString activeFolder_;
+    QString activeFolder_,quickFolder_;
+    QVariantList quickFolders_;
+    void openQuickFolder(const QString& id);
+    QVariantList folderApps(const QVariantMap& folder) const;
     void enterFolder(const QString& id);
     QVariantMap linuxSettings_,desktopStatus_,desktopDevices_,workspace_,game_;
     QString workspaceError_;

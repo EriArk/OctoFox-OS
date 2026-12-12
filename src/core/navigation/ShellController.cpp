@@ -2513,7 +2513,7 @@ void ShellController::dispatch(Action action) {
         toggleQuickApps();return;
     }
     if(quickAppsOpen_) {
-        if(action==Action::Back){quickAppsOpen_=false;apps_.leave();emit changed();return;}
+        if(action==Action::Back){if(apps_.closeQuickFolder())return;quickAppsOpen_=false;apps_.leave();emit changed();return;}
         if(action!=Action::PreviousPage && action!=Action::NextPage && action!=Action::Home
            && action!=Action::SystemMenu && action!=Action::ToggleContinue
            && action!=Action::PreviousFace && action!=Action::NextFace){apps_.dispatch(action,true);return;}

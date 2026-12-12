@@ -9,6 +9,8 @@
 #include <QJsonArray>
 #include <QMouseEvent>
 #include <QTest>
+#include <QTemporaryDir>
+#include <QIcon>
 #include <QUuid>
 #include "../fixtures/HomeSocialFixture.h"
 #include <memory>
@@ -19,7 +21,9 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
     if(qEnvironmentVariableIsSet("TRAINEROS_CHATS_SMOKE")){startChatsSmoke(window,shell,directory,completed,warnings,diagnostics);return;}
     using trainer::Action;
     const bool collectionOnly=qEnvironmentVariableIsSet("TRAINEROS_PROFILE_COLLECTION_SMOKE");
-    auto step=std::make_shared<int>(qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE")?100:collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(700);
+    const bool systemOnly=qEnvironmentVariableIsSet("TRAINEROS_SYSTEM_PANELS_SMOKE");
+    const auto appState=systemOnly?std::make_shared<QTemporaryDir>():nullptr;
+    auto step=std::make_shared<int>(systemOnly?240:qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE")?100:collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(systemOnly?1250:700);
     auto grantSupport=std::make_shared<std::function<void()>>();
     auto pauseInventory=std::make_shared<bool>(false);
     auto heldInventory=std::make_shared<trainer::BackendAccount::Reply>();
@@ -434,6 +438,81 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             check(shell.profileRoute()=="privacy","Privacy icon keeps its existing action");shell.dispatch(Action::Back);shell.settings()->cycleTheme();window->resize(1280,720);break;
         case 71:
             capture("profile-final-light-1280");shell.dispatch(Action::Back);break;
+        case 240:
+            window->resize(1440,850);shell.goToPage(0);shell.dispatch(Action::SystemMenu);break;
+        case 241: {
+            QQuickItem* panel=nullptr;
+            for(auto* item:window->findChildren<QQuickItem*>("start-dashboard"))
+                if(item->isVisible())panel=item;
+            check(shell.menuOpen() && panel && panel->isVisible() && panel->width()<=920,"Bounded Start");
+            capture("desktop-start");shell.controls()->edit();break;
+        }
+        case 242:
+            check(shell.controls()->editing(),"Start editing");capture("desktop-start-edit");
+            shell.controls()->edit();shell.controls()->activate("settings");break;
+        case 243: {
+            auto panel=window->findChild<QQuickItem*>("settings-surface");
+            check(shell.service()=="settings" && panel && panel->width()<=1100 && panel->height()<=650,"Bounded Settings");
+            capture("desktop-settings");shell.settings()->selectSection(6);break;
+        }
+        case 244:
+            check(shell.settings()->sectionIndex()==6,"Desktop settings reachable");
+            capture("desktop-devices");shell.dispatch(Action::Back);break;
+        case 245: {
+            auto apps=shell.apps();
+            apps->configure(appState->path(),"desktop-preview");
+            if(QFileInfo::exists("/usr/share/icons/Papirus/index.theme"))QIcon::setThemeName("Papirus");
+            QJsonArray rows;
+            const QStringList icons{"accessories-calculator","folder","audio-x-generic","internet-web-browser","utilities-terminal","accessories-text-editor"};
+            const QStringList labels{"Calculator","Files","Music","Navigator","Terminal","Text Editor"};
+            for(int i=0;i<icons.size();++i)
+                rows.append(QJsonObject{{"id",icons[i]},{"name",labels[i]},{"icon",icons[i]}});
+            apps->accept({{"event","catalogue"},{"rows",rows}});apps->accept({{"event","ready"}});
+            for(int i=0;i<4;++i){apps->options(i);apps->menuAction(0);}
+            apps->accept({{"event","state"},{"running",QJsonArray{"folder","accessories-text-editor","utilities-terminal"}}});
+            shell.toggleQuickApps();break;
+        }
+        case 246: {
+            auto dock=window->findChild<QQuickItem*>("quick-apps-drawer");
+            check(shell.quickAppsOpen() && dock && dock->width()>400 && dock->width()<600 && shell.apps()->rail().size()==6,"Quick Apps follows distinct entries");
+            capture("desktop-quick-apps");shell.dispatch(Action::Right);shell.dispatch(Action::LocalAction);break;
+        }
+        case 247:
+            check(!shell.apps()->menu().isEmpty() && shell.apps()->focusIndex()==1,"Quick Apps actions");
+            shell.dispatch(Action::Back);
+            {
+                auto layout=shell.dashboard()->defaultDesktopLayout();
+                layout.append(QVariantMap{{"id","folder:tools"},{"title","Tools"},{"w",1},{"h",1}});
+                for(const auto& id:QStringList{"accessories-calculator","utilities-terminal","accessories-text-editor"})
+                    layout.append(QVariantMap{{"id","app:"+id},{"folder","folder:tools"},{"w",1},{"h",1}});
+                check(shell.dashboard()->saveDesktopLayout(layout),"Saved Apps folder");
+            }
+            *step=260;break;
+        case 260:
+            check(shell.apps()->rail().size()==7,"Folder available from Home");
+            shell.apps()->open(4,true);break;
+        case 261:
+            check(shell.apps()->quickFolder()=="folder:tools" && shell.apps()->rail().size()==3,"Saved members in Quick Apps");
+            capture("desktop-quick-folder");shell.dispatch(Action::Back);
+            check(shell.quickAppsOpen() && shell.apps()->focusIndex()==4,"Back restores folder focus");
+            shell.dispatch(Action::Back);
+            shell.dashboard()->saveDesktopLayout(shell.dashboard()->defaultDesktopLayout());
+            shell.dispatch(Action::ToggleContinue);*step=248;break;
+        case 248: {
+            auto drawer=window->findChild<QQuickItem*>("continue-drawer");
+            check(shell.drawerOpen() && drawer && drawer->width()>1100 && shell.drawerGames().size()>=4,"Full Recent drawer");
+            capture("desktop-recent");shell.setDrawerSource("favorites");break;
+        }
+        case 249:
+            check(shell.drawerGames().size()==3 && shell.drawerSource()=="favorites","Favorites source");
+            capture("desktop-favorites");shell.selectDrawerGame("favorite:journal-1");break;
+        case 250:
+            check(!shell.drawerOpen() && shell.home()["adventureId"]=="journal-1" && shell.primaryId()=="home","Select for Home");
+            window->resize(1160,680);shell.dispatch(Action::SystemMenu);shell.controls()->activate("settings");break;
+        case 251:
+            capture("desktop-settings-compact");shell.settings()->cycleTheme();break;
+        case 252:
+            capture("desktop-settings-dark");shell.settings()->cycleTheme();break;
         case 100:
             window->resize(1440,850);shell.openProfile();shell.activate(3,"profile");break;
         case 101:

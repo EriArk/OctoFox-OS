@@ -17,6 +17,26 @@ class AppsTests:public QObject {
         apps.accept({{"event","ready"}});
     }
 private slots:
+    void quickFolderUsesSavedIdsWithoutChangingTheGrid() {
+        AppsController apps;seed(apps);
+        const QVariantMap folder{{"id","folder:7"},{"name","Tools"},{"folder",true},
+                                 {"members",QStringList{"z.desktop","gone.desktop","a.desktop"}}};
+        apps.setQuickFolders({folder});
+        apps.focusRail();apps.dispatch(Action::Confirm,true);
+        QCOMPARE(apps.quickFolder(),QString("folder:7"));
+        QCOMPARE(apps.rows().size(),2);
+        QCOMPARE(apps.rail().size(),2);
+        QCOMPARE(apps.rail().first().toMap()["id"].toString(),QString("z.desktop"));
+        apps.dispatch(Action::Right,true);
+        QVERIFY(apps.closeQuickFolder());
+        QCOMPARE(apps.focusIndex(),0);
+        QCOMPARE(apps.rail().size(),1);
+        apps.options(0,true);apps.menuAction(0);
+        QCOMPARE(apps.rail().size(),2);
+        apps.setQuickFolders({});
+        QVERIFY(apps.quickFolder().isEmpty());
+        QVERIFY(apps.rail().isEmpty());
+    }
     void desktopFolderUsesRealApplicationIdentity() {
         AppsController apps;
         seed(apps);

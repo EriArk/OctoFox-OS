@@ -217,21 +217,21 @@ Item {
                 Row {
                     id: recentArt
                     anchors { left:parent.left; top:parent.top; right:parent.right; margins:10 }
-                    height:Math.max(0,parent.height-58);spacing:6
-                    visible:tile.entry.id==="recent" && illustrations.length>0
-                    readonly property var illustrations: tile.entry.id==="recent" ? root.shell.drawerGames.filter(g=>!!g.preview).slice(0,3) : []
+                    height:Math.max(0,parent.height-66);spacing:6
+                    visible:tile.entry.id==="recent" && illustrations.length>0 && height>=24
+                    readonly property var illustrations: tile.entry.id==="recent" ? root.shell.resumePoints.filter(g=>!!g.preview).slice(0,3) : []
                     Repeater {model:recentArt.illustrations
                         Image {required property var modelData;width:(recentArt.width-6*(recentArt.illustrations.length-1))/recentArt.illustrations.length;height:recentArt.height;asynchronous:true;clip:true;fillMode:Image.PreserveAspectCrop;source:modelData.preview}
                     }
                 }
                 Column {
-                    anchors.centerIn:parent;anchors.verticalCenterOffset:recentArt.visible?recentArt.height/2:0;width:parent.width-20;spacing:8
+                    anchors.centerIn:parent;anchors.verticalCenterOffset:recentArt.visible?(recentArt.height+10)/2:0;width:parent.width-20;spacing:recentArt.visible?2:8
                     visible:!["continue","library","ship","friends","lobby"].includes(tile.entry.id) && !tile.provider
                     Image {anchors.horizontalCenter:parent.horizontalCenter;visible:!!source.toString();width:Math.min(82,tile.width-28);height:width
                         source:tile.entry.art || "";fillMode:Image.PreserveAspectFit;asynchronous:true}
                     MenuGlyph {anchors.horizontalCenter:parent.horizontalCenter;visible:!tile.entry.art && !recentArt.visible;width:34;height:34;glyph:tile.entry.id==="ship"?"ship":tile.shortcut?"folder":tile.entry.id==="lobby"?"game-controller":tile.entry.id==="awards"?"star":tile.entry.id==="friends"?"group":"clock"}
                     Text {width:parent.width;text:tile.entry.title;color:Theme.ink;font.family:Theme.displayFamily;font.pixelSize:18;elide:Text.ElideRight;horizontalAlignment:Text.AlignHCenter}
-                    Text {width:parent.width;visible:!!text;text:tile.entry.id==="recent"?(root.shell.drawerGames[0]?.title || "Browse recent games"):tile.entry.id==="lobby"?root.shell.social.homeLobby.title || "Open lobby":tile.entry.id==="friends"?root.flow.people.map(i=>i.name).slice(0,3).join(" · "):tile.entry.id==="awards"?(root.flow.achievements[0]?.title || ""):tile.entry.id.startsWith("folder:")?String(root.items.filter(i=>i.folder===tile.entry.id).length):(tile.entry.id.startsWith("widget:")||tile.entry.id.startsWith("sdk:"))?"Unavailable":""
+                    Text {width:parent.width;visible:!!text;text:tile.entry.id==="recent"?(root.shell.resumePoints[0]?.title || "Browse recent games"):tile.entry.id==="lobby"?root.shell.social.homeLobby.title || "Open lobby":tile.entry.id==="friends"?root.flow.people.map(i=>i.name).slice(0,3).join(" · "):tile.entry.id==="awards"?(root.flow.achievements[0]?.title || ""):tile.entry.id.startsWith("folder:")?String(root.items.filter(i=>i.folder===tile.entry.id).length):(tile.entry.id.startsWith("widget:")||tile.entry.id.startsWith("sdk:"))?"Unavailable":""
                         color:Theme.muted;font.pixelSize:13;elide:Text.ElideRight;horizontalAlignment:Text.AlignHCenter}
                 }
                 Rectangle {anchors.fill:parent;color:"transparent";radius:14;border.width:2;border.color:Theme.focusGlow;visible:root.selected===tile.entry.id && root.interactive || root.dropTarget===tile.entry.id}

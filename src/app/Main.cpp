@@ -315,7 +315,8 @@ int main(int argc, char* argv[]) {
 #endif
     const bool smoke = onlineSmoke || settingsSmoke || avatarSmoke || updatesSmoke || firstRunSmoke || platformSmoke || cratesSmoke || appsSmoke || playerOverlaySmoke || lobbySmoke || experienceSmoke || parser.isSet("smoke-test") || downloadsSmoke || artSmoke || exitSmoke || worldsSmoke || pokedexSmoke || hallSmoke || diagnosticsSmoke || !persistencePhase.isEmpty();
     std::unique_ptr<QTemporaryDir> setupTestData;
-    if(firstRunSmoke || updatesSmoke) {
+    const bool systemPanelsSmoke=onlineSmoke && qEnvironmentVariableIsSet("TRAINEROS_SYSTEM_PANELS_SMOKE");
+    if(firstRunSmoke || updatesSmoke || systemPanelsSmoke) {
         setupTestData=std::make_unique<QTemporaryDir>();
         if(!setupTestData->isValid())return 2;
         QSettings::setDefaultFormat(QSettings::IniFormat);
@@ -364,7 +365,7 @@ int main(int argc, char* argv[]) {
 #ifdef TRAINEROS_UI_TESTS
         ProfileJournalFixture journalFixture;
         const bool journalSmoke=onlineSmoke && qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE");
-        if(journalSmoke)sample=&journalFixture;
+        if(journalSmoke || systemPanelsSmoke)sample=&journalFixture;
 #endif
         auto& repository=*sample;
         MockTrainerRepository profiles;
