@@ -10,6 +10,16 @@ using namespace trainer;
 class BrowserTests:public QObject {
     Q_OBJECT
 private slots:
+    void bookmarkEntryUsesSafeUrlsAndDoesNotToggleDuplicates() {
+        BrowserController browser;
+        QVERIFY(!browser.addBookmark("hello world", ""));
+        QVERIFY(!browser.addBookmark("file:///tmp/private.txt", ""));
+        QVERIFY(!browser.addBookmark("https://user:pass@example.org/", ""));
+        QVERIFY(browser.addBookmark("example.org", ""));
+        QVERIFY(browser.addBookmark("https://example.org", "Duplicate"));
+        QCOMPARE(browser.bookmarks().size(), 1);
+        QCOMPARE(browser.bookmarks().first().toMap()["title"].toString(), "example.org");
+    }
     void dialogsKeepOriginAndResolveOnlyOnce() {
         BrowserController b;const auto tab=b.newTab();QSignalSpy finished(&b,&BrowserController::dialogFinished);
         const int id=b.requestDialog(tab,"prompt","https://user:secret@example.org/path?token=private","Question","original");

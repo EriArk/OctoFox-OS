@@ -141,6 +141,19 @@ void BrowserController::updateTab(const QString& id,const QString& url,const QSt
     }
     saveTimer_.start();emit changed();
 }
+bool BrowserController::addBookmark(const QString& address, const QString& title) {
+    const auto input = address.trimmed();
+    if (input.isEmpty() || input.contains(' ') || (!input.contains('.') && !input.contains("://") && !input.startsWith("localhost")))
+        return false;
+    const QString url = navigationUrl(input);
+    const QUrl parsed(url);
+    if (parsed.host().isEmpty() || (parsed.scheme() != "https" && parsed.scheme() != "http"))
+        return false;
+    for (const auto& entry : bookmarks_)
+        if (entry.toMap()["url"] == url) return true;
+    toggleBookmark(url, title.trimmed().isEmpty() ? parsed.host() : title.trimmed());
+    return true;
+}
 void BrowserController::toggleBookmark(const QString& url,const QString& title){if(!url.startsWith("http://")&&!url.startsWith("https://"))return;bool removed=bookmarks_.removeIf([&](const QVariant& v){return v.toMap()["url"]==url;})>0;if(!removed)bookmarks_<<QVariantMap{{"url",url},{"title",title}};persist();emit changed();}
 void BrowserController::removeHistory(){history_.clear();persist();emit changed();}
 void BrowserController::persist(){if(path_.isEmpty())return;QSaveFile f(path_+"/session.json");if(f.open(QIODevice::WriteOnly)){f.setPermissions(QFile::ReadOwner|QFile::WriteOwner);f.write(QJsonDocument(QJsonObject{{"tabs",QJsonArray::fromVariantList(tabs_)},{"selected",selected_},{"bookmarks",QJsonArray::fromVariantList(bookmarks_)},{"history",QJsonArray::fromVariantList(history_)}}).toJson());f.commit();}}
@@ -189,6 +202,9 @@ void BrowserController::editPageField(QObject* surface,bool explicitRequest) {
         if(pageInput_)stopPageInput();
         return;
     }
+    // Desktop pages can autofocus an input without requesting the on-screen keyboard.
+    // Keep the surface registered for an explicit controller or context-menu request.
+    if (!explicitRequest && !pageInput_ && surface->property("manualKeyboard").toBool()) return;
     if(explicitRequest)inputDismissed_=false;
     const int hints=QInputMethod::queryFocusObject(Qt::ImHints,{}).toInt();
     if(inputDismissed_ || (pageInput_&&hints==inputHints_))return;

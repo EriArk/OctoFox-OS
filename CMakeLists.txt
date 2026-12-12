@@ -496,6 +496,7 @@ qt_add_qml_module(traineros
         sdk/qt/AvatarView3D.qml
         sdk/qt/AvatarIdleDirector.qml
         src/qml/BrowserPane.qml
+        src/qml/DesktopBrowser.qml
         src/qml/BrowserEngine.qml
         src/qml/AdventureArtwork.qml
         src/qml/LibraryGameList.qml

@@ -6,6 +6,10 @@ Item {
     property string glyph: ""
     property color ink: Theme.ink
     readonly property var paths: ({
+        "browser-home": "M2 11 L12 3 L22 11 M5 9 V21 H10 V14 H14 V21 H19 V9",
+        "bookmark": "M6 3 H18 V21 L12 16 L6 21 Z",
+        "reload": "M20 9 A8.5 8.5 0 1 0 20 16 M20 3 V9 H14",
+        "more": "M4 12 H5 M11.5 12 H12.5 M19 12 H20",
         "ship": "M6 11 Q7 4 12 4 Q17 4 18 11 M2 12 Q12 7 22 12 Q24 15 12 18 Q0 15 2 12 Z M7 19 L5 22 M17 19 L19 22 M9 13 H10 M14 13 H15",
         "bell": "M4 17 H20 L18 14 V9 Q18 3 12 3 Q6 3 6 9 V14 Z M9 20 Q12 24 15 20 M12 1 V3",
         "back": "M16 4 L8 12 L16 20",

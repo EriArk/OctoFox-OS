@@ -29,6 +29,7 @@ Item {
         WebEngineView {
             id: web
             required property string tabId
+            readonly property bool manualKeyboard: engine.surface.desktop === true
             property bool selected: false
             // Chromium does not always classify IME edits in unowned fields as
             // form interaction. Also protect fields used by our shared keyboard.

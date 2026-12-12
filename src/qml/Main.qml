@@ -518,7 +518,8 @@ Window {
             width: expanded ? parent.width : Theme.screenBounds.width - 2*Theme.panelInset
             height: shell.keyboard.open && shell.keyboard.live
                 ? Math.max(80,keyboardPanel.y+keyboardPanel.height-keyboardPanel.occupiedHeight-y)
-                : expanded ? parent.height : Theme.screenBounds.y+Theme.screenBounds.height-Theme.panelInset-y
+                : expanded ? parent.height : Theme.desktopProfile ? Theme.footerTop - Theme.adventureTabHeight - y
+                : Theme.screenBounds.y+Theme.screenBounds.height-Theme.panelInset-y
             z: expanded ? 1.8 : .5
             Behavior on x { NumberAnimation {duration:Theme.motion(180);easing.type:Easing.InOutCubic} }
             Behavior on y { NumberAnimation {duration:Theme.motion(180);easing.type:Easing.InOutCubic} }
@@ -528,7 +529,7 @@ Window {
         FilesControlTab {
             id: browserTab; objectName: "browser-tools-tab"
             flow: browserPane.toolFlow
-            visible: browserPane.active
+            visible: browserPane.active && !Theme.desktopProfile
             x: browserPane.expanded ? (parent.width-width)/2 : Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
             y: (browserPane.expanded ? parent.height : Theme.footerTop)-height
             width: browserPane.expanded ? Math.min(430,parent.width-30) : (Theme.desktopProfile ? statusHandle.x - 8 : Theme.screenBounds.x+Theme.screenBounds.width) - x

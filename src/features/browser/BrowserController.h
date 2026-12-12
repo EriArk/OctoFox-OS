@@ -49,6 +49,7 @@ public:
     Q_INVOKABLE void select(const QString& id);
     Q_INVOKABLE void closeTab(const QString& id);
     Q_INVOKABLE void updateTab(const QString& id,const QString& url,const QString& title,const QString& icon,bool visited=false);
+    Q_INVOKABLE bool addBookmark(const QString& address,const QString& title);
     Q_INVOKABLE void toggleBookmark(const QString& url,const QString& title);
     Q_INVOKABLE void removeHistory();
     Q_INVOKABLE void requestAddress(const QString& url);
