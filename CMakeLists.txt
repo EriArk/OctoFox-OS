@@ -1144,6 +1144,21 @@ if(BUILD_TESTING)
     set_tests_properties(artwork_qml_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 60)
 endif()
 
+# Optional offline SDK tool for authoring and validating the skin table.
+add_executable(trainer_avatar_resolve EXCLUDE_FROM_ALL tools/avatar/Resolve.cpp
+    src/features/trainer/AvatarAssets.cpp src/features/trainer/AvatarWearables.cpp)
+target_include_directories(trainer_avatar_resolve PRIVATE src)
+target_link_libraries(trainer_avatar_resolve PRIVATE Qt6::Core Qt6::Gui OpenSSL::Crypto)
+
+# Share a small skin-weight table across native avatar producers, including
+# the stand-alone account and preview tests which do not link trainer_core.
+foreach(avatar_target trainer_core trainer_avatar_resolve trainer_account_tests trainer_backend_login_probe trainer_avatar_scene_tests)
+    if(TARGET ${avatar_target})
+        qt_add_resources(${avatar_target} ${avatar_target}_skin PREFIX "/avatar-sdk"
+            BASE sdk/qt FILES sdk/qt/humanoid-v1.bin)
+    endif()
+endforeach()
+
 set_source_files_properties(src/features/trainer/AvatarAssets.cpp PROPERTIES COMPILE_DEFINITIONS TRAINER_AVATAR_SOURCE_PACK="${CMAKE_SOURCE_DIR}/assets/avatar/packs/trainer-avatar-1")
 # No editable/standalone geometry in an installed avatar pack.
 qt_add_executable(trainer_avatar_pack tools/AvatarPack.cpp)
