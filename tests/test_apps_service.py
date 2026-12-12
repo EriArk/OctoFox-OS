@@ -287,51 +287,6 @@ class NativeWorkspaceTests(unittest.TestCase):
             self.backend.scan()
         return self.backend.view_keys
 
-    def test_preview_uses_toplevel_only_and_falls_back_without_grim(self):
-        with patch.object(apps.subprocess,'run') as run:
-            run.side_effect=FileNotFoundError()
-            self.assertEqual(apps.window_thumbnail('handle',1280,720),'')
-            run.assert_called_once()
-            self.assertEqual(run.call_args.args[0][:5],['grim','-T','handle','-s','0.25000'])
-            self.assertEqual(run.call_args.args[0][-1],'-')
-            run.side_effect=None
-            run.return_value.stdout=b'not a png'
-            self.assertEqual(apps.window_thumbnail('handle',1280,720),'')
-            run.return_value.stdout=b'\x89PNG\r\n\x1a\n'+bytes(330000)
-            self.assertEqual(apps.window_thumbnail('handle',1280,720),'')
-
-    def test_quick_preview_cancel_reuse_and_closed_window(self):
-        self.scan(11)
-        service=self.backend
-        service.thumbnail_worker=unittest.mock.Mock()
-        submit=service.thumbnail_worker.submit
-        view=service.windows.all.return_value[11]
-        view.update(foreign_toplevel_identifier='token',rect={'width':600,'height':800})
-        service.request_thumbnail('12','1')
-        service.windows.single=True
-        service.request_thumbnail('11','1')
-        submit.assert_not_called()
-        service.windows.single=False
-        service.request_thumbnail('11','1')
-        service.request_thumbnail('11','2')
-        submit.assert_called_once_with(apps.window_thumbnail,'token',600,800)
-        future=submit.return_value
-        future.done.return_value=True
-        future.cancelled.return_value=False
-        future.exception.return_value=None
-        future.result.return_value='image'
-        with patch.object(apps,'emit') as emit:
-            service.poll_thumbnails({11:view})
-            emit.assert_called_once_with('window-preview',id='11',request='2',image='image')
-            service.request_thumbnail('11','3')
-            service.poll_thumbnails({})
-            service.request_thumbnail('11','4')
-            service.request_thumbnail('','')
-            future.cancel.assert_called_once()
-            service.poll_thumbnails({11:view})
-            emit.assert_called_once()
-            self.assertFalse(service.thumbnails)
-
     def test_layout_reordering_and_close_keep_live_window_addresses(self):
         self.assertEqual(self.scan(11, 12), {11: self.editor, 12: 'window:12'})
         self.assertEqual(self.scan(12, 11), {11: self.editor, 12: 'window:12'})
@@ -356,7 +311,7 @@ class NativeWorkspaceTests(unittest.TestCase):
             self.backend.scan()
             self.backend.windows.perform.assert_called_once_with('toggle')
 
-    def test_picked_card_wins_over_old_workspace_focus(self):
+    def test_selected_window_wins_over_old_workspace_focus(self):
         self.scan(11,12)
         wm=self.backend.windows
         wm.mode,wm.hidden='workspace',{'rooms': {'DP-1':'2:Apps'},'focus':11}

@@ -31,7 +31,6 @@ class AppsController final : public QObject {
     Q_PROPERTY(int menuIndex READ menuIndex NOTIFY changed)
     Q_PROPERTY(bool railFocused READ railFocused NOTIFY changed)
     Q_PROPERTY(bool desktopNavigation MEMBER desktopNavigation_)
-    Q_PROPERTY(bool windowCards MEMBER windowCards_ NOTIFY changed)
     Q_PROPERTY(int scopeFocus READ scopeFocus NOTIFY changed)
     Q_PROPERTY(QString folderId READ folderId NOTIFY changed)
     Q_PROPERTY(QString desktopScope READ desktopScope WRITE setDesktopScope NOTIFY changed)
@@ -116,7 +115,6 @@ public:
 signals:
     void logoutRequested();
     void workspaceToggleRequested();
-    void windowPreview(QString windowId, QString request, QString image);
     void pointerMenuAt(QPointF scenePosition);
     void keyboardEvent(QJsonObject packet);
     void changed();
@@ -154,7 +152,7 @@ private:
     bool gameMinimized_=false;
     QString desktopScope_;
     int scopeFocus_=-1;
-    bool desktopNavigation_=false, windowCards_=false;
+    bool desktopNavigation_=false;
     QSet<QString> favorites_,hiddenIds_,running_;
     QVariantList windowChoiceMenu_;
     QString preferences_,menuId_,current_,status_="Applications are available on Armada.",launching_,python_,helper_;
