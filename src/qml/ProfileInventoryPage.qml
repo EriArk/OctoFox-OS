@@ -117,19 +117,26 @@ Item {
                         required property string modelData
                         readonly property bool chosen: index === strip.category
                         width: Math.max(Math.ceil(label.implicitWidth)+24,root.desktop ? Math.floor(sections.width/root.view.categories.length) : 0); height: sections.height
-                        Rectangle {
-                            visible: root.desktop; width: parent.width-5; height: parent.height; radius: 7
-                            color: parent.chosen ? Theme.selection : Theme.surface
-                            border.color: parent.chosen ? root.accent : Theme.divider
+                        id: tab
+                        Loader {
+                            active: root.desktop
+                            width: parent.width-5; height: parent.height
+                            sourceComponent: JournalTool {
+                                text: tab.modelData; selected: tab.chosen
+                                tint: Qt.tint(Theme.surface,Qt.alpha(Theme.rim,Theme.dark ? .70:.23))
+                                labelSize: root.wide?14:13
+                                Accessible.ignored: true
+                                onClicked: {root.forceActiveFocus();root.inventory.selectCategory(tab.index)}
+                            }
                         }
                         objectName: "inventory-category-" + index
                         Text {
-                            id: label; anchors.centerIn: parent; text: parent.modelData
+                            id: label; visible: !root.desktop; anchors.centerIn: parent; text: parent.modelData
                             color: parent.chosen ? root.accent : Theme.muted
                             font.bold: parent.chosen; font.pixelSize: root.desktop ? 14 : 13
                         }
                         Rectangle { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 10; height: 2; color: root.accent; visible: !root.desktop && parent.chosen }
-                        MouseArea { anchors.fill: parent; onClicked: root.inventory.selectCategory(parent.index) }
+                        MouseArea { anchors.fill: parent; enabled: !root.desktop; onClicked: root.inventory.selectCategory(parent.index) }
                         Accessible.role: Accessible.PageTab; Accessible.name: modelData; Accessible.selected: chosen
                         Accessible.onPressAction: root.inventory.selectCategory(index)
                     }
@@ -177,10 +184,16 @@ Item {
         onCountChanged: Qt.callLater(revealSelection)
         onCellWidthChanged: Qt.callLater(revealSelection)
         onCellHeightChanged: Qt.callLater(revealSelection)
+        // A resize can synthesize a hover as the grid moves under a resting
+        // pointer. Keep the inspected ID through the layout change.
+        Timer { id: settling; interval: 120 }
+        onWidthChanged: if(root.desktop)settling.restart()
+        onHeightChanged: if(root.desktop)settling.restart()
         HoverHandler {
             id: gridHover
             readonly property point pointerScenePosition: point.scenePosition
             onPointerScenePositionChanged: {
+                if (settling.running) return
                 const position = grid.mapFromItem(null, pointerScenePosition.x, pointerScenePosition.y)
                 if (position.x >= 0 && position.x < grid.width && position.y >= 0 && position.y < grid.height)
                     root.inventory.activate(grid.indexAt(position.x + grid.contentX, position.y + grid.contentY))
@@ -193,15 +206,28 @@ Item {
             readonly property bool occupied: !!record.id
             readonly property bool chosen: occupied && index === root.view.index
             objectName: "inventory-slot-" + index
-            width: grid.cellWidth - 4; height: grid.cellHeight - 4; radius: 5
-            color: chosen ? Theme.selection : Theme.surface
-            border.width: chosen ? 2 : 1; border.color: chosen ? Theme.focus : Theme.divider
-            Artwork { anchors.fill: parent; record: slot.record }
+            width: grid.cellWidth - 4; height: grid.cellHeight - 4; radius: root.desktop ? 10 : 5
+            color: root.desktop ? (chosen ? Qt.tint(Theme.paper,Qt.alpha(Theme.yellow,.42))
+                : !occupied ? Qt.alpha(Theme.rim,.06)
+                : Qt.tint(Theme.surface,Qt.alpha(Theme.rim,.10))) : chosen ? Theme.selection : Theme.surface
+            border.width: chosen ? 2 : 1
+            border.color: chosen ? (root.desktop?Theme.focusGlow:Theme.focus) : Theme.divider
+            Rectangle {
+                visible: root.desktop && slot.occupied
+                anchors.horizontalCenter: parent.horizontalCenter; y: 3; width: parent.width-13; height: 2; radius: 1
+                color: Qt.alpha(Theme.paper,.92)
+            }
+            Artwork {
+                anchors.fill: parent; anchors.margins: root.desktop ? 3 : 0
+                anchors.bottomMargin: root.desktop && slot.height>61 ? 11 : 0
+                record: slot.record
+            }
             Rectangle {
                 visible: root.desktop && !!slot.record.equipped; width: 18; height: 18; radius: 9; x: parent.width-22; y: 4; color: root.accent
                 Text { anchors.centerIn: parent; text: "✓"; color: Theme.paper }
             }
-            Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4; text: slot.record.subtitle || (root.desktop && slot.record.level ? "Lv. "+slot.record.level : ""); textFormat: Text.PlainText; font.pixelSize: 10; color: Theme.ink; style: Text.Outline; styleColor: slot.color }
+            Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: root.desktop ? 5 : 4; text: slot.record.subtitle || (root.desktop && slot.record.level ? "Lv. "+slot.record.level : ""); textFormat: Text.PlainText; width: root.desktop ? Math.min(implicitWidth,parent.width-9) : implicitWidth; elide:Text.ElideRight
+                font.pixelSize: root.wide?11:10; color: Theme.ink; style: Text.Outline; styleColor: slot.color }
             Rectangle {
                 visible: slot.record.state === "listed"; x: 4; y: 4; width: 16; height: 16; radius: 4; color: Theme.yellow
                 MenuGlyph { anchors.centerIn: parent; width: 12; height: 12; glyph: "shop"; ink: "#203c38" }
@@ -217,7 +243,7 @@ Item {
     }
     Rectangle {
         visible: root.desktop; x: grid.width+6; y: grid.y; width: parent.width-x; height: grid.height
-        radius: 12; color: Qt.alpha(Theme.selection,.48); border.color: Theme.divider
+        radius: 15; color: Qt.tint(Theme.surface,Qt.alpha(Theme.green,.14)); border.color: Theme.divider
     }
     Rectangle { visible: !root.desktop; x: grid.width + 5; y: grid.y; width: 1; height: grid.height; color: Theme.divider }
     Item {
@@ -243,27 +269,49 @@ Item {
                 Rectangle {
                     objectName: "inventory-selected-art"; visible: root.desktop
                     width: parent.width; height: Math.max(72, Math.min(155,details.height*.35)); radius: 10
-                    gradient: Gradient { GradientStop { position: 0; color: Theme.selection } GradientStop { position: 1; color: Theme.paper } }
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Qt.tint(Theme.selection,Qt.alpha(Theme.blue,.68)) }
+                        GradientStop { position: 1; color: Qt.tint(Theme.paper,Qt.alpha(Theme.green,.55)) }
+                    }
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: 4; radius: 8; color: "transparent"
+                        border.color: Qt.alpha(Theme.paper,.65)
+                    }
                     Repeater {
                         model: root.desktop ? 3 : 0
-                        Rectangle { required property int index; anchors.centerIn: parent; height: parent.height*(.7+index*.14); width: height; radius: width/2; color: "transparent"; border.color: Qt.alpha(root.accent,.12) }
+                        Rectangle {
+                            required property int index
+                            anchors.centerIn: parent; height: parent.height*(.64+index*.13); width: height
+                            radius: width/2; color: index===0?Qt.alpha(Theme.paper,.45):"transparent"
+                            border.color: Qt.alpha(Theme.accent,.17)
+                        }
+                    }
+                    Repeater {
+                        model: root.desktop ? 6 : 0
+                        Rectangle {
+                            required property int index
+                            width: index%3===1?10:6; height: width; radius: 1; rotation: 45
+                            x: (index<3 ? .17:.83)*parent.width+(index%3===1?0:index<3?13:-13)-width/2
+                            y: (.28+index%3*.20)*parent.height
+                            color: index%3===1?Theme.yellow:Theme.paper
+                        }
                     }
                     Artwork { anchors.fill: parent; anchors.margins: 5; record: root.selected }
                 }
                 Column {
                     width: parent.width; spacing: 3
-                    Text { objectName: "inventory-selected-name"; width: parent.width; text: root.selected.title || ""; textFormat: Text.PlainText; font.family: Theme.displayFamily; font.pixelSize: 23; color: Theme.ink; wrapMode: Text.Wrap }
-                    Text { width: parent.width; text: (root.selected.game || "") + (root.selected.state === "listed" ? " · On sale" : root.desktop && root.selected.equipped ? " · Equipped" : root.desktop && root.selected.state==="stored" ? " · Stored" : ""); textFormat: Text.PlainText; font.pixelSize: 11; color: root.accent; elide: Text.ElideRight }
+                    Text { objectName: "inventory-selected-name"; horizontalAlignment:root.desktop?Text.AlignHCenter:Text.AlignLeft; width: parent.width; text: root.selected.title || ""; textFormat: Text.PlainText; font.family: Theme.displayFamily; font.pixelSize: 23; color: Theme.ink; wrapMode: Text.Wrap }
+                    Text { width: parent.width; horizontalAlignment:root.desktop?Text.AlignHCenter:Text.AlignLeft; text: (root.selected.game || "") + (root.selected.state === "listed" ? " · On sale" : root.desktop && root.selected.equipped ? " · Equipped" : root.desktop && root.selected.state==="stored" ? " · Stored" : ""); textFormat: Text.PlainText; font.pixelSize: root.desktop?13:11; color: root.accent; elide: Text.ElideRight }
                 }
                 Flow {
-                    width: parent.width; spacing: 5
+                    width: parent.width; spacing: root.wide ? 8 : 5
                     Repeater {
                         model: root.selected.facts || []
                         delegate: Column {
                             required property var modelData
-                            width: (detailBody.width - 5) / 2; spacing: 2; height: root.desktop ? implicitHeight : 32
-                            Text { width: parent.width; text: modelData.label; textFormat: Text.PlainText; font.pixelSize: 10; color: Theme.muted; elide: Text.ElideRight }
-                            Text { width: parent.width; text: modelData.value; textFormat: Text.PlainText; wrapMode: root.desktop ? Text.Wrap : Text.NoWrap; font.pixelSize: 13; color: Theme.ink; elide: Text.ElideRight }
+                            width: (detailBody.width - (root.wide ? 8 : 5)) / 2; spacing: 2; height: root.desktop ? implicitHeight : 32
+                            Text { width: parent.width; text: modelData.label; textFormat: Text.PlainText; font.pixelSize: root.wide?12:10; color: Theme.muted; elide: Text.ElideRight }
+                            Text { width: parent.width; text: modelData.value; textFormat: Text.PlainText; wrapMode: root.desktop ? Text.Wrap : Text.NoWrap; font.pixelSize: root.wide?15:13; color: Theme.ink; elide: Text.ElideRight }
                         }
                     }
                 }

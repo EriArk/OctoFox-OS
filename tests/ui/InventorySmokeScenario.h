@@ -69,19 +69,26 @@ inline void startInventorySmoke(QQuickWindow* window,trainer::ShellController& s
             check(inventory->view()["index"].toInt()==30,"Resizing keeps the inspected item");
             shell.dispatch(Action::Up);
             check(inventory->view()["index"].toInt()==30-columns,"Up moves one visible inventory row");
-            capture("inventory-desktop");window->resize(800,450);break;
+            break;
         }
         case 61:
+            capture("inventory-desktop");window->resize(800,450);break;
+        case 62:
             check(inventory->property("gridColumns").toInt()==6,"Compact grid restores six columns");
             click("inventory-search");
             if(find("inventory-selected-art")){
                 check(window->activeFocusItem() && window->activeFocusItem()->objectName()=="inventory-search","Desktop search accepts typing");
                 for(auto key:{Qt::Key_T,Qt::Key_R,Qt::Key_E,Qt::Key_E})QTest::keyClick(window,key);
-                check(inventory->view()["items"].toList().size()==4,"Desktop search narrows items without submission");
-                QTest::keyClick(window,Qt::Key_Return);
-                inventory->clearSearch();
-                shell.dispatch(Action::ChangeView);
-            }
+            } else *step=7;
+            break;
+        // Window-system key events can be queued. Don't clear the field or
+        // open the shared keyboard until the native editor has consumed them.
+        case 63:
+            check(inventory->view()["items"].toList().size()==4,"Desktop search narrows items without submission");
+            QTest::keyClick(window,Qt::Key_Return);break;
+        case 64:
+            inventory->clearSearch();
+            shell.dispatch(Action::ChangeView);
             *step=7;break;
         case 7:
             check(shell.keyboard()->isOpen(),"Search uses shared keyboard");shell.keyboard()->insertText("treecko");shell.keyboard()->pressKey(Qt::Key_Return);break;

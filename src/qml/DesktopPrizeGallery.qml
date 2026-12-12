@@ -112,21 +112,11 @@ Item {
     component Label: Text {
         color: Theme.ink; font.pixelSize: 13; textFormat: Text.PlainText; elide: Text.ElideRight
     }
-    component Command: Basic.AbstractButton {
-        id: cmd
+    component Command: JournalTool {
         required property int number
-        property bool filled: false
-        height: 32; hoverEnabled: true; opacity: enabled ? 1 : .5
-        Accessible.name: text
-        contentItem: Label {
-            text: cmd.text; font.pixelSize: root.compact ? 11 : 13
-            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-        }
-        background: Rectangle {
-            radius: 7; border.width: 1.5
-            border.color: root.action===cmd.number ? Theme.focusGlow : Theme.divider
-            color: cmd.hovered ? Qt.alpha(Theme.accent,.24) : cmd.filled ? Theme.selection : Theme.surface
-        }
+        marked: root.action===number
+        height: 33; labelSize: root.compact ? 12 : 14
+        tint: number===1 ? Theme.yellow : number===2 ? Theme.green : number===4 ? Theme.pink : Theme.blue
         onClicked: { root.action=number;root.perform(number) }
     }
     Item {
@@ -137,7 +127,12 @@ Item {
         Rectangle {
             id: cabinet
             y: root.compact?25:33; width: parent.width; height: root.shelfHeight; radius: 10
-            color: Theme.selection; border.color: Theme.divider
+            color: Theme.chassisDark
+            HomeCardBackdrop { anchors.fill: parent; radius: cabinet.radius }
+            Rectangle {
+                anchors.fill: parent; radius: cabinet.radius; color: "#70203938"
+                border.width: 2; border.color: Theme.chassis
+            }
             Row {
                 anchors.fill: parent; anchors.margins: 6; spacing: 6
                 Repeater {
@@ -148,8 +143,8 @@ Item {
                         readonly property var trophy: root.shelf[index] || ({})
                         readonly property bool occupied: !!trophy.game_id
                         width: (parent.width-24)/5; height: parent.height-5; radius: 7
-                        color: hover.containsMouse ? Qt.alpha(Theme.accent,.15) : Qt.alpha(Theme.paper,.64)
-                        border.color: occupied && root.selected.game_id===trophy.game_id ? Theme.accent : "transparent"
+                        color: hover.containsMouse ? "#4ffffde6" : occupied ? "#28fff7da" : "#40082023"
+                        border.color: occupied && root.selected.game_id===trophy.game_id ? Theme.focusGlow : "#48d1e7df"
                         PrizeEmblem { gallery: true;
                             visible: slot.occupied; anchors.horizontalCenter: parent.horizontalCenter
                             width: Math.min(parent.width-4,parent.height-18); height: width
@@ -157,12 +152,12 @@ Item {
                         }
                         MenuGlyph {
                             visible: !slot.occupied; anchors.horizontalCenter: parent.horizontalCenter; y: (parent.height-height-17)/2
-                            width: Math.min(39,parent.height-25); height: width; glyph: "trophy"; ink: Qt.alpha(Theme.accent,.44)
+                            width: Math.min(39,parent.height-25); height: width; glyph: "trophy"; ink: "#89d0e3db"
                         }
                         Label {
                             anchors.bottom: parent.bottom; anchors.bottomMargin: 3; x: 4; width: parent.width-8
                             horizontalAlignment: Text.AlignHCenter; text: slot.occupied ? slot.trophy.title : "Empty"
-                            font.pixelSize: root.compact ? 10 : 12; color: slot.occupied?Theme.ink:Theme.muted
+                            font.pixelSize: root.compact ? 10 : 12; color: slot.occupied?"#fff6cd":"#bed4cf"
                         }
                         MouseArea { id: hover; anchors.fill: parent; hoverEnabled: true; enabled: slot.occupied; onClicked: root.inspectShelf(slot.trophy.game_id) }
                         Accessible.role: occupied ? Accessible.Button : Accessible.StaticText
@@ -173,7 +168,11 @@ Item {
             }
             Rectangle {
                 anchors.bottom: parent.bottom; width: parent.width; height: 8; radius: 4
-                gradient: Gradient { GradientStop { position: 0; color: "#e6cc95" } GradientStop { position: 1; color: "#a18052" } }
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "#ffe3a4" }
+                    GradientStop { position: .32; color: "#ddad72" }
+                    GradientStop { position: 1; color: "#946342" }
+                }
             }
         }
         Item {
@@ -184,15 +183,15 @@ Item {
                 anchors.right: parent.right; spacing: 5
                 Repeater {
                     model: ["All","Game trophies","Level rewards"]
-                    delegate: Basic.AbstractButton {
+                    delegate: JournalTool {
                         id: tab
                         required property int index
                         required property string modelData
                         text: modelData; width: index===0 ? 51 : root.compact?101:134; height: filters.height
                         hoverEnabled: true
                         Accessible.role: Accessible.PageTab; Accessible.selected: root.filter===index; Accessible.name: text
-                        contentItem: Label { text: tab.text; font.pixelSize: root.compact?11:13; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                        background: Rectangle { radius: 7; color: tab.hovered || root.filter===tab.index ? Theme.selection : Theme.surface; border.color: root.filter===tab.index ? Theme.accent : Theme.divider }
+                        selected: root.filter===index; labelSize: root.compact?12:14
+                        tint: Qt.tint(Theme.surface,Qt.alpha(Theme.rim,Theme.dark ? .70 : .23))
                         onClicked: root.changeFilter(index)
                     }
                 }
@@ -212,7 +211,8 @@ Item {
                 readonly property var award: root.items[root.rows[index]] || ({})
                 readonly property bool chosen: root.selectedRow===index
                 width: grid.cellWidth-6; height: grid.cellHeight-6; radius: 9
-                color: chosen ? Qt.alpha(Theme.yellow,.22) : over.containsMouse ? Theme.selection : Theme.surface
+                color: chosen ? Qt.tint(Theme.paper,Qt.alpha(Theme.yellow,.28)) : over.containsMouse ? Theme.selection
+                    : Qt.tint(Theme.surface,Qt.alpha(award.trophy?Theme.blue:Theme.green,.12))
                 border.width: chosen ? 2 : 1; border.color: chosen ? Theme.focusGlow : Theme.divider
                 PrizeEmblem { gallery: true; id: icon; x: 2; anchors.verticalCenter: parent.verticalCenter; width: Math.min(parent.width*.35,parent.height-8); height: width; kind: tile.award.kind || "beaten" }
                 Column {
@@ -235,14 +235,14 @@ Item {
             id: footer; anchors.bottom: parent.bottom; width: parent.width; spacing: 5
             Command { id: refresh; number: 0; width: 90; text: root.view.connected?"Refresh":"Sign in"; enabled: !root.view.busy }
             Command { id: closet; number: 4; width: 95; text: "Wardrobe" }
-            Item { width: footer.width-320; height: 32 }
-            Command { id: earlier; number: 3; width: 120; text: "Earlier rewards ↓"; enabled: !!root.view.next_before && root.view.connected && !root.view.busy }
+            Item { width: footer.width-350; height: 32 }
+            Command { id: earlier; number: 3; width: 150; text: "Earlier rewards ↓"; enabled: !!root.view.next_before && root.view.connected && !root.view.busy }
         }
     }
     Rectangle {
         id: inspector
         x: collection.width+16; width: parent.width-x; height: parent.height; radius: 12
-        color: Qt.alpha(Theme.selection,.56); border.color: Theme.divider
+        color: Qt.tint(Theme.surface,Qt.alpha(Theme.yellow,.12)); border.color: Qt.alpha(Theme.yellow,.55)
         Basic.ScrollView {
             id: info; anchors.fill: parent; anchors.margins: root.compact?9:15; clip: true
             contentWidth: availableWidth; contentHeight: detail.height
@@ -252,11 +252,21 @@ Item {
                 id: detail; width: info.availableWidth-5; spacing: root.compact?6:10
                 Command {
                     id: celebrate; number: 1; width: parent.width; visible: root.view.pending>0
-                    text: "✦  Celebrate  ·  "+(root.view.pending||0); enabled: !root.view.busy; filled: true
+                    text: "✦  Celebrate  ·  "+(root.view.pending||0); enabled: !root.view.busy
                 }
                 Rectangle {
                     width: parent.width; height: root.compact?86:Math.min(181,root.height*.3); radius: 10
-                    gradient: Gradient { GradientStop { position: 0; color: Theme.selection } GradientStop { position: 1; color: Qt.alpha(Theme.yellow,.16) } }
+                    color: "transparent"
+                    Repeater {
+                        model: root.selected.id || root.external ? 12 : 0
+                        Rectangle {
+                            required property int index
+                            width: index%2?5:9; height: width; rotation: 45; radius: 1
+                            color: index%2?Theme.rim:Theme.yellow
+                            x: parent.width/2-width/2+Math.cos(index*Math.PI/6)*Math.min(parent.height*.69,parent.width*.43)
+                            y: parent.height/2-height/2+Math.sin(index*Math.PI/6)*parent.height*.47
+                        }
+                    }
                     PrizeEmblem { gallery: true; anchors.centerIn: parent; width: parent.height; height: width; visible: !!root.selected.id || !!root.external; kind: root.selected.kind || (root.selected.hardcore?"hardcore":root.selected.completed?"completed":"beaten") }
                     MenuGlyph { anchors.centerIn: parent; width: 55; height: width; visible: !root.selected.id && !root.external; glyph: "trophy"; ink: Qt.alpha(Theme.accent,.45) }
                 }
@@ -275,17 +285,26 @@ Item {
                 }
                 Command {
                     id: place; number: 2; width: parent.width; visible: !!root.external || !!root.selected.trophy
-                    objectName: "prize-shelf-toggle"; text: root.displayed ? "Remove from shelf" : "Place on shelf"; filled: true; enabled: root.canDisplay
+                    objectName: "prize-shelf-toggle"; text: root.displayed ? "Remove from shelf" : "Place on shelf"; enabled: root.canDisplay
                 }
                 Label { width: parent.width; visible: !!text; text: root.status; wrapMode: Text.Wrap; color: Theme.muted; font.pixelSize: 12 }
                 Rectangle { visible: milestones.count>0; width: parent.width; height: 1; color: Theme.divider }
                 Label { visible: milestones.count>0; text: "Upcoming level rewards"; font.bold: true; color: Theme.accent }
                 Repeater {
                     id: milestones; model: root.view.upcoming || []
-                    delegate: Label {
+                    delegate: Item {
+                        id: upcoming
                         required property var modelData
-                        width: detail.width; wrapMode: Text.Wrap; font.pixelSize: 12; color: Theme.muted
-                        text: "Lv "+modelData.level+(modelData.workshop?"   Fabrication supplies":"   Clothing")+(modelData.slot?" + look slot":"")
+                        width: detail.width; height: Math.max(23,rewardName.implicitHeight)
+                        Rectangle {
+                            width: 54; height: 23; radius: 9; color: Theme.selection
+                            Label { anchors.centerIn: parent; text: "Lv "+upcoming.modelData.level; font.family: Theme.brandFamily }
+                        }
+                        Label {
+                            id: rewardName; x: 64; width: parent.width-x; anchors.verticalCenter: parent.verticalCenter
+                            wrapMode: Text.Wrap; font.pixelSize: 13; color: Theme.muted
+                            text: (upcoming.modelData.workshop?"Fabrication supplies":"Clothing")+(upcoming.modelData.slot?" + look slot":"")
+                        }
                     }
                 }
             }

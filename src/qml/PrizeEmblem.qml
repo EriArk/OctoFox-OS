@@ -6,11 +6,31 @@ Item {
     property bool bright: false
     property bool gallery: false
     readonly property bool garment: kind==="outfit_slot" || kind==="clothing"
+    // Only display the enamel rim on the desktop shelf and collection tiles.
+    readonly property color trim: garment ? "#98dcb6" : kind==="workshop" ? "#90d6ee"
+        : kind==="hardcore" ? "#f3a196" : kind==="completed" ? "#debaf5" : "#ffd884"
+    Loader {
+        active: root.gallery; anchors.centerIn: parent
+        width: parent.width*.84; height: width
+        sourceComponent: Rectangle {
+            radius: width/2; border.color: Qt.darker(root.trim,1.5)
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.lighter(root.trim,1.28) }
+                GradientStop { position: .42; color: root.trim }
+                GradientStop { position: .7; color: Qt.darker(root.trim,1.18) }
+                GradientStop { position: 1; color: root.trim }
+            }
+            Rectangle {
+                anchors.fill:parent; anchors.margins: Math.max(2,parent.width*.03)
+                radius: width/2; color: "transparent"; border.color:"#aeffffff"
+            }
+        }
+    }
     Rectangle {
         anchors.centerIn:parent;width:parent.width*.72;height:width;radius:width/2
         rotation:-12;color:root.bright?"#263b48":"#26353c";border.color:"#a6bcb3";border.width:1
         gradient:Gradient {GradientStop {position:0;color:"#52646a"} GradientStop {position:.5;color:"#243238"} GradientStop {position:1;color:"#101a23"}}
-        Rectangle {anchors.fill:parent;anchors.margins:5;radius:width/2;color:"transparent";border.width:1;border.color:"#547477"}
+        Rectangle {anchors.fill:parent;anchors.margins:5;radius:width/2;color:"transparent";border.width:1;border.color:root.gallery?Qt.alpha(root.trim,.48):"#547477"}
         Rectangle {x:width*.17;y:height*.10;width:parent.width*.48;height:parent.height*.16;radius:height/2;rotation:-20;color:"#effff4";opacity:.13}
     }
     MenuGlyph {
@@ -18,7 +38,7 @@ Item {
         width: parent.width*.40; height: width
         visible: root.gallery && root.kind!=="completed"
         glyph: root.garment ? "shirt" : root.kind==="workshop" ? "boxes" : root.kind==="hardcore" ? "shield" : "trophy"
-        ink: root.garment ? "#b8e8cf" : root.kind==="workshop" ? "#abdbec" : "#ffd884"
+        ink: root.trim
     }
     Canvas {
         visible: !root.gallery || root.kind==="completed"
