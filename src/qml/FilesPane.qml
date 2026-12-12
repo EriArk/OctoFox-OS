@@ -8,7 +8,6 @@ Item {
     required property var flow
     property bool takesFocus: false
     property string applicationStatus: ""
-    Binding { target: root.flow; property: "desktopPlaces"; value: Theme.desktopProfile }
     Core.Settings { id: desktopPrefs; category: "desktop/files"; property int sidebarWidth: 190 }
     readonly property var state: flow.view
     readonly property int columns: Theme.desktopLayout ? Math.max(1, Math.floor(contents.width / (root.width >= 1100 ? 148 : 120))) : Math.max(3, Math.floor(contents.width / 120))

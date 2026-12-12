@@ -6,6 +6,14 @@ Item {
     property string glyph: ""
     property color ink: Theme.ink
     readonly property var paths: ({
+        "files-grid": "M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z",
+        "files-list": "M3 5 H21 M3 12 H21 M3 19 H21",
+        "files-dual": "M2 4 H22 V20 H2 Z M12 4 V20",
+        "files-copy": "M4 7 H15 V22 H4 Z M9 4 V2 H20 V17 H18",
+        "files-cut": "M8 8 L21 20 M8 16 L21 3 M8 6 A3 3 0 1 0 2 6 A3 3 0 1 0 8 6 M8 18 A3 3 0 1 0 2 18 A3 3 0 1 0 8 18",
+        "files-paste": "M8 5 H4 V22 H20 V5 H16 M8 2 H16 V7 H8 Z",
+        "files-trash": "M3 5 H21 M8 5 V2 H16 V5 M6 8 L7 21 H17 L18 8 M10 10 V17 M14 10 V17",
+        "files-edit": "M3 21 L5 15 L17 3 L21 7 L9 19 Z M14 6 L18 10",
         "browser-home": "M2 11 L12 3 L22 11 M5 9 V21 H10 V14 H14 V21 H19 V9",
         "bookmark": "M6 3 H18 V21 L12 16 L6 21 Z",
         "reload": "M20 9 A8.5 8.5 0 1 0 20 16 M20 3 V9 H14",

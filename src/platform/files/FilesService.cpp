@@ -169,7 +169,7 @@ void FilesService::list(const QString& value) {
             const auto url=QString::fromUtf8(file->path().uri().get());
             const auto type=file->isDir()?mime.mimeTypeForName("inode/directory"):mime.mimeTypeForFile(file->displayName(),QMimeDatabase::MatchExtension);
             entries<<QVariantMap{{"url",url},{"name",file->displayName()},{"directory",file->isDir()},{"hidden",file->isHidden()},
-                {"size",QVariant::fromValue<qulonglong>(file->size())},{"modified",QDateTime::fromSecsSinceEpoch(file->mtime()).toString("dd MMM yyyy")},
+                {"size",QVariant::fromValue<qulonglong>(file->size())},{"type",type.comment()},{"mtime",qint64(file->mtime())},{"modified",QDateTime::fromSecsSinceEpoch(file->mtime()).toString("dd MMM yyyy")},
                 {"icon",type.iconName()},{"preview",type.name().startsWith("image/")&&QUrl(url).isLocalFile()?url:QString()}};
         }
 #else
@@ -179,7 +179,7 @@ void FilesService::list(const QString& value) {
             if(listing->cancelled)return QVariantMap{};
             const auto type=mime.mimeTypeForFile(file,QMimeDatabase::MatchExtension);const auto url=QUrl::fromLocalFile(file.absoluteFilePath()).toString();
             entries<<QVariantMap{{"url",url},{"name",file.fileName()},{"directory",file.isDir()},{"hidden",file.isHidden()},
-                {"size",file.size()},{"modified",file.lastModified().toString("dd MMM yyyy")},{"icon",file.isDir()?"folder":type.iconName()},{"preview",type.name().startsWith("image/")?url:QString()}};
+                {"size",file.size()},{"type",type.comment()},{"mtime",file.lastModified().toSecsSinceEpoch()},{"modified",file.lastModified().toString("dd MMM yyyy")},{"icon",file.isDir()?"folder":type.iconName()},{"preview",type.name().startsWith("image/")?url:QString()}};
         }
 #endif
         const QLocale locale;

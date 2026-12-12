@@ -511,6 +511,8 @@ qt_add_qml_module(traineros
         src/qml/GameVideoPreview.qml
         src/qml/TrainerAccessPanel.qml
         src/qml/FilesPane.qml
+        src/qml/DesktopFiles.qml
+        src/qml/DesktopFilePane.qml
         src/qml/FilesIcon.qml
         src/qml/FilesControlTab.qml
         src/qml/FilesPopup.qml

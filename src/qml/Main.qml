@@ -474,7 +474,18 @@ Window {
                     flow: shell.apps; managing: window.managingWindows
                     onManage: open => window.managingWindows = open
                 }
-                FilesPane { id: filesPane; anchors.fill: parent; flow: shell.files; applicationStatus: shell.apps.status; visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"; takesFocus: visible && !shell.notice.length && !shell.drawerOpen && !shell.quickAppsOpen && !shell.keyboard.open && !shell.menuOpen && !shell.homeMenuOpen && !shell.files.view.menuOpen && !Object.keys(shell.files.dialog).length }
+                Binding { target: shell.files; property: "desktopPlaces"; value: Theme.desktopProfile }
+                Loader {
+                    id: filesPane
+                    anchors.fill: parent
+                    visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"
+                    active: visible || !Theme.desktopProfile
+                    readonly property bool takesFocus: visible && !shell.notice.length && !shell.drawerOpen && !shell.quickAppsOpen && !shell.keyboard.open && !shell.menuOpen && !shell.homeMenuOpen && !shell.files.view.menuOpen && !Object.keys(shell.files.dialog).length
+                    function point(px,py) { if(item) item.point(px,py) }
+                    sourceComponent: Theme.desktopProfile ? pcFiles : consoleFiles
+                    Component { id: consoleFiles; FilesPane { flow: shell.files; applicationStatus: shell.apps.status; takesFocus: filesPane.takesFocus } }
+                    Component { id: pcFiles; DesktopFiles { flow: shell.files; takesFocus: filesPane.takesFocus } }
+                }
                 CratesPage {
                     anchors.centerIn: parent; width: Theme.desktopLayout ? Math.min(1440, parent.width) : parent.width; height: Theme.desktopLayout ? Math.min(800, parent.height) : parent.height
                     visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "apps" && shell.appsFace === "crates"
@@ -568,7 +579,7 @@ Window {
             x: Theme.screenBounds.x + 2*Theme.adventureTabWidth - Theme.drawerHandleOverlap + 8
             width: (Theme.desktopProfile ? statusHandle.x - 8 : Theme.screenBounds.x + Theme.screenBounds.width) - x
             anchors.bottom: footer.top; flow: shell.files; z: 1
-            visible: !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"
+            visible: !Theme.desktopProfile && !shell.serviceOpen && shell.primaryId === "apps" && shell.appsFace === "files"
             takesFocus: filesPane.takesFocus
             recessed: shell.drawerOpen || shell.quickAppsOpen || drawer.panelVisible || quickDrawer.panelVisible
         }
@@ -584,7 +595,7 @@ Window {
                 filesPointer.y=Math.max(Theme.screenBounds.y+screen.pageTopInset,Math.min(Theme.footerTop-12,filesPointer.y+dy))
                 pointerTimer.restart()
                 const point=filesPane.mapFromItem(filesPointer.parent,filesPointer.x,filesPointer.y)
-                if(filesPointer.x >= filesTab.x && filesPointer.y >= filesTab.y) filesTab.point(filesPointer.x-filesTab.x,filesPointer.y-filesTab.y)
+                if(filesTab.visible && filesPointer.x >= filesTab.x && filesPointer.y >= filesTab.y) filesTab.point(filesPointer.x-filesTab.x,filesPointer.y-filesTab.y)
                 else if(point.y>=0) filesPane.point(point.x,point.y)
             } }
         }
