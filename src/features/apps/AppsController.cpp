@@ -120,6 +120,10 @@ void AppsController::accept(const QJsonObject& packet) {
     const auto event=packet["event"].toString();
     if(event=="desktop-status"){desktopStatus_=packet["state"].toObject().toVariantMap();emit changed();return;}
     if(event=="desktop-devices") {desktopDevices_=packet["devices"].toObject().toVariantMap();emit changed();return;}
+    if(event=="window-preview") {
+        emit windowPreview(packet["id"].toString(),packet["request"].toString(),packet["image"].toString());
+        return;
+    }
     if(event=="workspace-toggle") {
         if (workspace_.value("mode") == "workspace") emit workspaceToggleRequested();
         return;
@@ -278,10 +282,23 @@ QVariantList AppsController::rail() const {
 }
 QVariantList AppsController::baseRail() const {
     QVariantList result;QSet<QString> pinned;
+    const auto mode=workspace_.value("mode").toString();
+    const bool cards=windowCards_ && (mode=="workspace" || mode=="overlay");
+    // Keep the catalogue and folder menus grouped. The PC rail has one
+    // directly addressable card per live native window, including pinned apps.
+    const auto railRow=[&](const QVariantMap& item,bool pin) {
+        auto row=decorated(item);
+        row["railPinned"]=pin;
+        if(cards && row["running"].toBool() && !item.value("windowId").toString().isEmpty()) {
+            row["cardId"]=item.value("windowId");
+            row.remove("windowChoices");
+        }
+        return row;
+    };
     for(const auto& value:catalogue_) {
         const auto id=value.toMap()["id"].toString();
         if(favorites_.contains(id)&&(!hiddenIds_.contains(id)||decorated(value.toMap())["running"].toBool())&&pinned.size()<favoriteCapacity_) {
-            auto row=decorated(value.toMap());row["railPinned"]=true;result.append(row);pinned.insert(id);
+            result.append(railRow(value.toMap(),true));pinned.insert(id);
         }
     }
     for(const auto& value:quickFolders_) {
@@ -292,9 +309,10 @@ QVariantList AppsController::baseRail() const {
     }
     for(const auto& value:catalogue_) {
         const auto id=value.toMap()["id"].toString();
-        if(!value.toMap().value("groupChild").toBool() && (decorated(value.toMap())["running"].toBool()||launching_==id)&&!pinned.contains(id)) {
-            auto row=decorated(value.toMap());row["railPinned"]=false;result.append(row);
-        }
+        const auto item=value.toMap();
+        if(item.value("groupChild").toBool() && (!cards || item.value("windowId").toString().isEmpty()))continue;
+        if((running_.contains(id) || current_==id || launching_==id) && !pinned.contains(id))
+            result.append(railRow(item,false));
     }
     if(!game_.isEmpty() && std::none_of(result.cbegin(),result.cend(),[&](const QVariant& row){return row.toMap()["gameId"]==game_["gameId"];})) {
         auto row=decorated(game_);row["railPinned"]=false;result.append(row);
@@ -392,7 +410,10 @@ void AppsController::open(int index,bool rail) {
         const auto error=launchManagedGame?launchManagedGame(game):QString("Game controls are unavailable.");
         if(!error.isEmpty())failLaunch(error);return;
     }
-    const auto choices=(rail?this->rail():rows())[index].toMap()["windowChoices"].toList();
+    const auto entry=(rail?this->rail():rows())[index].toMap();
+    const auto wid=entry.value("cardId").toString();
+    if(rail && !wid.isEmpty()) { windowAction("choose-window",wid); return; }
+    const auto choices=entry["windowChoices"].toList();
     if((rail || !desktopScope_.isEmpty()) && choices.size()>1) {
         windowChoiceMenu_=choices;
         menuId_=id;menuFocus_=0;emit changed();return;

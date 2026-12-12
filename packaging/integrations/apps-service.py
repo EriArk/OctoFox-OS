@@ -6,6 +6,7 @@ Window control is restricted to observed local XRes clients; it never signals a
 process or borrows the game's save/exit policy. Launches use session Xwayland.
 """
 import argparse
+import base64
 import ctypes as c
 import json
 import os
@@ -584,6 +585,21 @@ def same_process(pid, owner):
         return False
 
 
+def window_thumbnail(handle, width, height):
+    """Only capture the compositor's own toplevel. Never fall back to a screen crop."""
+    scale = min(1., 320 / max(1, width), 192 / max(1, height))
+    try:
+        image = subprocess.run(
+            ['grim', '-T', handle, '-s', f'{scale:.5f}', '-t', 'png', '-l', '2', '-'],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=1.25, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    if not image.startswith(b'\x89PNG\r\n\x1a\n') or len(image) > 320 * 1024:
+        return ''
+    return 'data:image/png;base64,' + base64.b64encode(image).decode('ascii')
+
+
 class WorkspaceService(Service):
     native_workspace = True
 
@@ -596,17 +612,62 @@ class WorkspaceService(Service):
         if os.environ.get("OCTOFOX_OWN_SEAT")=="1" or os.environ.get("OCTOFOX_PRIVATE_ACTIVATION")=="1":
             from desktop_bus import DesktopBus
             self.desktop_bus=DesktopBus()
+        self.thumbnail_worker = ThreadPoolExecutor(max_workers=2)
         self.device_page = False
         self.device_refresh = 0.0
         return SwayWorkspace()
 
     def restore_sessions(self):
         # The compositor retains windows and layout across shell restarts.
+        self.thumbnails = {}
         self.view_keys = {}
         self.shell_view = None
         self.last_layout = None
 
+    def request_thumbnail(self, target, token):
+        from sway_workspace import SwayWorkspace
+        if not token:
+            for _, _, job in self.thumbnails.values():
+                job.cancel()
+            self.thumbnails.clear()
+            return
+        if self.windows.single or not target.isdecimal() or len(target)>18 or len(token)>64:
+            return
+        wid=int(target)
+        if wid not in self.view_keys or (wid not in self.thumbnails and len(self.thumbnails)>=16):
+            return
+        view=self.windows.all().get(wid)
+        if not view or not SwayWorkspace.ordinary(view):
+            return
+        handle=view.get('foreign_toplevel_identifier')
+        if not handle:
+            return
+        previous=self.thumbnails.get(wid)
+        if previous and previous[0]==handle:
+            job=previous[2]
+        else:
+            rect=view.get('rect') or {}
+            job=self.thumbnail_worker.submit(window_thumbnail,handle,rect.get('width',0),rect.get('height',0))
+        self.thumbnails[wid]=(handle,token,job)
+
+    def poll_thumbnails(self, windows):
+        # Bound each burst well below the shell's JSON-lines receive limit.
+        budget=768*1024
+        for wid,(handle,token,job) in list(self.thumbnails.items()):
+            if not job.done():
+                continue
+            del self.thumbnails[wid]
+            if self.windows.single or windows.get(wid,{}).get('foreign_toplevel_identifier')!=handle:
+                continue
+            if not job.cancelled() and not job.exception() and job.result():
+                image=job.result()
+                emit('window-preview',id=str(wid),request=token,image=image)
+                budget-=len(image)
+                if budget<=0:
+                    break
+
     def disconnect_windows(self):
+        self.thumbnail_worker.shutdown(wait=False,cancel_futures=True)
         self.mirror.stop()
         self.windows.disconnect()
 
@@ -615,7 +676,9 @@ class WorkspaceService(Service):
         if not windows:
             return
         window = next(iter(windows))
-        if (self.windows.mode == 'overlay' or self.windows.single) and self.windows.hidden:
+        # Restore parked rooms before explicit focus. A later shell restore
+        # must not reselect whichever tile was active when leaving Workspace.
+        if self.windows.hidden:
             self.windows.group(True)
         if self.windows.locations.get(window, ('',))[0] == '__i3_scratch':
             self.windows.request(window,'scratchpad show')
@@ -631,11 +694,13 @@ class WorkspaceService(Service):
                 target=message.get('target',''); value=message.get('value','')
                 if action in ('tray','tray-menu','tray-entry','note-action','note-dismiss','notes-clear','note-hide'):
                     if self.desktop_bus:self.desktop_bus.perform(action,target,value)
+                elif action=='window-preview':
+                    self.request_thumbnail(target,value)
                 elif action=='choose-window':
                     if not target.isdecimal() or int(target) not in self.view_keys:
                         raise ValueError("That window has closed.")
                     wid=int(target)
-                    if (self.windows.mode == 'overlay' or self.windows.single) and self.windows.hidden:
+                    if self.windows.hidden:
                         self.windows.group(True)
                     self.windows.perform("focus",target)
                     emit("foreground",id=self.view_keys[wid],pid=self.windows.all().get(wid,{}).get("pid",0))
@@ -704,6 +769,7 @@ class WorkspaceService(Service):
             run('mode "default"')
             self.capture_deadline=0
         windows = self.windows.all()
+        if self.thumbnails: self.poll_thumbnails(windows)
         if hasattr(self,'mirror'): self.mirror.poll(self.windows.outputs)
         if getattr(self,'device_page',False) and time.monotonic() >= self.device_refresh:
             from desktop_devices import devices,monitors
@@ -784,7 +850,7 @@ class WorkspaceService(Service):
                 id=key, name=view.get('name') or app or 'Window', icon='application-x-executable')
             if key == 'traineros-pc-installer':
                 row = installer['row']
-            session = sessions.setdefault(key, dict(row=dict(row, workspaceWindow=True), windows={}))
+            session = sessions.setdefault(key, dict(row=dict(row, workspaceWindow=True, windowId=str(wid)), windows={}))
             session['windows'][wid] = view
             session['row']['minimized']=self.windows.locations.get(wid,('',))[0]=='__i3_scratch'
             keys[wid] = key
@@ -796,6 +862,9 @@ class WorkspaceService(Service):
             if app:
                 groups.setdefault(installed.get(app, app), []).append((wid, key))
         for app, members in groups.items():
+            if app in self.apps:
+                for _, key in members:
+                    sessions[key]['row']['icon']=self.apps[app][1].get('icon') or 'application-x-executable'
             if len(members) < 2:
                 continue
             leader = next((key for _, key in members if key == app), members[0][1])

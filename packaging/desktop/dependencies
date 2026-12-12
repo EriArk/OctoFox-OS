@@ -1,4 +1,4 @@
-sway, swayidle, swaylock, xwayland, layer-shell-qt, qt6-wayland, wl-mirror, slurp,
+sway, swayidle, swaylock, xwayland, layer-shell-qt, qt6-wayland, wl-mirror, slurp, grim,
 xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, pipewire, wireplumber, pulseaudio-utils,
 dbus-user-session, dbus-bin, polkitd, lxqt-policykit | policykit-1-gnome,
 python3-gi, python3-dbus, gir1.2-glib-2.0, gsettings-desktop-schemas, udisks2, udiskie,

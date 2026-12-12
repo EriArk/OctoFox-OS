@@ -64,6 +64,36 @@ private slots:
         apps.accept(event);
         QCOMPARE(toggle.size(),1);
     }
+    void desktopCardsChooseEachNativeWindowAndKeepCompactRailGrouped() {
+        AppsController apps;
+        apps.accept({{"event","ready"}});
+        apps.accept({{"event","workspace"},{"layout",QJsonObject{{"mode","overlay"}}}});
+        apps.accept({{"event","catalogue"},{"rows",QJsonArray{
+            QJsonObject{{"id","writer.desktop"},{"name","Writer"},{"windowId","41"},
+                {"windowChoices",QJsonArray{QJsonObject{{"id","41"}},QJsonObject{{"id","58"}}}}},
+            QJsonObject{{"id","window:58"},{"name","Draft"},{"windowId","58"},{"minimized",true},
+                {"workspaceWindow",true},{"groupChild",true}}
+        }}});
+        apps.accept({{"event","state"},{"running",QJsonArray{"writer.desktop","window:58"}}});
+        apps.setProperty("windowCards",true);
+        QCOMPARE(apps.rail().size(),2);
+        QSignalSpy commands(&apps,&AppsController::commandRequested);
+        for(int index=0;index<2;++index) {
+            const auto entry=apps.rail()[index].toMap();
+            const auto expected=entry["name"]=="Writer" ? QString("41") : QString("58");
+            QCOMPARE(entry["cardId"].toString(),expected);
+            apps.select(index,true);
+            apps.dispatch(Action::Confirm,true);
+            QVERIFY(apps.menu().isEmpty());
+            QCOMPARE(commands.size(),1);
+            const auto command=commands.takeFirst().first().toJsonObject();
+            QCOMPARE(command["action"].toString(),QString("choose-window"));
+            QCOMPARE(command["target"].toString(),expected);
+        }
+        apps.accept({{"event","workspace"},{"layout",QJsonObject{{"mode","single"}}}});
+        QCOMPARE(apps.rail().size(),1);
+        QVERIFY(!apps.rail().first().toMap().contains("cardId"));
+    }
     void quickAppsGroupsWindowsAndFocusesChosenWindowId() {
         AppsController apps;
         const QJsonArray choices{

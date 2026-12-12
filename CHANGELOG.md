@@ -1,5 +1,11 @@
 # OctoFox OS — Changelog
 
+## 12 декабря 2026 — Quick Apps на ПК, №286
+
+- В [Quick Apps](docs/design/desktop-ux-review/preview-286/quick-apps-windows.png) можно выбрать нужное окно по миниатюре в одно нажатие, в том числе когда у приложения открыто несколько документов.
+- Свёрнутые окна можно вернуть с той же панели. Для длинного списка доступны стрелки и прокрутка. В [Workspace](docs/design/desktop-ux-review/preview-286/quick-apps-workspace.png) фокус получает выбранное окно.
+- Для миниатюр нужны Sway с поддержкой захвата отдельного окна и grim с опцией -T. В остальных случаях видны значок и заголовок.
+
 ## 12 декабря 2026 — окна по профилю экрана, №286
 
 - В OctoFox Desktop профили Handheld и TV скрывают [вкладку Workspace](docs/design/desktop-ux-review/preview-286/hand-apps.png) и показывают [одно приложение на весь экран](docs/design/desktop-ux-review/preview-286/handheld-full.png). При возврате в Desktop восстанавливается выбранный режим окон.
