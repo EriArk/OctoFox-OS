@@ -4,6 +4,7 @@ import QtQuick.Shapes
 Item {
     id: root
     property bool expanded: false
+    property bool customPanel: false
     property real expandedHeight: 229
     property real expandedWidth: Theme.screenBounds.width
     property real contentTop: 12
@@ -95,7 +96,7 @@ Item {
     }
     Item {
         x: -1; y: root.height-root.panelHeight-15; width: root.width+2; height: root.panelHeight+15
-        visible: root.panelVisible
+        visible: root.panelVisible && !root.customPanel
         clip: true
         readonly property bool spansScreen: root.expandedWidth >= Theme.screenBounds.width
         Rectangle {
