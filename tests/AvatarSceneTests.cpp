@@ -167,6 +167,13 @@ private slots:
         QSignalSpy models(&scene,&AvatarScene::modelChanged);
         auto vertices=[&]{QByteArray bytes;for(const auto& part:scene.parts())bytes+=part.toMap()["geometry"].value<QQuick3DGeometry*>()->vertexData();return bytes;};
         const auto neutral=vertices();
+        scene.setFace({{"eyes_shocked",1.}});
+        const auto shocked=vertices();
+        QVERIFY(shocked!=neutral);
+        scene.setFace({{"eyes_shocked",.55},{"eyes_hearts",.45}});
+        QVERIFY(vertices()==shocked); // One full drawing even mid-transition.
+        scene.setFace({});
+        QVERIFY(vertices()==neutral);
         scene.setExpression("laughing");scene.setRunning(true);QTest::qWait(450);scene.setRunning(false);QVERIFY(vertices()!=neutral);
         const auto face=vertices();scene.setClip("Sit");scene.setClipPosition(.5);QVERIFY(vertices()!=face);
         QSignalSpy frames(&scene,&AvatarScene::frameChanged);QTest::qWait(130);QCOMPARE(frames.size(),0);
