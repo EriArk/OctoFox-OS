@@ -484,9 +484,10 @@ Window {
                     function point(px,py) { if(item) item.point(px,py) }
                     sourceComponent: Theme.desktopProfile ? pcFiles : consoleFiles
                     Component { id: consoleFiles; FilesPane { flow: shell.files; applicationStatus: shell.apps.status; takesFocus: filesPane.takesFocus } }
-                    Component { id: pcFiles; DesktopFiles { flow: shell.files; takesFocus: filesPane.takesFocus } }
+                    Component { id: pcFiles; DesktopFiles { onContextAt: point => filesPopup.anchor(point); flow: shell.files; takesFocus: filesPane.takesFocus } }
                 }
                 CratesPage {
+                    id: cataloguePage
                     anchors.centerIn: parent; width: Theme.desktopLayout ? Math.min(1440, parent.width) : parent.width; height: Theme.desktopLayout ? Math.min(800, parent.height) : parent.height
                     visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.primaryId === "apps" && shell.appsFace === "crates"
                     flow: shell.crates
@@ -584,7 +585,7 @@ Window {
             takesFocus: filesPane.takesFocus
             recessed: shell.drawerOpen || shell.quickAppsOpen || drawer.panelVisible || quickDrawer.panelVisible
         }
-        FilesPopup { anchors.fill: parent; z: 7; flow: shell.files }
+        FilesPopup { id: filesPopup; anchors.fill: parent; z: 7; flow: shell.files }
         Item {
             id: filesPointer; z: 6; width: 14; height: 18; visible: pointerTimer.running && filesPane.takesFocus
             x: 500; y: 260
@@ -905,7 +906,10 @@ Window {
         Loader { anchors.fill: screen; active: shell.service === "diagnostics"; visible: active; sourceComponent: DiagnosticsPanel { shell: shellController } }
         Loader { anchors.fill: screen; active: shell.service === "emulators"; visible: active; sourceComponent: EmulatorLauncher { shell: shellController } }
         Loader { anchors.fill: screen; active: shell.service === "game-preparation"; visible: active; sourceComponent: GamePreparationPanel { shell: shellController } }
-        Loader { anchors.fill: screen; z: 2.8; active: shell.primaryId === "apps" && shell.appsFace === "crates" && shell.crates.detailOpen && !shell.serviceOpen && !shell.quickAppsOpen && !shell.drawerOpen; visible: active; sourceComponent: CratesProjectPopup { flow: shell.crates } }
+        Loader { anchors.fill: screen; z: 2.8; active: shell.primaryId === "apps" && shell.appsFace === "crates" && shell.crates.detailOpen && !shell.serviceOpen && !shell.quickAppsOpen && !shell.drawerOpen; visible: active; sourceComponent: CratesProjectPopup {
+            flow: shell.crates; pointerTarget: cataloguePage.pointerTarget
+            onShowFull: cataloguePage.pointerTarget=null
+        } }
         Loader { anchors.fill: screen; z: shell.menuOpen ? 4.2 : 3.1; active: shell.scraper.open && !shell.keyboard.open; visible: active; sourceComponent: ScrapePanel { shell: shellController } }
         Loader { anchors.fill: screen; z: shell.menuOpen ? 4.2 : 3.2; active: shell.downloads.open; visible: active; sourceComponent: DownloadsPanel { flow: shell.downloads } }
         MyLobbiesPopup { anchors.fill: screen; social: shell.social; z: 3.5 }

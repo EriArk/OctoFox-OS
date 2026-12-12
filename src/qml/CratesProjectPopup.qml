@@ -14,11 +14,39 @@ Item {
         return release.compatibility === "supported" ? "Supported" : release.compatibility === "incompatible" ? "Not compatible" : "Not tested"
     }
     function sizeText(bytes) { return bytes < 0 || bytes === undefined ? "" : bytes < 1048576 ? Math.ceil(bytes/1024)+" KB" : (bytes/1048576).toFixed(bytes<104857600 ? 1 : 0)+" MB" }
-    Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.ink,.36) }
+    property var pointerTarget: null
+    signal showFull()
+    readonly property bool compact: Theme.desktopLayout && !!pointerTarget && !flow.actionsOpen && flow.detailOpen
+    readonly property bool wrongProject: compact && project.id!==pointerTarget.id
+    onWrongProjectChanged: if (wrongProject) Qt.callLater(function() {
+        if (root.wrongProject) root.flow.closeDetail()
+    })
+    PointerCard {
+        visible: root.compact && !root.wrongProject
+        origin: visible ? mapFromItem(null,root.pointerTarget.origin.x,root.pointerTarget.origin.y) : Qt.point(0,0)
+        title: root.project.title || "Crates"; subtitle: [root.project.creator,root.project.installedVersion].filter(Boolean).join(" · ")
+        artwork: root.project.hero || root.screenshots[0] || ""; glyph: "boxes"; tint: Theme.blue
+        actions: {
+            if (!visible) return []
+            const actions=[{id:"details",label:"Project details",glyph:"info"}]
+            if (root.flow.primaryEnabled) actions.unshift({id:"primary",label:root.flow.primaryLabel,
+                glyph:root.project.installedVersion && !root.project.updateAvailable?"play":"download"})
+            if (root.flow.canRemove) actions.push({id:"manage",label:"Manage installation",glyph:"settings"})
+            return actions
+        }
+        onDismissed: root.flow.closeDetail()
+        onChosen: action => {
+            if (!root.compact || root.project.id!==root.pointerTarget.id) { root.flow.closeDetail(); return }
+            root.showFull()
+            if (action.id==="primary" && root.flow.primaryEnabled) root.flow.primary()
+            if (action.id==="manage" && root.flow.canRemove) root.flow.showActions()
+        }
+    }
+    Rectangle { anchors.fill: parent; visible: !root.compact; color: Qt.alpha(Theme.ink,.36) }
     // Leave the shared L1/R1 and L2/R2 touch targets reachable while browsing details.
-    MouseArea { x: 0; y: Theme.contentTopInset-4; width: parent.width; height: parent.height-y; onClicked: root.flow.closeDetail() }
+    MouseArea { visible: !root.compact; x: 0; y: Theme.contentTopInset-4; width: parent.width; height: parent.height-y; onClicked: root.flow.closeDetail() }
     Item {
-        id: card; objectName: "crates-project-popup"
+        id: card; visible: !root.compact; objectName: "crates-project-popup"
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(770,parent.width*.88); height: Math.min(374,parent.height-Theme.contentTopInset-18)
         y: Math.max(Theme.contentTopInset+4,(parent.height-height)/2)

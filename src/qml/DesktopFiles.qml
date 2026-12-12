@@ -3,6 +3,7 @@ import QtQuick.Controls.Basic as Basic
 
 Item {
     id: root
+    signal contextAt(point position)
     required property var flow
     required property bool takesFocus
     readonly property var state: flow.view

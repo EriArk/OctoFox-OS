@@ -3,6 +3,13 @@ import QtQuick
 Item {
     id: root
     required property var flow
+    property var pointerTarget: null
+    Connections {
+        target: root.flow
+        function onChanged() {
+            if (!root.flow.detailOpen || root.flow.actionsOpen) root.pointerTarget=null
+        }
+    }
     property bool active: false
     enabled: active
     onActiveChanged: if(!active) flow.leave()
@@ -80,7 +87,9 @@ Item {
     }
     Loader {
         anchors.fill:parent; anchors.leftMargin:root.desktop ? rail.x+rail.width+8 : 0; anchors.topMargin:updateBar.visible ? 76 : 0; anchors.bottomMargin:root.desktop ? Theme.adventureTabHeight : 0; active:root.visible && (root.desktop || root.flow.opened)
-        sourceComponent: CratesCataloguePage { desktopBrowse:root.desktop; flow: root.flow; active: root.active }
+        sourceComponent: CratesCataloguePage {
+            onPointerProject: (id, point) => root.pointerTarget={id:id,origin:point}
+            desktopBrowse:root.desktop; flow: root.flow; active: root.active }
     }
     Rectangle {
         anchors.fill: parent; visible: root.flow.updatePrompt; color: Theme.surfaceColor("#55000000"); z: 5

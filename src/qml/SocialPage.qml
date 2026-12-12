@@ -14,6 +14,23 @@ FocusScope {
     readonly property bool lobbySignIn: faceIndex === 3 && social.lobbyNeedsSignIn
     readonly property bool signingIn: account.state === "restoring" || account.state === "connecting"
     readonly property bool takesFocus: visible && !shell.chatNavigationFocused && !shell.serviceOpen && !shell.menuOpen && !shell.drawerOpen && !shell.quickAppsOpen && !shell.notificationsOpen && !shell.keyboard.open && shell.notice.length === 0
+    property var pointerTarget: null
+    function pointerMenu(entry,point,message) {
+        if (Theme.desktopLayout && social.menu.length && entry.id)
+            pointerTarget={id:entry.id,kind:entry.kind,message:message,origin:point,channel:account.channel}
+    }
+    readonly property bool compactMenu: Theme.desktopLayout && !!pointerTarget && social.menu.length>0
+        && !social.profileVisible && !social.emojiVisible && !social.mediaPreview
+    readonly property var subject: !compactMenu ? null : pointerTarget.message
+        ? (account.channel===pointerTarget.channel ? social.messages.find(row=>row.id===pointerTarget.id) : null)
+        : social.rows.find(row=>row.id===pointerTarget.id && row.kind===pointerTarget.kind)
+    Connections {
+        target: root.social
+        function onChanged() { if (!root.social.menu.length) root.pointerTarget=null }
+    }
+    onSubjectChanged: if (compactMenu && !subject) Qt.callLater(function(){
+        if (root.compactMenu && !root.subject) root.social.back()
+    })
     property point menuAnchor: Qt.point(width - 310, 44)
     function anchorMenu(item) { menuAnchor = item.mapToItem(root, 0, item.height) }
     objectName: "social-empty"
@@ -166,10 +183,17 @@ FocusScope {
             }
             delegate: Item {
                 required property var modelData; required property int index
+                objectName: "chat-contact-"+index
                 width: people.width; height: 64
                 TapHandler {
                     acceptedButtons: Qt.RightButton
-                    onTapped: { root.anchorMenu(parent); root.social.contextRow(index) }
+                    onTapped: point => {
+                        const entry=modelData
+                        const origin=point.scenePosition
+                        root.anchorMenu(parent)
+                        root.social.contextRow(index)
+                        root.pointerMenu(entry,origin,false)
+                    }
                 }
                 readonly property bool opened: !!root.account.channel && (modelData.channel === root.account.channel || modelData.id === root.account.channel)
                 Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 10
@@ -196,6 +220,7 @@ FocusScope {
             wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: Theme.muted; font.pixelSize: 14 }
         ConversationPane {
             anchors { left: people.right; leftMargin: 29; right: parent.right; rightMargin: 20; top: parent.top; topMargin: 6; bottom: parent.bottom; bottomMargin: 4 }
+            onPointerMessage: (entry,point) => root.pointerMenu(entry,point,true)
             id: selectedConversation; objectName: "chats-conversation"; messageWidthLimit: Theme.desktopLayout ? 660 : width
             visible: !root.friends && root.social.conversation && (root.faceIndex===1 ? root.social.communityOpen && !!root.social.conversationInfo.guild : !root.social.conversationInfo.guild && (root.social.conversationInfo.kind==="groups")===root.groups)
             social: root.social; active: root.takesFocus && root.connected && root.listSurface; showConnectionStatus: false
@@ -211,8 +236,26 @@ FocusScope {
         visible: root.connected && root.faceIndex === 2
         social: root.social; takesFocus: root.takesFocus && visible
     }
+    PointerCard {
+        visible: root.compactMenu; z:9
+        origin: visible ? mapFromItem(null,root.pointerTarget.origin.x,root.pointerTarget.origin.y) : Qt.point(0,0)
+        title: root.social.menuTitle || root.subject?.name || "Chats"
+        subtitle: root.social.menuDetail || root.subject?.presence || root.subject?.detail || ""
+        avatar:true; artwork:root.subject?.avatar || ""; tint:Theme.pink
+        current: root.social.menuIndex
+        actions: !visible ? [] : root.social.menu.map((label,index)=>({
+            id:"social-"+index, index, label, danger:/^(Delete|Leave|Block|Remove)/.test(label),
+            glyph:/^Profile/.test(label)?"profile":/^(Pin|Unpin)/.test(label)?"bookmark":/^(Mute|Unmute)/.test(label)?"speaker":"chat"
+        }))
+        onDismissed: root.social.back()
+        onChosen: action => {
+            if (!root.subject || root.social.menu[action.index]!==action.label) { root.social.back(); return }
+            root.pointerTarget=null
+            root.social.selectMenu(action.index)
+        }
+    }
     Rectangle {
-        visible: root.social.menu.length > 0; anchors.fill: parent; color: Theme.surfaceColor("#6630433b"); z: 9
+        visible: !root.compactMenu && root.social.menu.length > 0; anchors.fill: parent; color: Theme.surfaceColor("#6630433b"); z: 9
         MouseArea { anchors.fill: parent; onClicked: root.social.back() }
         Rectangle {
             width: Math.min(root.social.profileVisible || root.social.mediaPreview ? 350 : 310, parent.width - 24)

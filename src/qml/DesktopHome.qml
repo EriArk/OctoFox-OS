@@ -210,6 +210,7 @@ Item {
                 Loader {anchors.fill:parent;active:tile.provider?.renderer==="avatar-care-v1";sourceComponent:HomeCompanionWidget {shell:root.shell;assetBase:tile.provider.assetBase;presentationActive:root.interactive && !root.editing}}
                 QtObject {id:widgetBoard;readonly property bool editing:root.editing;readonly property bool moving:false;readonly property bool adjusting:false;readonly property string selected:"";function select(id) {root.selected=tile.entry.id} function activate(id) {root.launch(tile.entry)}}
                 Loader {
+                    id: richCard
                     anchors.fill:parent
                     active:tile.entry.id==="library" || tile.entry.id==="ship" || tile.entry.id==="friends" || tile.entry.id==="lobby"
                     sourceComponent: DesktopHomeCard { shell:root.shell; kind:tile.entry.id; title:tile.entry.title }
@@ -237,6 +238,7 @@ Item {
                 Rectangle {anchors.fill:parent;color:"transparent";radius:14;border.width:2;border.color:Theme.focusGlow;visible:root.selected===tile.entry.id && root.interactive || root.dropTarget===tile.entry.id}
                 MouseArea {
                     anchors.fill:parent
+                    id: tilePointer
                     // Preserve the native screenshot, trophy, launch and companion controls inside rich tiles.
                     acceptedButtons: !root.editing && (tile.entry.id==="continue" || tile.entry.id==="library" || tile.provider?.renderer==="avatar-care-v1")
                         ? Qt.RightButton : Qt.LeftButton|Qt.RightButton
@@ -252,7 +254,14 @@ Item {
                     }
                     onReleased:{if(moved)root.reorder(tile.entry.id,root.dropTarget);root.dropTarget=""}
                     onCanceled:root.dropTarget=""
-                    onClicked:mouse=>{if(!moved){if(mouse.button===Qt.RightButton)root.editMenu();else root.launch(tile.entry)}}
+                    onClicked: mouse => {
+                        if (moved) return
+                        if (mouse.button!==Qt.RightButton) { root.launch(tile.entry); return }
+                        const gameId=tile.entry.id.startsWith("game:") ? tile.entry.id.slice(5)
+                            : richCard.item?.gameAt(tilePointer,mouse.x,mouse.y)
+                        if (gameId && !root.editing) root.shell.pointerGameContext(gameId)
+                        else root.editMenu()
+                    }
                 }
                 Accessible.role:Accessible.Button;Accessible.name:entry.title;Accessible.onPressAction:root.launch(entry)
             }

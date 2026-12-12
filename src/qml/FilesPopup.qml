@@ -4,9 +4,51 @@ Item {
     required property var flow
     readonly property bool protectedDialog: Object.keys(flow.dialog).length > 0
     visible: protectedDialog || flow.view.menuOpen
-    Rectangle { anchors.fill: parent; color: Theme.surfaceColor("#65162723"); MouseArea { anchors.fill: parent; onClicked: if(!root.protectedDialog)root.flow.command("dismiss") } }
+    property point origin: Qt.point(-1,-1)
+    property string target: ""
+    property var selection: []
+    function anchor(point) {
+        target=flow.view.menuUrl || ""
+        selection=flow.rows.filter(r=>r.selected).map(r=>r.url).sort()
+        origin=mapFromItem(null,point.x,point.y)
+    }
+    readonly property bool compact: visible && Theme.desktopLayout && origin.x>=0 && !protectedDialog
+    readonly property var entry: compact && target ? flow.rows.find(r=>r.url===target) : null
+    onVisibleChanged: if (!visible) origin=Qt.point(-1,-1)
+    onProtectedDialogChanged: if (protectedDialog) origin=Qt.point(-1,-1)
+    function valid() {
+        if (!compact || !flow.view.menuOpen || (target && target!==":sort" && !entry) || target!==(flow.view.menuUrl || "")) return false
+        const current=flow.rows.filter(r=>r.selected).map(r=>r.url).sort()
+        return current.length===selection.length && current.every((url,i)=>url===selection[i])
+    }
+    Connections {
+        target: root.flow
+        function onRowsChanged() {
+            if (root.compact && !root.valid()) root.flow.command("dismiss")
+        }
+    }
+    PointerCard {
+        visible: root.compact
+        origin: root.origin; tint: Theme.yellow
+        title: root.target===":sort" ? "Sort by" : root.selection.length>1 && root.entry ? root.selection.length+" selected" : root.entry?.name || root.flow.view.path || "Files"
+        subtitle: root.entry ? root.flow.view.path.split("/").filter(Boolean).pop() || "/" : "Folder actions"
+        glyph: root.entry && !root.entry.directory ? "file" : "folder"
+        current: root.flow.view.menuIndex
+        actions: !visible ? [] : root.flow.menu.map(row=>({
+            id:row.id, label:row.label, danger:["delete","trash"].includes(row.id),
+            glyph:({open:"folder",copy:"files-copy",cut:"files-cut",rename:"pencil",trash:"files-trash",delete:"files-trash",
+                properties:"info",refresh:"reload",dual:"files-dual",bookmark:"bookmark",select:"files-grid"})[row.id] || "chevron"
+        }))
+        onDismissed: root.flow.command("dismiss")
+        onChosen: action => {
+            if (!root.valid() || !root.flow.menu.some(row=>row.id===action.id)) { root.flow.command("dismiss"); return }
+            root.flow.command(action.id)
+            if (action.id==="sort" && root.flow.view.menuOpen) root.target=root.flow.view.menuUrl
+        }
+    }
+    Rectangle { visible: !root.compact; anchors.fill: parent; color: Theme.surfaceColor("#65162723"); MouseArea { anchors.fill: parent; onClicked: if(!root.protectedDialog)root.flow.command("dismiss") } }
     Rectangle {
-        anchors.centerIn: parent; width: Math.min(370,parent.width-44); height: Math.min(parent.height-24, body.implicitHeight+28)
+        visible: !root.compact; anchors.centerIn: parent; width: Math.min(370,parent.width-44); height: Math.min(parent.height-24, body.implicitHeight+28)
         radius: 16; color: Theme.paper; border.width: 2; border.color: Theme.rim
         Column { id: body; x: 14; y: 14; width: parent.width-28; spacing: 6
             Text { visible: root.protectedDialog; width: parent.width; text: root.flow.dialog.title || ""; color: Theme.ink; font.family: Theme.displayFamily; font.pixelSize: 20; wrapMode: Text.Wrap; textFormat: Text.PlainText }

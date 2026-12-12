@@ -8,6 +8,17 @@ Item {
     readonly property bool takesFocus: visible && shell.pairedNavigationAvailable && !shell.notificationsOpen
     readonly property bool compact: width<850
     objectName: "bazaar-page"
+    property var pointerTarget: null
+    function showOptions(id,position) {
+        catalogue.focus(id)
+        if (catalogue.selection!==id || catalogue.dialog) return
+        shell.openContext()
+        if (Theme.desktopLayout && catalogue.dialog==="menu") pointerTarget={id:id,origin:position}
+    }
+    Connections {
+        target: root.catalogue
+        function onChanged() { if (root.catalogue.dialog!=="menu") root.pointerTarget=null }
+    }
     function restoreScroll() { grid.contentY=Math.max(0,Math.min(root.catalogue.scroll,grid.contentHeight-grid.height)) }
     onVisibleChanged: { if(visible)Qt.callLater(restoreScroll) }
     Item {
@@ -20,7 +31,7 @@ Item {
             entry: ({title:"Festival Park",cover:"qrc:/bazaar/official.png",walkthrough:root.catalogue.walkthroughAvailable})
             selected: root.takesFocus && root.catalogue.selection==="official"
             onActivated: root.catalogue.activate("official")
-            TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.catalogue.focus("official"); if(root.catalogue.selection==="official") root.shell.openContext() } }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: point => root.showOptions("official",point.scenePosition) }
         }
         Item {
             id: players; x: official.width+16; y: 4; width: parent.width-x; height: parent.height-8
@@ -70,7 +81,7 @@ Item {
                         entry: modelData; compact: root.compact; horizontal: true
                         selected: root.takesFocus && root.catalogue.selection==="room:"+modelData.id
                         onActivated: root.catalogue.activate("room:"+modelData.id)
-            TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.catalogue.focus("room:"+modelData.id); if(root.catalogue.selection==="room:"+modelData.id) root.shell.openContext() } }
+                        TapHandler { acceptedButtons: Qt.RightButton; onTapped: point => root.showOptions("room:"+modelData.id, point.scenePosition) }
                         onFavoriteRequested: root.catalogue.toggleFavorite(modelData.id)
                     }
                 }
@@ -137,6 +148,6 @@ Item {
             Text { x: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; text: "B  Back"; color: Theme.muted; font.pixelSize: 12 }
         }
     }
-    BazaarDialog { anchors.fill: parent; shell: root.shell }
+    BazaarDialog { pointerTarget: root.pointerTarget; anchors.fill: parent; shell: root.shell }
 
 }

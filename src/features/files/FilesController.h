@@ -52,7 +52,7 @@ public:
     Q_INVOKABLE void navigate(QString url);
     Q_INVOKABLE void activate(int index);
     Q_INVOKABLE void select(int index);
-    Q_INVOKABLE void context(int index=-1);
+    Q_INVOKABLE void context(int index=-1,bool pointer=false);
     Q_INVOKABLE void command(const QString& action);
     Q_INVOKABLE void answer(int index);
     Q_INVOKABLE void hideControls(bool hide);
@@ -101,6 +101,7 @@ private:
     QVariantMap dialog_;
     QString pendingOperation_,pendingDestination_;
     int placeIndex_=0,controlIndex_=0,menuIndex_=0,dialogIndex_=0,columns_=5;
+    bool pointerGroup_=false;
     bool controls_=true,menuOpen_=false,cut_=false;
     QSet<QString> finished_;
 };

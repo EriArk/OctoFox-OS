@@ -17,6 +17,7 @@ Item {
     function sourceIndex(index) { const row=messageRows[index]; return row && row.sourceIndex !== undefined ? row.sourceIndex : index }
     function visibleIndex(index) { for(let i=0;i<messageRows.length;i++)if(sourceIndex(i)===index)return i;return -1 }
     function escaped(value) { return String(value || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br/>") }
+    signal pointerMessage(var message, point position)
     signal menuAnchored(var item)
     signal focusRequested()
     function anchorMenu(item) { menuAnchored(item) }
@@ -102,7 +103,12 @@ Item {
             MouseArea {
                 anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: mouse => {
-                    if (mouse.button === Qt.RightButton) messageRow.openTools()
+                    if (mouse.button === Qt.RightButton) {
+                        const point=mapToItem(null,mouse.x,mouse.y)
+                        const entry=messageRow.modelData
+                        messageRow.openTools()
+                        if (Theme.desktopLayout && root.social.menu.length) root.pointerMessage(entry,point)
+                    }
                     else { root.focusRequested(); root.social.selectMessage(root.sourceIndex(index)) }
                 }
                 onPressAndHold: messageRow.openTools()

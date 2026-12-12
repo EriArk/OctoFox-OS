@@ -7,10 +7,41 @@ Rectangle {
     readonly property var catalogue: shell.bazaar
     readonly property string kind: catalogue.dialog
     visible: kind.length>0 && kind!=="realms" && !kind.startsWith("preview-")
-    color: "#880c2526"; z: 3
+    property var pointerTarget: null
+    readonly property bool compact: Theme.desktopLayout && kind==="menu" && !!pointerTarget
+    readonly property var entry: !compact ? null : pointerTarget.id==="official"
+        ? { title:"Festival Park",cover:"qrc:/bazaar/official.png" }
+        : catalogue.rooms.find(row=>"room:"+row.id===pointerTarget.id)
+    function valid() { return compact && !!entry && catalogue.selection===pointerTarget.id }
+    onEntryChanged: if (compact && !entry) Qt.callLater(function(){
+        if (root.compact && !root.valid()) root.catalogue.closeDialog()
+    })
+    color: compact ? "transparent" : "#880c2526"; z: 3
     enabled: !shell.menuOpen && !shell.serviceOpen && !shell.keyboard.open && !shell.notificationsOpen
-    MouseArea { anchors.fill: parent }
+    PointerCard {
+        visible: root.compact
+        origin: visible ? mapFromItem(null,root.pointerTarget.origin.x,root.pointerTarget.origin.y) : Qt.point(0,0)
+        title: root.entry?.title || "Bazaar"; subtitle: root.entry?.ownerName || "Bazaar"
+        artwork: root.entry?.cover || ""; glyph:"shop"; tint: Theme.pink
+        current: root.catalogue.dialogIndex+(canEnter?1:0)
+        readonly property bool canEnter: root.pointerTarget?.id==="official" && root.catalogue.walkthroughAvailable
+        actions: {
+            if (!visible) return []
+            const rows=root.catalogue.dialogRows.map(row=>({id:row.id,label:row.label,enabled:row.enabled,
+                glyph:({details:"info",favorite:"star",mine:"shop",refresh:"reload",more:"more"})[row.id] || "chevron"}))
+            if (canEnter) rows.unshift({id:"enter",label:"Visit Festival Park",glyph:"play"})
+            return rows
+        }
+        onDismissed: root.catalogue.closeDialog()
+        onChosen: action => {
+            if (!root.valid()) { root.catalogue.closeDialog(); return }
+            if (action.id==="enter" && canEnter) { root.catalogue.closeDialog(); root.catalogue.activate("official") }
+            else root.catalogue.dialogAction(action.id)
+        }
+    }
+    MouseArea { visible: !root.compact; anchors.fill: parent }
     Rectangle {
+        visible: !root.compact
         anchors.centerIn: parent; width: Math.min(550,parent.width-32); height: Math.min(335,parent.height-14)
         radius: 12; color: Theme.paper; border.color: Theme.divider
         Text {

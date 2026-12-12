@@ -5,6 +5,7 @@ Item {
     required property var flow
     property bool desktopBrowse:false
     function enterCategory() {if(desktopBrowse && !flow.opened)flow.open(flow.focusIndex,true)}
+    signal pointerProject(string projectId, point position)
     function inspect(index) {enterCategory();flow.openProject(index)}
     function paginate(delta) {enterCategory();flow.turnPage(delta)}
     property bool active: false
@@ -33,7 +34,16 @@ Item {
             y: root.cardsTop+Math.floor(index/3)*(root.cardHeight+root.gap)
             width: root.cardWidth; height: root.cardHeight
             selected: root.active && root.flow.opened && !root.flow.detailOpen && root.flow.projectIndex===modelData.index
-            TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.inspect(modelData.index) }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: point => {
+                    const id=modelData.id
+                    const origin=point.scenePosition
+                    root.inspect(modelData.index)
+                    if (root.desktopBrowse && root.flow.detailOpen && root.flow.project.id===id)
+                        root.pointerProject(id,origin)
+                }
+            }
             onActivated: root.inspect(modelData.index)
         }
     }

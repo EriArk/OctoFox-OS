@@ -101,6 +101,7 @@ Item {
         delegate: Item {
             required property var modelData
             required property int index
+            objectName: "app-cell-"+index
             width: grid.cellWidth; height: grid.cellHeight
             Accessible.role: Accessible.Button
             Accessible.name: modelData.name + (modelData.launching ? ", Opening" : modelData.minimized ? ", Minimized" : modelData.running ? ", Open" : "")

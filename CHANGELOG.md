@@ -1,5 +1,11 @@
 # OctoFox OS — Changelog
 
+## 12 декабря 2026 — контекстные меню ПК, предпросмотр №286
+
+- На ПК правая кнопка мыши открывает небольшую карточку рядом с объектом. У [игры на Home](docs/design/desktop-ux-review/preview-286/context-games.png) можно сразу начать игру или раскрыть полное меню. В [Apps](docs/design/desktop-ux-review/preview-286/context-apps.png) первое действие зависит от того, запущено ли приложение.
+- В [Files](docs/design/desktop-ux-review/preview-286/context-files.png) карточка показывает число выбранных файлов. Для группы остаются только общие команды. Удаление по-прежнему требует подтверждения.
+- В [Chats](docs/design/desktop-ux-review/preview-286/context-chats.png), [Crates](docs/design/desktop-ux-review/preview-286/context-crates.png) и на [Базаре](docs/design/desktop-ux-review/preview-286/context-bazaar.png) карточки используют те же действия, что и соответствующие разделы. Карточку можно закрыть клавишей Escape или щелчком вне неё.
+
 ## 12 декабря 2026 — системные панели ПК, предпросмотр №286
 
 - В [Start](docs/design/desktop-ux-review/preview-286/desktop-start.png) сохранены отдельные виджеты загрузок и накопителей, вертикальные регуляторы и [редактор](docs/design/desktop-ux-review/preview-286/desktop-start-edit.png). Полоски занятости накопителей появляются только при наличии данных.

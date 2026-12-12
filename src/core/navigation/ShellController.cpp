@@ -289,7 +289,10 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
     connect(&network_,&NetworkController::closeKeyboardRequested,this,[this]{
         if(textTarget_==TextTarget::Network){textTarget_=TextTarget::None;keyboard_.cancel();}
     });
-    connect(&libraryTools_, &LibraryToolsController::changed,this,&ShellController::changed);
+    connect(&libraryTools_, &LibraryToolsController::changed,this,[this] {
+        if(!libraryTools_.isOpen())pointerContextAt_=QPointF(-1,-1);
+        emit changed();
+    });
     connect(&libraryTools_, &LibraryToolsController::saved,this,&ShellController::refreshLibrary);
     connect(&libraryTools_, &LibraryToolsController::textRequested,this,[this](const QString& title,const QString& initial,int limit){
         textTarget_=TextTarget::LibraryTools;keyboard_.begin(title,initial,limit);

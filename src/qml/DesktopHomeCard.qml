@@ -5,6 +5,11 @@ Rectangle {
     required property var shell
     required property string kind
     required property string title
+    function gameAt(source,x,y) {
+        if (!shelf) return ""
+        const p = covers.mapFromItem(source,x,y)
+        return covers.childAt(p.x,p.y)?.modelData?.id || ""
+    }
     readonly property bool shelf: kind === "library"
     readonly property bool ship: kind === "ship"
     readonly property bool social: kind === "friends" || kind === "lobby"
@@ -80,10 +85,12 @@ Rectangle {
             TapHandler {onTapped:card.shell.goToPage(1)}
         }
         Row {
+            id: covers
             anchors.fill:parent; spacing:9
             Repeater {
                 model:strip.games
                 Item {
+                    objectName:"home-game-"+modelData.id
                     required property var modelData; width:(strip.width-(strip.slots-1)*9)/strip.slots; height:strip.height
                     Rectangle {
                         width:parent.width; height:Math.max(0,parent.height-32); radius:6; color:Theme.selection; clip:true

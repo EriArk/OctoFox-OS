@@ -6,7 +6,7 @@
 #include <QQuickWindow>
 #include <QQuickItem>
 #include <QTimer>
-#include <QMouseEvent>
+#include <QTest>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -31,9 +31,7 @@ inline void startBazaarSmoke(QQuickWindow* window,trainer::ShellController& shel
         const auto capture=[&](QString name){check(window->grabWindow().save(directory+"/"+name+".png"),"Capture "+name);};
         const auto click=[&](QString name){
             auto* item=find(name);check(item,"Touch target: "+name);if(!item)return;
-            const auto point=item->mapToScene({item->width()/2,item->height()/2});const auto global=QPointF(window->mapToGlobal(point.toPoint()));
-            QMouseEvent down(QEvent::MouseButtonPress,point,global,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier),up(QEvent::MouseButtonRelease,point,global,Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
-            QCoreApplication::sendEvent(window,&down);QCoreApplication::sendEvent(window,&up);
+            QTest::mouseClick(window,Qt::LeftButton,{},item->mapToScene(item->boundingRect().center()).toPoint());
         };
         switch((*step)++) {
         case 0:window->resize(960,540);shell.openOnlineFace("bazaar");break;

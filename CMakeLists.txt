@@ -528,6 +528,7 @@ qt_add_qml_module(traineros
         src/qml/CrateTile.qml
         src/qml/CrateEmblem.qml
     src/qml/AppsMenu.qml
+        src/qml/PointerCard.qml
         src/qml/AppsDock.qml
         src/qml/AppControlsWindow.qml
         src/qml/ShipHomeWindow.qml
@@ -970,6 +971,8 @@ if(BUILD_TESTING)
     target_sources(traineros PRIVATE tests/ui/ExitSmokeScenario.cpp tests/ui/ExitSmokeScenario.h)
     target_sources(traineros PRIVATE tests/ui/AppsSmokeScenario.cpp tests/ui/AppsSmokeScenario.h)
     target_sources(traineros PRIVATE tests/ui/BazaarSmokeScenario.h tests/fixtures/BazaarFixture.h tests/ui/InventorySmokeScenario.h tests/fixtures/ProfileInventoryFixture.h)
+    add_test(NAME desktop_pointer_smoke COMMAND traineros --online-smoke-test --screenshot-dir "${CMAKE_CURRENT_BINARY_DIR}/screenshots/desktop-pointer")
+    set_tests_properties(desktop_pointer_smoke PROPERTIES ENVIRONMENT "TRAINEROS_POINTER_SMOKE=1;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1" TIMEOUT 55)
     add_test(NAME desktop_system_panels_smoke COMMAND traineros --online-smoke-test --screenshot-dir "${CMAKE_CURRENT_BINARY_DIR}/screenshots/desktop-system-panels")
     set_tests_properties(desktop_system_panels_smoke PROPERTIES ENVIRONMENT "TRAINEROS_SYSTEM_PANELS_SMOKE=1;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1" TIMEOUT 55)
     add_test(NAME profile_journal_smoke COMMAND traineros --online-smoke-test --screenshot-dir "${CMAKE_CURRENT_BINARY_DIR}/screenshots/profile-journal")

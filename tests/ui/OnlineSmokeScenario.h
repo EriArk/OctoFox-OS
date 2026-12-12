@@ -15,15 +15,17 @@
 #include "../fixtures/HomeSocialFixture.h"
 #include <memory>
 #include "ChatsSmokeScenario.h"
+#include "../fixtures/crates/CatalogueFixture.h"
 
 inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shell,const QString& directory,
     bool& completed,int& warnings,QStringList& diagnostics) {
     if(qEnvironmentVariableIsSet("TRAINEROS_CHATS_SMOKE")){startChatsSmoke(window,shell,directory,completed,warnings,diagnostics);return;}
     using trainer::Action;
     const bool collectionOnly=qEnvironmentVariableIsSet("TRAINEROS_PROFILE_COLLECTION_SMOKE");
-    const bool systemOnly=qEnvironmentVariableIsSet("TRAINEROS_SYSTEM_PANELS_SMOKE");
+    const bool pointerOnly=qEnvironmentVariableIsSet("TRAINEROS_POINTER_SMOKE");
+    const bool systemOnly=pointerOnly || qEnvironmentVariableIsSet("TRAINEROS_SYSTEM_PANELS_SMOKE");
     const auto appState=systemOnly?std::make_shared<QTemporaryDir>():nullptr;
-    auto step=std::make_shared<int>(systemOnly?240:qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE")?100:collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(systemOnly?1250:700);
+    auto step=std::make_shared<int>(pointerOnly?280:systemOnly?240:qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE")?100:collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(systemOnly?1250:700);
     auto grantSupport=std::make_shared<std::function<void()>>();
     auto pauseInventory=std::make_shared<bool>(false);
     auto heldInventory=std::make_shared<trainer::BackendAccount::Reply>();
@@ -33,6 +35,26 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
     QObject::connect(timer,&QTimer::timeout,window,[=,&shell,&completed,&warnings,&diagnostics] {
         auto check=[&](bool ok,const QString& why){if(!ok)diagnostics.append(why);};
         auto capture=[&](const QString& name){if(!directory.isEmpty())check(window->grabWindow().save(directory+"/"+name+".png"),"Capture "+name);};
+        const auto find=[&](const QString& name) {
+            std::function<QQuickItem*(QQuickItem*)> walk=[&](QQuickItem* node)->QQuickItem* {
+                if(!node->isVisible())return nullptr;
+                if(node->objectName()==name)return node;
+                for(auto* child:node->childItems())if(auto* match=walk(child))return match;
+                return nullptr;
+            };
+            return walk(window->contentItem());
+        };
+        const auto click=[&](const QString& name,Qt::MouseButton button=Qt::RightButton) {
+            auto* item=find(name);
+            check(item && item->isEnabled(),"Pointer target "+name);
+            if(item)QTest::mouseClick(window,button,{},item->mapToScene(item->boundingRect().center()).toPoint());
+        };
+        const auto panel=[&](const QString& name) {
+            auto* card=find("pointer-context-panel");
+            check(card,"Context card "+name);
+            if(card)check(QRectF(0,0,window->width(),window->height()).contains(card->mapRectToScene(card->boundingRect())),"Bounds "+name);
+            capture("context-"+name);
+        };
         switch((*step)++) {
         case 0: window->resize(1280,720);shell.goToPage(0);shell.openOnlineFace("lobby");break;
         case 1:
@@ -438,6 +460,81 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             check(shell.profileRoute()=="privacy","Privacy icon keeps its existing action");shell.dispatch(Action::Back);shell.settings()->cycleTheme();window->resize(1280,720);break;
         case 71:
             capture("profile-final-light-1280");shell.dispatch(Action::Back);break;
+        case 280:
+            window->resize(1440,850);shell.openAppsFace("apps");
+            trainer::HomeSocialFixture::isolateProvider(*shell.social());
+            *step=245;break;
+        case 281:
+            click("app-cell-3");break;
+        case 282:
+            panel("apps");
+            check(shell.apps()->menuTarget()["name"]=="Navigator","Clicked app identity");
+            QTest::keyClick(window,Qt::Key_Escape);break;
+        case 283:
+            check(shell.apps()->menu().isEmpty(),"Escape dismisses app menu");
+            shell.openOnlineFace("bazaar");break;
+        case 284:
+            click("bazaar-room-preview-mika");break;
+        case 285:
+            panel("bazaar");
+            check(shell.bazaar()->selection()=="room:preview-mika","Clicked bazaar");
+            QTest::mouseClick(window,Qt::LeftButton,{},QPoint(65,186));break;
+        case 286:
+            check(shell.bazaar()->dialog().isEmpty(),"Dismiss bazaar outside");
+            shell.openOnlineFace("chats");
+            trainer::HomeSocialFixture::publish(*shell.social(),{
+                {"state","connected"},{"userId","self"},{"name","Player"},{"channel","dm"},
+                {"friends",QVariantList{QVariantMap{{"id","mika"},{"name","Mika"},{"type",1}}}},
+                {"chats",QVariantList{trainer::HomeSocialFixture::chat("dm","mika","Mika")}},
+                {"messages",QVariantList{QVariantMap{{"id","m1"},{"author","mika"},{"name","Mika"},{"text","Ready for tonight?"}}}}});
+            break;
+        case 287:
+            click("chat-contact-0");break;
+        case 288:
+            panel("chats");
+            check(shell.social()->menuTitle()=="Mika","Clicked conversation");
+            shell.dispatch(Action::Back);shell.openAppsFace("crates");
+            check(shell.crates()->loadCatalogue(cratesCatalogueFixture()),"Crates sample data");
+            shell.crates()->open(1,true);break;
+        case 289:
+            click("crate-project-5");break;
+        case 290:
+            panel("crates");
+            check(shell.crates()->detailOpen() && shell.crates()->projectIndex()==5,"Clicked Crates project");
+            click("pointer-action-details",Qt::LeftButton);break;
+        case 291: {
+            check(find("crates-project-popup") && !find("pointer-context-panel"),"Project details retain selection");
+            shell.crates()->closeDetail();shell.openAppsFace("files");
+            const auto folder=appState->path()+"/Screenshots";QDir().mkpath(folder);
+            for(const auto& name:{"Sky island.png","Festival Park.png","Orbit.png"}) {
+                const auto art=qEnvironmentVariable("TRAINEROS_JOURNAL_IMAGES");
+                const QString image=name==QString("Sky island.png")?"egregore/13-island-seas":name==QString("Orbit.png")?"ship/01-saucer":"bazaar/20-festival-park";
+                check(QImage(art.isEmpty()?":/bazaar/harbor.png":art+"/"+image+".jpg")
+                    .scaledToWidth(240,Qt::SmoothTransformation).save(folder+"/"+name),"File fixture");
+            }
+            shell.files()->navigate(folder);break;
+        }
+        case 292:
+            check(shell.files()->rows().size()==3,"Files sample");
+            shell.files()->pick(0,false,false);shell.files()->pick(1,true,false);break;
+        case 293:
+            click("desktop-file-0-1");break;
+        case 294:
+            panel("files");check(!find("pointer-action-open") && find("pointer-action-copy"),"Group actions only");
+            check(shell.files()->view()["selected"].toInt()==2,"Selected group");
+            click("pointer-action-delete",Qt::LeftButton);break;
+        case 295:
+            check(!shell.files()->dialog().isEmpty() && !find("pointer-context-panel"),"Delete requires confirmation");
+            shell.dispatch(Action::Back);shell.goToPage(0);break;
+        case 296:
+            click("home-game-journal-2");break;
+        case 297:
+            panel("games");
+            check(shell.libraryTools()->gameSummary()["id"]=="journal-2" && find("pointer-action-open"),"Clicked shelf game");
+            click("pointer-action-more",Qt::LeftButton);break;
+        case 298:
+            check(shell.libraryTools()->isOpen() && !find("pointer-context-panel"),"Full game actions reachable");
+            shell.dispatch(Action::Back);break;
         case 240:
             window->resize(1440,850);shell.goToPage(0);shell.dispatch(Action::SystemMenu);break;
         case 241: {
@@ -470,7 +567,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             apps->accept({{"event","catalogue"},{"rows",rows}});apps->accept({{"event","ready"}});
             for(int i=0;i<4;++i){apps->options(i);apps->menuAction(0);}
             apps->accept({{"event","state"},{"running",QJsonArray{"folder","accessories-text-editor","utilities-terminal"}}});
-            shell.toggleQuickApps();break;
+            if(pointerOnly)*step=281;else shell.toggleQuickApps();break;
         }
         case 246: {
             auto dock=window->findChild<QQuickItem*>("quick-apps-drawer");

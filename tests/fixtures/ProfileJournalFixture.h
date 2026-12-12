@@ -13,12 +13,17 @@ class ProfileJournalFixture final : public trainer::LibraryRepository {
     QString key(int i) const { return QString("journal-%1").arg(i%4); }
     QDateTime start(int i) const { return QDateTime(QDate(2026,12,12).addDays(-i/4),QTime(19-i%4*3,12+i)); }
 public:
+    bool editable() const override { return qEnvironmentVariableIsSet("TRAINEROS_POINTER_SMOKE"); }
     QList<trainer::World> worlds() const override { return base.worlds(); }
     QList<trainer::ResumePoint> resumePoints() const override { return base.resumePoints(); }
     trainer::HomeSnapshot home() const override { return base.home(); }
     QList<trainer::Adventure> adventures() const override {
         auto result=base.adventures();
-        for(int i=0;i<games.size();++i)result.append({key(i),"journal",games[i],"builtin"});
+        for(int i=0;i<games.size();++i) {
+            trainer::Adventure game{key(i),"journal",games[i],"builtin"};
+            if(qEnvironmentVariableIsSet("TRAINEROS_POINTER_SMOKE")) { game.domain="generic";game.platformId="pc"; }
+            result.append(game);
+        }
         return result;
     }
     trainer::PlayerHistory playerHistory() const override {

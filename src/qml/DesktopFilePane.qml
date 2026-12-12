@@ -135,7 +135,7 @@ Item {
         onCellHeightChanged: Qt.callLater(pane.reveal)
         Basic.ScrollBar.vertical: Basic.ScrollBar { z: 4 }
         delegate: Item {
-            id: entry
+            id: entry; objectName: "desktop-file-"+pane.side+"-"+index
             required property var modelData
             required property int index
             readonly property bool cursor: pane.current && pane.surface.state.area==="files" && index===pane.state.index
@@ -182,7 +182,9 @@ Item {
                 sourceRow=hit(e)
                 if (e.button===Qt.RightButton) {
                     if (sourceRow>=0 && !pane.entries[sourceRow].selected) pane.flow.pick(sourceRow,false,false)
-                    pane.flow.context(sourceRow)
+                    pane.flow.context(sourceRow,true)
+                    if (Theme.desktopLayout && pane.flow.view.menuOpen)
+                        pane.surface.contextAt(mapToItem(null,e.x,e.y))
                 }
             }
             onPositionChanged: e => {

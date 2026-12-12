@@ -305,6 +305,7 @@ QVariantMap FilesController::paneView(int side) const{
 }
 QVariantMap FilesController::view() const{
     auto v=paneView(active_);
+    if(menuOpen_)v.insert("menuUrl",menuUrl_);
     v.insert(QVariantMap{{"controls",controls_},{"area",area_},{"placeIndex",placeIndex_},{"controlIndex",controlIndex_},
             {"menuIndex",menuIndex_},{"dialogIndex",dialogIndex_},{"menuOpen",menuOpen_},{"active",active_},
             {"dual",dual_},{"system",system_},{"sidebar",sidebar_},{"ratio",ratio_},{"paste",!clipboard_.isEmpty()}});
@@ -316,11 +317,12 @@ QVariantList FilesController::menu() const {
     QVariantList result;
     if(menuUrl_==":sort")return {item("sort-name","Name"),item("sort-type","Type"),item("sort-size","Size"),item("sort-mtime","Modified")};
     if(!menuUrl_.isEmpty()){
-        result<<item("open","Open")<<item("select",pane().selected_.contains(menuUrl_)?"Deselect":"Select")
-              <<item("copy","Copy")<<item("cut","Cut");
+        if(!pointerGroup_)result<<item("open","Open")<<item("select",pane().selected_.contains(menuUrl_)?"Deselect":"Select");
+        result<<item("copy","Copy")<<item("cut","Cut");
         if(pane().selected_.size()<2)result<<item("rename","Rename");
         if(!pane().url_.startsWith("trash:"))result<<item("trash","Move to Trash");
-        result<<item("delete","Delete permanently")<<item("properties","Properties");
+        result<<item("delete","Delete permanently");
+        if(!pointerGroup_)result<<item("properties","Properties");
     }
     else {result<<item("location","Open location")<<item("select-all","Select all")<<item("clear-selection","Clear selection")<<item("hidden",pane().hidden_?"Hide hidden files":"Show hidden files")<<item("refresh","Refresh");}
     if(desktopPlaces_ && menuUrl_.isEmpty()){
@@ -328,7 +330,7 @@ QVariantList FilesController::menu() const {
         if(paneView(active_)["bookmarkable"].toBool())result<<item("bookmark",bookmarks_.contains(pane().url_)?"Remove bookmark":"Add bookmark");
     }
     if(dual_){
-        result<<item("other","Switch pane");
+        if(!pointerGroup_ || menuUrl_.isEmpty())result<<item("other","Switch pane");
         if(!menuUrl_.isEmpty())result<<item("copy-other","Copy to other pane")<<item("move-other","Move to other pane");
     }
     return result;
@@ -337,7 +339,8 @@ void FilesController::select(int index){if(index<0||index>=pane().rows_.size())r
 void FilesController::activate(int index){if(modal()||pane().busy_||index<0||index>=pane().rows_.size())return;select(index);const auto row=pane().rows_[index].toMap();if(!desktopPlaces_ && !pane().selected_.isEmpty()){const auto url=row["url"].toString();if(!pane().selected_.remove(url))pane().selected_.insert(url);publishRows();Q_EMIT changed();return;}
     if(row["directory"].toBool())navigate(row["url"].toString());else Q_EMIT openRequested(row["url"].toString());
 }
-void FilesController::context(int index){if(modal())return;if(index>=pane().rows_.size())index=-1;if(index>=0)select(index);menuUrl_=index>=0?pane().rows_.value(index).toMap()["url"].toString():QString();
+void FilesController::context(int index,bool pointer){if(modal())return;if(index>=pane().rows_.size())index=-1;if(index>=0)select(index);menuUrl_=index>=0?pane().rows_.value(index).toMap()["url"].toString():QString();
+    pointerGroup_=pointer && index>=0 && pane().selected_.contains(menuUrl_) && pane().selected_.size()>1;
     menuOpen_=true;menuIndex_=0;Q_EMIT changed();}
 QStringList FilesController::selectedUrls() const {return pane().selected_.isEmpty()?QStringList{menuUrl_}:pane().selected_.values();}
 static QString transferError(const QStringList& sources,const QString& destination,bool move){
