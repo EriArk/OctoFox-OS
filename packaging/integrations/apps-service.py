@@ -615,6 +615,8 @@ class WorkspaceService(Service):
         if not windows:
             return
         window = next(iter(windows))
+        if self.windows.mode == 'overlay' and self.windows.hidden:
+            self.windows.group(True)
         if self.windows.locations.get(window, ('',))[0] == '__i3_scratch':
             self.windows.request(window,'scratchpad show')
         self.windows.request(window, 'focus')
@@ -633,6 +635,8 @@ class WorkspaceService(Service):
                     if not target.isdecimal() or int(target) not in self.view_keys:
                         raise ValueError("That window has closed.")
                     wid=int(target)
+                    if self.windows.mode == 'overlay' and self.windows.hidden:
+                        self.windows.group(True)
                     self.windows.perform("focus",target)
                     emit("foreground",id=self.view_keys[wid],pid=self.windows.all().get(wid,{}).get("pid",0))
                 elif action=='shortcut-capture':
@@ -704,6 +708,9 @@ class WorkspaceService(Service):
             for key in keys:
                 try:
                     if key=='logout': emit('logout-requested')
+                    elif key=='toggle' and self.windows.mode=='workspace':
+                        # Navigate with the shell so tiles never cover other tabs.
+                        emit('workspace-toggle')
                     else: self.windows.perform(key)
                 except (ValueError,subprocess.SubprocessError,OSError) as error:
                     emit('workspace-error',message=str(error)[:180])
@@ -711,7 +718,10 @@ class WorkspaceService(Service):
         if windows is getattr(self, 'last_snapshot', None) and not self.pending:
             return
         self.last_snapshot = windows
-        self.windows.arrange_new_windows(windows)
+        try:
+            self.windows.arrange_new_windows(windows)
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            emit('workspace-error',message=str(error)[:180])
         layout = self.windows.state()
         if layout != self.last_layout:
             self.last_layout=layout

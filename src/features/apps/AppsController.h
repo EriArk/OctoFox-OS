@@ -114,6 +114,7 @@ public:
     void leave(bool preserveLocation=false);
 signals:
     void logoutRequested();
+    void workspaceToggleRequested();
     void pointerMenuAt(QPointF scenePosition);
     void keyboardEvent(QJsonObject packet);
     void changed();

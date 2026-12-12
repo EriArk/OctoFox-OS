@@ -120,6 +120,10 @@ void AppsController::accept(const QJsonObject& packet) {
     const auto event=packet["event"].toString();
     if(event=="desktop-status"){desktopStatus_=packet["state"].toObject().toVariantMap();emit changed();return;}
     if(event=="desktop-devices") {desktopDevices_=packet["devices"].toObject().toVariantMap();emit changed();return;}
+    if(event=="workspace-toggle") {
+        if (workspace_.value("mode") == "workspace") emit workspaceToggleRequested();
+        return;
+    }
     if(event=="logout-requested" && !workspace_.isEmpty()) {emit logoutRequested();return;}
     if(event=="linux-settings") {linuxSettings_=packet["state"].toObject().toVariantMap();emit changed();return;}
     if(event=="workspace") {workspace_=packet["layout"].toObject().toVariantMap();emit changed();return;}

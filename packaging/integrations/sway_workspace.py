@@ -226,7 +226,12 @@ class SwayWorkspace:
         self.preferences = load_file(self.config)
         self.hidden = load_file(self.session)
         self.names = set(self.preferences.get("workspaces", [])) | {DEFAULT}
-        self.mode = self.preferences.get("mode", "workspace")
+        self.mode = (
+            "overlay" if self.preferences.get("mode") == "overlay" else "workspace"
+        )
+        self.overlay_rects = {}
+        self.awaiting_area = {}
+        self.pending_layout = set()
 
     def save(self):
         self.preferences.update(workspaces=sorted(self.names), mode=self.mode)
@@ -332,6 +337,26 @@ class SwayWorkspace:
             area = self.rooms[room].get("rect", {})
             zoom = any(m.startswith("_octofox_zoom_") for m in view.get("marks", []))
             command = fit_floating(rect, area, zoom)
+            # The Workspace strip is removed after the shell receives the mode
+            # change. Sway repositions floating clients during that resize.
+            # Restore the saved position once the old usable area returns.
+            wait = getattr(self, "awaiting_area", {}).get(wid)
+            if wait:
+                saved = self.overlay_rects[wid]
+                size = (area.get("width"), area.get("height"))
+                if zoom or time.monotonic() >= wait:
+                    del self.awaiting_area[wid]
+                elif size == saved["area_size"]:
+                    del self.awaiting_area[wid]
+                    # A late tiled configure can also override the first float.
+                    # Check one settled snapshot and never fight later user drags.
+                    if (
+                        rect["x"] - area["x"],
+                        rect["y"] - area["y"],
+                        rect["width"],
+                        rect["height"],
+                    ) != (saved["x"], saved["y"], saved["width"], saved["height"]):
+                        command = self.overlay_command(wid, room, 0, {}, restore=True)
             # Some Wayland clients keep drawing at their original size even
             # when Sway reports the requested smaller floating rectangle.
             # A tiled container clips them to the workspace on small displays.
@@ -368,34 +393,165 @@ class SwayWorkspace:
                 continue  # Closed or moved to a different output meanwhile.
         self.last_fit = pending
 
+    @staticmethod
+    def ordinary(view):
+        props = view.get("window_properties") or {}
+        return (
+            view.get("app_id") not in SYSTEM_DIALOGS | {SHELL_APP}
+            and not props.get("transient_for")
+            and props.get("window_role") not in ("dialog", "pop-up")
+            and props.get("window_type") not in ("dialog", "utility", "splash")
+            and not visible_system_dialog(view)
+        )
+
+    def overlay_command(self, wid, room, slot, natural, restore=False):
+        # A unique mark follows the native container through focus changes,
+        # scratchpad and service restarts. Only undo floats we created.
+        area = self.rooms[room].get("rect", {})
+        commands = (
+            [] if restore else [f"floating enable, mark --add _octofox_overlay_{wid}"]
+        )
+        if area.get("width") and area.get("height"):
+            width, height = area["width"], area["height"]
+            rect = self.overlay_rects.get(wid)
+            if rect:
+                w, h = min(width, rect["width"]), min(height, rect["height"])
+                x = min(max(0, rect["x"]), width - w)
+                y = min(max(0, rect["y"]), height - h)
+            else:
+                # Stagger title bars. Keep a usable part of the shell visible.
+                w = min(width, max(480, min(860, round(width * 0.48))))
+                h = min(height, max(400, min(660, round(height * 0.76))))
+                if natural.get("width", 0) >= 260:
+                    w = min(w, natural["width"])
+                if natural.get("height", 0) >= 240:
+                    h = min(h, natural["height"])
+                x = round((width - w) * (0.08, 0.78, 0.95, 0.32, 0.56)[slot % 5])
+                y = round((height - h) * (0.22, 0.78, 0.08, 0.64, 0.36)[slot % 5])
+                self.overlay_rects[wid] = {
+                    "x": x,
+                    "y": y,
+                    "width": w,
+                    "height": h,
+                    "area_size": (width, height),
+                }
+            if not restore:
+                self.awaiting_area[wid] = time.monotonic() + 2
+            commands.append(
+                f"resize set width {w} px height {h} px"
+                f", move absolute position {area['x'] + x} px {area['y'] + y} px"
+            )
+        return ", ".join(commands)
+
     def arrange_new_windows(self, windows):
         previous = getattr(self, "known_windows", None)
         self.known_windows = set(windows)
         self.fit_windows(windows)
-        if previous is None:
+        for wid in self.overlay_rects.keys() - self.known_windows:
+            del self.overlay_rects[wid]
+            self.awaiting_area.pop(wid, None)
+        self.pending_layout.intersection_update(windows)
+        # Never replay saved launch rules on an apps-service restart.
+        new = self.known_windows - previous if previous is not None else set()
+        wanted = new | self.pending_layout
+        if not wanted:
             return
-        for wid in self.known_windows - previous:
-            view = windows[wid]
-            app = self.application(view)
-            props = view.get("window_properties") or {}
-            if props.get("transient_for") or props.get("window_role") in (
-                "dialog",
-                "pop-up",
-            ):
+        placement = []
+        slots = {}
+        for wid, view in windows.items():
+            if wid not in wanted and view.get("type") == "floating_con":
+                room = self.locations[wid][0]
+                slots[room] = slots.get(room, 0) + 1
+        for wid, view in windows.items():
+            if wid not in wanted:
                 continue
+            self.pending_layout.discard(wid)
+            if not self.ordinary(view):
+                continue
+            app = self.application(view)
             rule = self.preferences.get("rules", {}).get(app)
             output = self.preferences.get("appOutputs", {}).get(app)
+            room, monitor = self.locations[wid]
+            marks = view.get("marks", [])
+            mark = f"_octofox_overlay_{wid}"
             try:
-                if output in self.outputs and self.locations[wid][1] != output:
+                if wid in new and output in self.outputs and monitor != output:
                     self.request(wid, "move container to output " + quoted(output))
-                if rule == "fullscreen":
-                    self.request(wid, "fullscreen enable")
-                elif rule in ("tile", "float") and not view.get("fullscreen_mode"):
-                    self.request(
-                        wid, "floating " + ("enable" if rule == "float" else "disable")
+                    if wid not in self.all():
+                        continue
+                    room = self.locations[wid][0]
+                if rule:
+                    if wid in new and rule == "fullscreen":
+                        self.request(wid, "fullscreen enable")
+                    elif (
+                        wid in new
+                        and rule in ("tile", "float")
+                        and not view.get("fullscreen_mode")
+                    ):
+                        self.request(
+                            wid,
+                            "floating " + ("enable" if rule == "float" else "disable"),
+                        )
+                    continue
+                if (
+                    room == "__i3_scratch"
+                    or view.get("fullscreen_mode")
+                    or any(m.startswith("_octofox_zoom_") for m in marks)
+                ):
+                    self.pending_layout.add(wid)
+                    continue
+                if not self.is_room(room):
+                    continue
+                if self.mode == "overlay" and view.get("type") == "con":
+                    slot = slots.get(room, 0)
+                    cmd = self.overlay_command(
+                        wid, room, slot, view.get("geometry") or {}
+                    )
+                    placement.append(f"[con_id={int(wid)}] {cmd}")
+                    slots[room] = slot + 1
+                elif self.mode == "workspace" and mark in marks:
+                    area = self.rooms[room]["rect"]
+                    rect = view["rect"]
+                    self.overlay_rects[wid] = dict(
+                        rect,
+                        x=rect["x"] - area["x"],
+                        y=rect["y"] - area["y"],
+                        area_size=(area["width"], area["height"]),
+                    )
+                    placement.append(
+                        f"[con_id={int(wid)}] floating disable, unmark {mark}"
                     )
             except (OSError, ValueError, subprocess.SubprocessError):
                 continue  # May close or disconnect during placement.
+
+        if placement:
+            # A single compositor transaction avoids sending intermediate
+            # tiled dimensions back to clients while they become floating.
+            self.snapshot = None
+            try:
+                run("; ".join(placement))
+            except (OSError, ValueError, subprocess.SubprocessError):
+                # A client can close between the snapshot and the batch.
+                if all(wid in self.all() for wid in wanted):
+                    raise
+
+    def change_mode(self, mode):
+        if mode == self.mode:
+            return
+        old = self.mode
+        self.mode = mode
+        try:
+            self.save()
+        except OSError:
+            self.mode = old
+            raise
+        self.awaiting_area.clear()
+        if mode == "overlay" and self.hidden:
+            self.group(True)
+        windows = self.all()
+        self.pending_layout.update(windows)
+        self.arrange_new_windows(windows)
+        self.snapshot = None
 
     def maximize(self, wid):
         view = self.snapshot[wid]
@@ -543,8 +699,16 @@ class SwayWorkspace:
             ]
             if not active:
                 return
+            # Quick Apps takes keyboard focus while the drawer is open.
             focus = next(
                 (wid for wid, v in self.snapshot.items() if v.get("focused")), 0
+            ) or next(
+                (
+                    wid
+                    for wid, (room, _) in self.locations.items()
+                    if room == self.active_room and self.layout_info[wid][1]
+                ),
+                0,
             )
             rooms = dict(self.hidden.get("rooms", {}))
             rooms.update({r["output"]: r["name"] for r in active})
@@ -571,7 +735,10 @@ class SwayWorkspace:
                     run("focus output " + quoted(output))
                     run("workspace --no-auto-back-and-forth " + quoted(name))
             focus = self.hidden.get("focus")
-            if focus in self.snapshot:
+            if (
+                focus in self.snapshot
+                and self.locations[focus][0] in self.hidden.get("rooms", {}).values()
+            ):
                 self.request(focus, "focus")
             self.hidden = {}
             save_file(self.session, {})
@@ -650,8 +817,7 @@ class SwayWorkspace:
             shortcuts[target] = value
             self.save()
         elif op == "mode" and value in ("overlay", "workspace"):
-            self.mode = value
-            self.save()
+            self.change_mode(value)
         elif op == "show":
             self.show_room(target)
             self.hidden = {}

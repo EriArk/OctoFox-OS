@@ -52,6 +52,18 @@ private slots:
         apps.setDesktopFolders({});
         QVERIFY(!apps.rows().first().toMap().value("folder").toBool());
     }
+    void showDesktopShortcutOnlyNavigatesInWorkspaceMode() {
+        AppsController apps;
+        QSignalSpy toggle(&apps,&AppsController::workspaceToggleRequested);
+        const QJsonObject event{{"event","workspace-toggle"}};
+        apps.accept(event);
+        apps.accept({{"event","workspace"},{"layout",QJsonObject{{"mode","overlay"}}}});
+        apps.accept(event);
+        QCOMPARE(toggle.size(),0);
+        apps.accept({{"event","workspace"},{"layout",QJsonObject{{"mode","workspace"}}}});
+        apps.accept(event);
+        QCOMPARE(toggle.size(),1);
+    }
     void quickAppsGroupsWindowsAndFocusesChosenWindowId() {
         AppsController apps;
         const QJsonArray choices{

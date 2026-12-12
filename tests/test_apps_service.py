@@ -296,6 +296,28 @@ class NativeWorkspaceTests(unittest.TestCase):
             self.backend.command(dict(command='launch', id='window:12'))
         self.backend.windows.request.assert_called_once_with(12, 'focus')
 
+    def test_workspace_shortcut_navigates_instead_of_unparking_over_home(self):
+        self.backend.windows.mode = 'workspace'
+        self.backend.windows.hotkeys = ['toggle']
+        self.backend.windows.all.return_value = {}
+        with patch.object(apps, 'emit') as emit:
+            self.backend.scan()
+            emit.assert_any_call('workspace-toggle')
+            self.backend.windows.perform.assert_not_called()
+            self.backend.windows.mode = 'overlay'
+            self.backend.windows.hotkeys = ['toggle']
+            self.backend.scan()
+            self.backend.windows.perform.assert_called_once_with('toggle')
+
+    def test_quick_app_restores_hidden_overlay_before_focusing_client(self):
+        self.scan(11)
+        wm = self.backend.windows
+        wm.mode, wm.hidden = 'overlay', {'rooms': {'DP-1': '2:Apps'}}
+        with patch.object(apps, 'emit'):
+            self.backend.activate(self.editor)
+        wm.group.assert_called_once_with(True)
+        wm.request.assert_called_once_with(11, 'focus')
+
     def test_client_exit_between_snapshot_and_identity_check(self):
         with patch.object(apps, 'identity', side_effect=FileNotFoundError):
             self.assertFalse(apps.same_process(100, (100, 'previous-start')))

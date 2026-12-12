@@ -138,6 +138,137 @@ class DesktopSettingsTests(unittest.TestCase):
             linux_settings.apply("sound-devices", "default", "sink/1", "", None)
             call.assert_called_once_with("pactl", "set-default-sink", "speakers")
 
+    def desktop_windows(self):
+        wm = workspace.SwayWorkspace.__new__(workspace.SwayWorkspace)
+        wm.preferences = {}
+        wm.mode = "workspace"
+        wm.hidden = {}
+        wm.known_windows = set()
+        wm.overlay_rects = {}
+        wm.awaiting_area = {}
+        wm.pending_layout = set()
+        wm.outputs = ["DP-2"]
+        area = {"x": -1576, "y": 86, "width": 1552, "height": 759}
+        wm.rooms = {workspace.DEFAULT: {"rect": area}}
+        wm.locations = {i: (workspace.DEFAULT, "DP-2") for i in range(1, 10)}
+        wm.save = Mock()
+        wm.request = Mock()
+        return wm
+
+    def test_free_layout_batch_returns_only_owned_windows_to_tiles(self):
+        wm = self.desktop_windows()
+        windows = {
+            1: {"type": "con", "app_id": "editor"},
+            2: {"type": "con", "app_id": "viewer"},
+            3: {"type": "floating_con", "app_id": "manual"},
+        }
+        wm.all = Mock(return_value=windows)
+        with patch.object(workspace, "run") as run:
+            wm.arrange_new_windows(windows)
+            run.assert_not_called()
+            wm.change_mode("overlay")
+            run.assert_called_once()
+            command = run.call_args.args[0]
+            self.assertIn("[con_id=1] floating enable", command)
+            self.assertIn("[con_id=2] floating enable", command)
+            self.assertNotIn("con_id=3", command)
+            windows[1].update(
+                type="floating_con",
+                marks=["_octofox_overlay_1"],
+                rect={"x": -1111, "y": 171, "width": 605, "height": 475},
+            )
+            del windows[2]
+            wm.change_mode("workspace")
+            run.assert_called_with(
+                "[con_id=1] floating disable, unmark _octofox_overlay_1"
+            )
+            windows[1].update(type="con", marks=[])
+            wm.change_mode("overlay")
+            command = run.call_args.args[0]
+            self.assertIn("width 605 px height 475 px", command)
+            self.assertIn("position -1111 px 171 px", command)
+            self.assertEqual(run.call_count, 3)
+            wm.arrange_new_windows(windows)
+            self.assertEqual(run.call_count, 3)
+
+    def test_overlay_defers_fullscreen_and_scratchpad_and_respects_rules(self):
+        wm = self.desktop_windows()
+        wm.mode = "overlay"
+        wm.preferences = {"rules": {"editor": "tile"}}
+        wm.locations[6] = ("__i3_scratch", "__i3")
+        windows = {
+            1: {"type": "con", "app_id": "editor"},
+            2: {"type": "con", "app_id": "xdg-desktop-portal-gtk"},
+            3: {"type": "con", "window_properties": {"transient_for": 1}},
+            4: {"type": "con", "app_id": "game", "fullscreen_mode": 1},
+            5: {"type": "con", "app_id": workspace.SHELL_APP},
+            6: {"type": "floating_con", "app_id": "viewer"},
+            7: {
+                "type": "con",
+                "app_id": "music",
+                "marks": ["_octofox_zoom_tile_1_1_600_500"],
+            },
+        }
+        with patch.object(workspace, "run") as run:
+            wm.arrange_new_windows(windows)
+            wm.request.assert_called_once_with(1, "floating disable")
+            run.assert_not_called()
+            self.assertEqual(wm.pending_layout, {4, 6, 7})
+            wm.locations[6] = (workspace.DEFAULT, "DP-2")
+            windows[6]["type"] = "con"
+            windows[4]["fullscreen_mode"] = 0
+            del windows[7]
+            wm.arrange_new_windows(windows)
+            self.assertFalse(wm.pending_layout)
+            self.assertEqual(run.call_args.args[0].count("floating enable"), 2)
+
+    def test_overlay_position_restored_once_after_toolbar_releases_space(self):
+        wm = self.desktop_windows()
+        wm.overlay_rects[1] = {
+            "x": 50,
+            "y": 20,
+            "width": 600,
+            "height": 400,
+            "area_size": (1552, 759),
+        }
+        area = wm.rooms[workspace.DEFAULT]["rect"]
+        area.update(y=136, height=709)
+        wm.overlay_command(1, workspace.DEFAULT, 0, {})
+        view = {
+            "type": "floating_con",
+            "visible": True,
+            "rect": {"x": -1444, "y": 170, "width": 600, "height": 400},
+        }
+        wm.fit_windows({1: view})
+        wm.request.assert_not_called()
+        area.update(y=86, height=759)
+        wm.fit_windows({1: view})
+        self.assertIn("position -1526 px 106 px", wm.request.call_args.args[1])
+        wm.fit_windows({1: view})
+        wm.request.assert_called_once()
+
+    def test_late_tiled_size_only_corrected_at_first_overlay_snapshot(self):
+        wm = self.desktop_windows()
+        wm.overlay_command(2, workspace.DEFAULT, 1, {"width": 700, "height": 520})
+        window = {
+            "type": "floating_con",
+            "visible": True,
+            "rect": {"x": -1572, "y": 90, "width": 1548, "height": 755},
+        }
+        wm.fit_windows({2: window})
+        self.assertIn("width 700 px height 520 px", wm.request.call_args.args[1])
+        window["rect"].update(x=-1300, width=830)
+        wm.fit_windows({2: window})
+        wm.request.assert_called_once()
+
+    def test_overlay_mode_save_failure_does_not_move_windows(self):
+        wm = self.desktop_windows()
+        wm.save.side_effect = OSError("read only")
+        with self.assertRaises(OSError):
+            wm.change_mode("overlay")
+        self.assertEqual(wm.mode, "workspace")
+        wm.request.assert_not_called()
+
     def test_workspace_layer_focus_and_nested_splits(self):
         # No client has keyboard focus while the shell's overlay is up.
         tile = {"id": 6, "app_id": "editor", "type": "con"}

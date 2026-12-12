@@ -7,6 +7,7 @@ ScrollView {
     required property var apps
     required property string page
     readonly property bool supported: !!apps.workspace.mode
+    readonly property bool overlayMode: apps.workspace.mode==="overlay"
     readonly property var monitors: apps.desktopDevices.monitors || []
     readonly property var mirror: apps.desktopDevices.mirror || ({})
     readonly property var targets: monitors.map(o => o.name).filter(name => name !== monitor.name && name !== desktopSurface.homeOutput)
@@ -30,21 +31,114 @@ ScrollView {
         Label { visible: !root.supported; text: "Managed by the current Linux session. Window and monitor controls are available in OctoFox Desktop."; Layout.fillWidth:true; wrapMode:Text.WordWrap; color:Theme.muted }
         ColumnLayout {
             Layout.fillWidth: true; visible: root.supported && root.page==="desktop-windows"
-            Label { text:"Window organization"; color:Theme.ink }
-            ComboBox { model:["Workspace","Overlay"]; currentIndex:root.apps.workspace.mode==="overlay"?1:0; onActivated:root.apps.windowAction("mode","",currentIndex===1?"overlay":"workspace") }
+            spacing: 12
             RowLayout {
-                Label { text: "Space between windows"; color:Theme.ink }
-                ComboBox { model:["0","4","8","12","16"]; currentIndex:model.indexOf(String(root.apps.workspace.gap || 0)); onActivated:root.apps.windowAction("gap","",currentText) }
+                Layout.fillWidth: true
+                Layout.topMargin: 5
+                spacing: 12
+                Repeater {
+                    model: ["workspace","overlay"]
+                    delegate: CapButton {
+                        required property string modelData
+                        readonly property bool tiles: modelData==="workspace"
+                        readonly property bool current: root.apps.workspace.mode===modelData
+                        objectName: "desktop-mode-"+modelData
+                        Layout.fillWidth: true; Layout.preferredWidth: 1
+                        Layout.preferredHeight: 54
+                        label: tiles ? "Workspace" : "Overlay"
+                        contentInset: 44
+                        MenuGlyph {
+                            x: 15; anchors.verticalCenter: parent.verticalCenter
+                            width: 21; height: 21
+                            glyph: parent.tiles ? "files-dual" : "files-copy"
+                        }
+                        tint: current ? (tiles ? Theme.green : Theme.blue) : Theme.selection
+                        centered: true; selected: activeFocus
+                        claimsFocus: false; activeFocusOnTab: true
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.checked: current
+                        Keys.onSpacePressed: activated()
+                        Keys.onReturnPressed: activated()
+                        onActivated: if (!current) root.apps.windowAction("mode","",modelData)
+                        Rectangle {
+                            visible: parent.current
+                            width: 9; height: 9; radius: 5
+                            anchors.right: parent.right; anchors.rightMargin: 19
+                            anchors.verticalCenter: parent.verticalCenter; color: Theme.chassis
+                        }
+                    }
+                }
             }
-            Repeater {
-                model:root.apps.workspace.shortcuts || []
-                RowLayout {
-                    required property var modelData
-                    Label { Layout.preferredWidth:170; color:Theme.ink; text:({"showDesktop":"Show desktop","switchRoom":"Previous workspace","float":"Float or tile","fullscreen":"Fullscreen","close":"Close window","maximize":"Maximize window","nextWindow":"Next window","splitHorizontal":"Split horizontally","splitVertical":"Split vertically"})[modelData.id] }
-                    Button {
-                        id:capture
-                        property bool recording:false
-                        text:recording?"Press a shortcut…":modelData.value
+            Label {
+                Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted
+                text: root.overlayMode
+                    ? "Drag windows over any tab. Hide or restore them together in Quick Apps."
+                    : "Apps open side by side in Apps → Workspace. Switch tabs to put them away."
+            }
+            RowLayout {
+                visible: !root.overlayMode
+                Layout.fillWidth: true
+                Label {
+                    Layout.fillWidth: true; text: "Tile spacing"; color:Theme.ink
+                    font.pixelSize: 16; font.bold: true
+                }
+                Repeater {
+                    model: [0,4,8,12,16]
+                    delegate: CapButton {
+                        required property int modelData
+                        Layout.preferredWidth: 53; Layout.preferredHeight: 36
+                        centered: true; textSize: 15
+                        tint: (root.apps.workspace.gap ?? 8)===modelData ? Theme.green : Theme.paper
+                        label: modelData+""
+                        activeFocusOnTab: true; claimsFocus: false; selected: activeFocus
+                        Keys.onSpacePressed: activated()
+                        Keys.onReturnPressed: activated()
+                        onActivated: root.apps.windowAction("gap","",String(modelData))
+                    }
+                }
+            }
+            Label {
+                text: "Shortcuts"; font.family: Theme.displayFamily
+                font.pixelSize: 21; color: Theme.ink; Layout.topMargin: 4
+            }
+            GridLayout {
+                Layout.fillWidth: true; columns: width>=680 ? 2 : 1
+                columnSpacing: 12; rowSpacing: 8
+                Repeater {
+                    model: (root.apps.workspace.shortcuts || []).filter(s=>!root.overlayMode ||
+                        !["switchRoom","splitHorizontal","splitVertical"].includes(s.id))
+                    delegate: Button {
+                        id: capture
+                        required property var modelData
+                        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 48
+                        property bool recording: false
+                        readonly property string chord: recording ? "Press keys…" : modelData.value
+                            .replace("Mod4","Super").replace("Mod1","Alt").replace("Control","Ctrl")
+                            .replace("space","Space").replace(/\+[a-z]$/, c => c.toUpperCase())
+                        text: ({"showDesktop":root.overlayMode ? "Hide / restore" : "Home / Workspace","switchRoom":"Previous workspace",
+                            "float":"Float / tile","fullscreen":"Fullscreen","close":"Close",
+                            "maximize":"Maximize","nextWindow":"Next window",
+                            "splitHorizontal":"Split left / right","splitVertical":"Split top / bottom"})[modelData.id] || modelData.id
+                        Accessible.name: text+" "+chord
+                        background: Rectangle {
+                            radius: 10; color: capture.hovered || capture.activeFocus ? Theme.selection : Theme.paper
+                            border.color: capture.activeFocus ? Theme.chassis : Theme.divider
+                        }
+                        padding: 9
+                        contentItem: RowLayout {
+                            Label {
+                                Layout.fillWidth: true; text: capture.text; font.pixelSize: 15
+                                color: Theme.ink; elide: Text.ElideRight
+                            }
+                            Rectangle {
+                                implicitWidth: keyLabel.implicitWidth+18; implicitHeight: 29
+                                radius: 8; color: capture.recording ? Theme.yellow : Theme.selection
+                                Label {
+                                    id: keyLabel; anchors.centerIn: parent; text: capture.chord
+                                    font.pixelSize: 13; font.bold: true; color: Theme.ink
+                                }
+                            }
+                        }
                         onClicked:{ recording=true; forceActiveFocus(); root.apps.windowAction("shortcut-capture","","start"); expiry.restart() }
                         function end(){ if(recording){ recording=false; expiry.stop(); root.apps.windowAction("shortcut-capture","","end") } }
                         onActiveFocusChanged: if(!activeFocus)end()
@@ -64,7 +158,6 @@ ScrollView {
                     }
                 }
             }
-            Label { Layout.fillWidth:true; wrapMode:Text.WordWrap; text:root.apps.workspace.mode==="overlay"?"Application windows stay above the tab you are using. Use the Show desktop shortcut to hide or restore them.":"Apps → Workspace holds your open windows. Return there to continue where you left off."; color:Theme.muted }
         }
         ColumnLayout {
             Layout.fillWidth:true; visible:root.supported && root.page==="monitors"

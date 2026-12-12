@@ -443,12 +443,22 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
         if(command=="cancel"||command=="cancel-all")files_.service()->cancel(task);
         if(command=="resolve"){downloads_.close();goToPage(AppsPage);selectFace(3);}
     });
-    connect(&apps_, &AppsController::changed, this, &ShellController::changed);
+    connect(&apps_, &AppsController::changed, this, [this] {
+        // Mode can change in Settings while Workspace is still underneath.
+        if (appsFace_ == "workspace" && apps_.workspace().value("mode") != "workspace")
+            appsFace_ = "apps";
+        emit changed();
+    });
     connect(&apps_, &AppsController::launchFailed, this, &ShellController::showNotice);
     connect(crates_.installer(),&CratesInstaller::changed,this,[this]{downloads_.publish("crates",crates_.downloadTasks());});
     connect(&crates_,&CratesController::catalogueChanged,this,[this]{downloads_.publish("crates",crates_.downloadTasks());});
     connect(&crates_,&CratesController::downloadsRequested,&downloads_,&DownloadsController::begin);
     connect(&downloads_,&DownloadsController::commandRequested,this,[this](QString provider,QString id,QString command){if(provider=="crates")crates_.installer()->command(id,command);});
+    connect(&apps_, &AppsController::workspaceToggleRequested, this, [this] {
+        if (serviceOpen() || navigationLocked(true) || keyboard_.isOpen() || localModalOpen()) return;
+        if (page_ == AppsPage && appsFace_ == "workspace") goToPage(0);
+        else openAppsFace("workspace");
+    });
     connect(&apps_, &AppsController::logoutRequested,this,[this]{
         if (!keyboard_.isOpen() && notice_.isEmpty() && !localModalOpen()) systemAction("desktop");
     });
@@ -770,7 +780,7 @@ void ShellController::openEmulators() {
 }
 QStringList ShellController::appFaces() const {
     QStringList faces{"apps","crates","browser","files"};
-    if (!apps_.workspace().isEmpty()) faces.append("workspace");
+    if (apps_.workspace().value("mode") == "workspace") faces.append("workspace");
     return faces;
 }
 void ShellController::openAppsFace(const QString& face) {
@@ -1059,7 +1069,7 @@ QStringList ShellController::faceNames() const {
     if(page_==OnlinePage)return {"Lobby","Bazaar","Chats"};
     if(page_==AppsPage) {
         QStringList names{"Apps","Crates","Browser","Files"};
-        if (!apps_.workspace().isEmpty()) names.append("Workspace");
+        if (appFaces().contains("workspace")) names.append("Workspace");
         return names;
     }
     return {};

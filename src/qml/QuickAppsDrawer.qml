@@ -7,12 +7,14 @@ ChassisDrawer {
     expanded: shell.quickAppsOpen
     property real availableWidth: Theme.screenBounds.width
     readonly property bool desktop: Theme.desktopLayout
+    readonly property bool overlayWindows: desktop && shell.apps.workspace.mode==="overlay"
+        && (shell.apps.workspace.windows || []).some(w=>w.room!=="__i3_scratch")
     readonly property bool insideFolder: desktop && shell.apps.quickFolder.length>0
     readonly property var folder: insideFolder ? shell.apps.quickFolders.find(f=>f.id===shell.apps.quickFolder) : null
     readonly property int folderHeight: insideFolder ? 132 : 0
     expandedWidth: desktop ? Math.min(availableWidth, Math.max(248, dock.implicitWidth+38,
                                       insideFolder ? Math.max(310, members.implicitWidth+38) : 0)) : Theme.screenBounds.width
-    expandedHeight: folderHeight + (Theme.desktopProfile && root.shell.apps.workspace.mode ? 142 : 100)
+    expandedHeight: folderHeight + (overlayWindows ? 142 : 100)
     contentTop: 12
     button: "X"; label: "Quick Apps"; toggleName: "quick-apps-handle"
     onToggled: shell.toggleQuickApps()
@@ -23,8 +25,8 @@ ChassisDrawer {
     }
     CapButton {
         parent: root.contentItem; anchors.horizontalCenter: parent.horizontalCenter; y: root.folderHeight+78
-        visible: Theme.desktopProfile && root.expanded && !!root.shell.apps.workspace.mode
-        width: 210; height: 36; centered: true; label: root.shell.apps.workspace.hidden ? "Restore windows" : "Show desktop"
+        visible: root.expanded && root.overlayWindows
+        width: 210; height: 36; centered: true; label: root.shell.apps.workspace.hidden ? "Restore windows" : "Hide windows"
         onActivated: { root.shell.apps.windowAction("toggle"); root.shell.toggleQuickApps() }
     }
     Rectangle {

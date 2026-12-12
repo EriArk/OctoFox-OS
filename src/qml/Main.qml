@@ -43,7 +43,6 @@ Window {
     readonly property bool inWorkspace: shell.primaryId === "apps" && shell.appsFace === "workspace"
     readonly property string desktopMode: shell.apps.workspace.mode || ""
     onDesktopModeChanged: {
-        if (desktopMode === "overlay" && shell.apps.workspace.hidden) shell.apps.windowAction("restore")
         if (desktopMode === "workspace" && !inWorkspace) shell.apps.windowAction("hide")
     }
     onInWorkspaceChanged: {

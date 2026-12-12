@@ -1,5 +1,11 @@
 # OctoFox OS — Changelog
 
+## 12 декабря 2026 — разделение Workspace и Overlay, №286
+
+- Выбор режима находится в [Settings → Desktop & devices → Windows](docs/design/desktop-ux-review/preview-286/overlay-settings.png). Режим можно менять с открытыми приложениями.
+- В [Workspace](docs/design/desktop-ux-review/preview-286/mode-tiles.png) обычные окна занимают плитки на отдельной вкладке Apps. Super+D переключает между ней и Home.
+- В [Overlay](docs/design/desktop-ux-review/preview-286/overlay-home.png) окна свободно перемещаются поверх страниц. Вкладка Workspace убрана. Super+D или кнопка Quick Apps скрывает и возвращает группу окон. Если сочетание переназначено, используется выбранное сочетание.
+
 ## 12 декабря 2026 — раскладка Workspace по умолчанию, №286
 
 - Убрано принудительное плавающее окно калькулятора GNOME. В [Workspace](docs/design/desktop-ux-review/preview-286/workspace-live.png) калькулятор по умолчанию занимает свою плитку. Сохранённые правила размещения продолжают действовать.
