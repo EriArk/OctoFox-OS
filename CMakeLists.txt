@@ -1155,7 +1155,7 @@ target_link_libraries(trainer_avatar_resolve PRIVATE Qt6::Core Qt6::Gui OpenSSL:
 foreach(avatar_target trainer_core trainer_avatar_resolve trainer_account_tests trainer_backend_login_probe trainer_avatar_scene_tests)
     if(TARGET ${avatar_target})
         qt_add_resources(${avatar_target} ${avatar_target}_skin PREFIX "/avatar-sdk"
-            BASE sdk/qt FILES sdk/qt/humanoid-v1.bin)
+            BASE sdk/qt FILES sdk/qt/humanoid-v1.bin sdk/qt/shoulders-v1.bin)
     endif()
 endforeach()
 

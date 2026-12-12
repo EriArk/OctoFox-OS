@@ -18,4 +18,4 @@ qt_add_resources(companion-preview props PREFIX "/home-pet" BASE ${ROOT}/assets/
 qt_add_resources(companion-preview fonts PREFIX "/fonts" BASE ${ROOT}/assets/fonts
     FILES ${ROOT}/assets/fonts/Bungee-Regular.ttf ${ROOT}/assets/fonts/ChakraPetch-Bold.ttf ${ROOT}/assets/fonts/Fredoka.ttf)
 qt_add_resources(companion-preview companion_skin PREFIX "/avatar-sdk"
-    BASE ${ROOT}/sdk/qt FILES ${ROOT}/sdk/qt/humanoid-v1.bin)
+    BASE ${ROOT}/sdk/qt FILES ${ROOT}/sdk/qt/humanoid-v1.bin ${ROOT}/sdk/qt/shoulders-v1.bin)
