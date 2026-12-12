@@ -82,6 +82,7 @@ class SocialController final : public QObject {
     Q_PROPERTY(QVariantMap person READ person NOTIFY changed)
     Q_PROPERTY(bool profileVisible READ profileVisible NOTIFY changed)
     Q_PROPERTY(bool emojiVisible READ emojiVisible NOTIFY changed)
+    Q_PROPERTY(QVariantMap friendCards READ friendCards NOTIFY changed)
     Q_PROPERTY(QVariantMap conversationInfo READ currentChat NOTIFY changed)
     Q_PROPERTY(QVariantList myLobbies READ myLobbies NOTIFY changed)
     Q_PROPERTY(bool myLobbiesOpen READ myLobbiesOpen NOTIFY changed)
@@ -318,6 +319,9 @@ public:
     std::function<bool(QString)> openPlayerProfile;
     Q_INVOKABLE void profile(QString id = {},bool communication=false);
     void messagePlayer(QString id);
+    QVariantMap friendCards() const;
+    Q_INVOKABLE void messageFriend(const QString& id);
+    Q_INVOKABLE void joinFriend(const QString& id);
     Q_INVOKABLE void conversationProfile();
     QVariantMap person() const;
     bool profileVisible() const { return menuMode_=="profile"; }

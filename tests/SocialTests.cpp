@@ -1783,6 +1783,27 @@ private slots:
         QCOMPARE(joined.count(),1);QCOMPARE(joined.first()[0].toString(),QString(remote));QVERIFY(c.menu().isEmpty());
         c.setGameActivity(remote,{});c.joinGame();QCOMPARE(joined.count(),1);
     }
+    void friendCardRechecksRelationshipBeforeJoining() {
+        SocialController c;
+        const auto relationship=[&](int type){
+            c.receive(0,{{"state","connected"},{"friends",QVariantList{QVariantMap{
+                {"id",remote},{"type",type},{"name","Test friend"},{"presence","away"}}}}});
+        };
+        relationship(1);
+        c.setGameActivity(remote,{{"joinable",true},{"party","test"},{"game",QVariantMap{{"label","Test game"},{"privateProgress",true}}}});
+        QSignalSpy joined(&c,&SocialController::partyJoin);
+        QCOMPARE(c.friendCards()[remote].toMap()["presence"].toString(),QString("away"));
+        c.joinFriend(remote);
+        QVERIFY(joined.isEmpty());
+        QVERIFY(c.menuDetail().contains("save copies"));
+        relationship(2);
+        QVERIFY(!c.friendCards().contains(remote));
+        c.selectMenu(c.menuCommands_.indexOf("join-friend"));
+        QVERIFY(joined.isEmpty());
+        c.closeMenu();
+        c.joinFriend(remote);
+        QVERIFY(c.menu().isEmpty());
+    }
     void privateProgressJoinDisclosesCopiesAndPinsTheDisplayedGame() {
         SocialController c;c.receive(0,{{"state","connected"},{"channel",channel},{"chats",QVariantList{QVariantMap{{"id",channel},{"kind","chats"},{"friend",true},{"members",QVariantList{QVariantMap{{"id",remote}}}}}}}});
         const QVariantMap game{{"label","A linked game"},{"content","first"},{"privateProgress",true}};

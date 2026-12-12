@@ -20,6 +20,7 @@ FocusScope {
         value: !root.visible || !root.connected ? 1 : root.gallery ? galleryView.columns
             : Theme.desktopLayout && root.faceIndex===2 ? 2 : 1
     }
+    readonly property var friendCards: visible && Theme.desktopLayout && (friends || details.visible) ? social.friendCards : ({})
     property var pointerTarget: null
     function pointerMenu(entry,point,message) {
         if (Theme.desktopLayout && social.menu.length && entry.id)
@@ -160,7 +161,7 @@ FocusScope {
             highlighted: root.social.focusIndex<0 && !root.social.reading
             icon: "arrow-left"; label: "Back to communities"; onClicked: root.social.communityBack()
         }
-        Text { x: root.faceIndex===1 && root.social.communityOpen ? 49 : 20; y: 12; width: people.width-x-(Theme.desktopLayout && root.faceIndex!==1 ? 74 : 42)
+        Text { x: root.faceIndex===1 && root.social.communityOpen ? 49 : 20; y: 12; width: people.width-x-(Theme.desktopLayout && (root.faceIndex!==1 || root.gallery) ? 74 : 42)
             text: root.faceIndex===1 ? root.social.communityTitle : root.groups ? "Groups" : root.friends ? "Friends" : "Messages"
             font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink; elide: Text.ElideRight
             MouseArea { anchors.fill: parent; enabled: root.social.communityOpen; onClicked: {root.anchorMenu(parent);root.social.communityInfo()} }
@@ -182,12 +183,12 @@ FocusScope {
         }
         SocialIconButton {
             objectName: "desktop-conversation-search"
-            visible: Theme.desktopLayout && root.faceIndex!==1
+            visible: Theme.desktopLayout && (root.faceIndex!==1 || root.gallery)
             x: people.x+people.width-67; y: 6; icon: "magnifying-glass"; label: "Filter list"
             onClicked: root.social.filterPeople()
         }
         Item { id: filterChip; x: 20; y: 42; width: people.width-16; height: visible?29:0
-            visible: root.faceIndex!==1 && !!root.social.peopleFilter
+            visible: (root.faceIndex!==1 || !root.social.communityOpen) && !!root.social.peopleFilter
             Text { width: parent.width-30; anchors.verticalCenter: parent.verticalCenter; text: "Filter: "+root.social.peopleFilter; color: Theme.muted; font.pixelSize: 12; elide: Text.ElideRight; textFormat: Text.PlainText }
             SocialIconButton { anchors.right: parent.right; width: 28; height: 28; icon: "x"; label: "Show all conversations"; onClicked: root.social.clearPeopleFilter() }
         }
@@ -241,7 +242,7 @@ FocusScope {
             visible: root.gallery; clip: true; boundsBehavior: Flickable.StopAtBounds
             x: people.x; y: people.y; width: people.width; height: people.height
             readonly property int columns: Math.max(2,Math.min(5,Math.floor(width/294)))
-            cellWidth: width/columns; cellHeight: root.friends ? 114 : 148
+            cellWidth: width/columns; cellHeight: root.friends ? 136 : 148
             model: visible ? root.social.rows : []
             currentIndex: root.social.focusIndex
             onCurrentIndexChanged: if (currentIndex>=0) positionViewAtIndex(currentIndex,GridView.Contain)
@@ -253,6 +254,7 @@ FocusScope {
                 width: galleryView.cellWidth; height: galleryView.cellHeight
                 readonly property bool selected: root.takesFocus && galleryView.currentIndex===index && !root.social.menu.length
                 readonly property color accent: portrait.accent
+                readonly property var friend: root.friends ? root.friendCards[modelData.id] : undefined
                 Rectangle {
                     anchors.fill: parent; anchors.margins: 6; radius: 14
                     color: hit.containsMouse ? Theme.selection : Qt.tint(Theme.paper,Qt.rgba(tile.accent.r,tile.accent.g,tile.accent.b,.14))
@@ -271,23 +273,38 @@ FocusScope {
                         }
                     }
                     AccountAvatar {
-                        id: portrait; x: 16; anchors.verticalCenter: parent.verticalCenter; width: root.friends ? 54 : 66
+                        id: portrait; x: 16; anchors.verticalCenterOffset:root.friends ? -16 : 0; anchors.verticalCenter: parent.verticalCenter; width: root.friends ? 54 : 66
                         name: tile.modelData.name || ""; source: tile.modelData.avatar || ""
                         presence: tile.modelData.presence || ""
                         MouseArea { anchors.fill: parent; enabled: root.friends && tile.modelData.kind==="person"
                             onClicked: root.social.profile(tile.modelData.id) }
                     }
                     Column {
-                        x: portrait.x+portrait.width+16; anchors.verticalCenter: parent.verticalCenter; width: parent.width-x-38; spacing: 6
+                        x: portrait.x+portrait.width+16; anchors.verticalCenter: portrait.verticalCenter; width: parent.width-x-38; spacing: 6
                         Text {
                             width: parent.width; text: (tile.modelData.pinned ? "★  " : "")+(tile.modelData.name || "")
                             font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink
                             textFormat: Text.PlainText; elide: Text.ElideRight
                         }
                         Text {
-                            width: parent.width; text: root.friends ? (tile.modelData.marker || tile.modelData.presence || tile.modelData.section || "Friend")
+                            width: parent.width; text: root.friends ? (tile.modelData.marker || (tile.friend && tile.friend.game) || tile.modelData.presence || tile.modelData.section || "Friend")
                                 : (tile.modelData.unread ? tile.modelData.unread+" unread" : "View channels  ›")
                             color: Theme.muted; font.pixelSize: 13; textFormat: Text.PlainText; elide: Text.ElideRight
+                        }
+                    }
+                    Row {
+                        visible: root.friends; x:14; y:parent.height-40; spacing:8
+                        CapButton {
+                            objectName:"friend-action-"+tile.modelData.id
+                            width:124; height:28; textSize:12; centered:true; claimsFocus:false; contentInset:6
+                            tint:tile.friend ? Theme.blue : Theme.yellow
+                            label:tile.friend ? "Message" : tile.modelData.type===3 ? "Review request" : "View profile"
+                            onActivated:tile.friend ? root.social.messageFriend(tile.modelData.id) : root.social.profile(tile.modelData.id,true)
+                        }
+                        CapButton {
+                            visible:!!tile.friend && !!tile.friend.joinable
+                            width:109; height:28; textSize:12; claimsFocus:false; contentInset:6; centered:true; tint:Theme.green
+                            label:"Play together"; onActivated:root.social.joinFriend(tile.modelData.id)
                         }
                     }
                     SocialIconButton {
@@ -300,15 +317,73 @@ FocusScope {
         }
         Text { anchors.right: parent.right; anchors.rightMargin: 20; y: parent.height-12; text: "Powered by Fluxer"; font.pixelSize: 9; color: Theme.muted; opacity: .65 }
         Text { x: people.x+8; y: people.y+48; width: people.width-16; visible: !people.count && !galleryView.count
-            text: root.faceIndex===1 ? root.social.communityOpen ? "No text channels available." : "Your communities will appear here." : root.social.peopleFilter ? "No matches" : root.friends ? "Friends and requests will appear here. Find people in Search." : root.groups ? "No groups yet. Use + to bring friends together." : "No conversations yet. Use + to choose a friend."
+            text: filterChip.visible ? "No matches" : root.faceIndex===1 ? root.social.communityOpen ? "No text channels available." : "Your communities will appear here." : root.friends ? "Friends and requests will appear here. Find people in Search." : root.groups ? "No groups yet. Use + to bring friends together." : "No conversations yet. Use + to choose a friend."
             wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: Theme.muted; font.pixelSize: 14 }
         ConversationPane {
-            anchors { left: people.right; leftMargin: 29; right: parent.right; rightMargin: 20; top: parent.top; topMargin: 6; bottom: parent.bottom; bottomMargin: 4 }
+            anchors { left: people.right; leftMargin: 29; right: parent.right; rightMargin: details.visible ? details.width+32 : 20; top: parent.top; topMargin: 6; bottom: parent.bottom; bottomMargin: 4 }
             onPointerMessage: (entry,point) => root.pointerMenu(entry,point,true)
+            desktopThread: Theme.desktopLayout
+            detailsAvailable: desktopThread && !root.social.conversationInfo.guild && !!details.members.length
+            onDetailsRequested: details.opened=!details.opened
+            onVisibleChanged: if(!visible) details.opened=false
             id: selectedConversation; objectName: "chats-conversation"; messageWidthLimit: Theme.desktopLayout ? 660 : width
             visible: !root.gallery && !root.friends && root.social.conversation && (root.faceIndex===1 ? root.social.communityOpen && !!root.social.conversationInfo.guild : !root.social.conversationInfo.guild && (root.social.conversationInfo.kind==="groups")===root.groups)
             social: root.social; active: root.takesFocus && root.connected && root.listSurface; showConnectionStatus: false
             onMenuAnchored: item => root.anchorMenu(item)
+        }
+        Rectangle {
+            id: details; objectName:"conversation-side"
+            property bool opened:false
+            readonly property var chat: root.social.conversationInfo
+            readonly property var members: chat.members || []
+            readonly property string channel: chat.id || ""
+            onChannelChanged: opened=false
+            visible: opened && selectedConversation.visible && selectedConversation.detailsAvailable
+            anchors.right:parent.right; anchors.rightMargin:12; y:9
+            width:Math.min(238,parent.width*.22); height:parent.height-24; radius:15
+            color:Qt.tint(Theme.paper,Qt.alpha(Theme.accent,.06)); border.color:Theme.divider
+            Text {
+                x:14; y:13; width:parent.width-58; text:root.groups ? "Participants" : "Contact"
+                color:Theme.ink; font.family:Theme.displayFamily; font.pixelSize:18; elide:Text.ElideRight
+            }
+            SocialIconButton {
+                objectName:"conversation-side-close"; anchors.right:parent.right; anchors.rightMargin:6; y:6
+                icon:"x"; label:"Close details"; onClicked:details.opened=false
+            }
+            ListView {
+                x:8; y:53; width:parent.width-16; height:Math.max(0,parent.height-y-56)
+                clip:true; spacing:5; model:details.visible ? details.members : []
+                delegate: Rectangle {
+                    id:member
+                    required property var modelData
+                    readonly property var card:root.friendCards[modelData.id] || ({})
+                    readonly property string title:card.name || modelData.global_name || modelData.username || modelData.name || "Member"
+                    objectName:"conversation-member-"+modelData.id
+                    width:ListView.view.width; height:60; radius:10
+                    color:memberHover.hovered ? Theme.selection : Theme.surface
+                    HoverHandler {id:memberHover; cursorShape:Qt.PointingHandCursor}
+                    AccountAvatar {
+                        x:8; y:11; width:36; name:member.title; source:member.card.avatar || (!root.groups && details.chat.avatar) || ""
+                        presence:member.card.presence || ""
+                    }
+                    Column {
+                        x:53; anchors.verticalCenter:parent.verticalCenter; width:parent.width-x-6; spacing:3
+                        Text {width:parent.width; text:member.title; font.pixelSize:15; color:Theme.ink; elide:Text.ElideRight; textFormat:Text.PlainText}
+                        Text {
+                            width:parent.width; font.pixelSize:12; color:Theme.muted; elide:Text.ElideRight; textFormat:Text.PlainText
+                            text:member.card.game || (member.modelData.id===details.chat.owner ? "Owner" : member.card.presence || "View profile")
+                        }
+                    }
+                    Accessible.role:Accessible.Button; Accessible.name:"Profile · "+title
+                    Accessible.onPressAction:root.social.profile(modelData.id,true)
+                    TapHandler {onTapped:root.social.profile(member.modelData.id,true)}
+                }
+            }
+            CapButton {
+                x:12; y:parent.height-44; width:parent.width-24; height:32; textSize:13
+                label:root.groups ? "Group options" : "View profile"; tint:Theme.blue; centered:true; claimsFocus:false
+                onActivated: {root.anchorMenu(this);root.social.conversationProfile()}
+            }
         }
         Column { visible: !root.gallery && !selectedConversation.visible; x: people.width + 50; width: parent.width - x - 30; anchors.verticalCenter: parent.verticalCenter; spacing: 12
             Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; width: parent.width; text: root.friends ? "Friends and requests" : root.faceIndex === 1 ? "Communities and channels" : root.groups ? "Your groups" : "Your conversations"; font.family: Theme.displayFamily; font.pixelSize: 25; color: Theme.ink; horizontalAlignment: Text.AlignHCenter }

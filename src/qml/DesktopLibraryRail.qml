@@ -5,11 +5,13 @@ import "PlatformThemes.js" as Platforms
 Rectangle {
     id:rail
     required property var shell
+    required property bool folded
+    signal toggleFold()
     readonly property var library:shell.multiverse
     radius:12; color:Theme.surface; border.color:Theme.divider
 
     component Section: Text {
-        x:10; width:parent.width-20; height:28; verticalAlignment:Text.AlignBottom
+        x:10; width:parent.width-20; height:rail.folded ? 6 : 28; visible:!rail.folded; verticalAlignment:Text.AlignBottom
         font.pixelSize:13; font.weight:Font.DemiBold; color:Theme.muted
     }
     component Link: Rectangle {
@@ -22,17 +24,30 @@ Rectangle {
         signal activated()
         width:parent.width; height:34; radius:7
         color:chosen ? Theme.selection : hover.hovered ? Qt.alpha(Theme.accent,.08) : "transparent"
-        HoverHandler {id:hover}
+        HoverHandler {id:hover; cursorShape:Qt.PointingHandCursor}
+        C.ToolTip.visible: rail.folded && hover.hovered
+        C.ToolTip.text: title
+        C.ToolTip.delay: 300
         MenuGlyph { x:10; anchors.verticalCenter:parent.verticalCenter; width:18; height:18; glyph:link.glyph; visible:artIcon.status!==Image.Ready }
         Image {id:artIcon; x:7; anchors.verticalCenter:parent.verticalCenter; width:24; height:24; source:link.art; fillMode:Image.PreserveAspectFit}
-        Text { x:36; width:parent.width-x-counter.width-15; anchors.verticalCenter:parent.verticalCenter; text:link.title
+        Text { visible:!rail.folded; x:36; width:Math.max(0,parent.width-x-counter.width-15); anchors.verticalCenter:parent.verticalCenter; text:link.title
             font.family:Theme.displayFamily; font.pixelSize:15; color:Theme.ink; elide:Text.ElideRight }
-        Text { id:counter; anchors.right:parent.right; anchors.rightMargin:9; anchors.verticalCenter:parent.verticalCenter
+        Text { id:counter; visible:!rail.folded; anchors.right:parent.right; anchors.rightMargin:9; anchors.verticalCenter:parent.verticalCenter
             text:link.count; font.pixelSize:12; color:Theme.muted }
         Accessible.role:Accessible.Button; Accessible.name:title; Accessible.onPressAction:activated()
         TapHandler {onTapped:link.activated()}
     }
-    Text { x:17; y:13; text:"Library"; font.family:Theme.displayFamily; font.pixelSize:23; color:Theme.ink }
+    Rectangle {
+        objectName:"desktop-library-fold"
+        anchors.right:parent.right; anchors.rightMargin:10; y:8; width:36; height:32; radius:9
+        color: foldHover.hovered ? Theme.selection : Theme.paper
+        Text { anchors.centerIn:parent; text:rail.folded ? "›" : "‹"; color:Theme.ink; font.pixelSize:24 }
+        HoverHandler {id:foldHover; cursorShape:Qt.PointingHandCursor}
+        TapHandler {onTapped:rail.toggleFold()}
+        Accessible.role:Accessible.Button; Accessible.name:rail.folded ? "Expand library" : "Collapse library"
+        Accessible.onPressAction:rail.toggleFold()
+    }
+    Text { visible:!rail.folded; x:17; y:13; text:"Library"; font.family:Theme.displayFamily; font.pixelSize:23; color:Theme.ink }
     Flickable {
         id:scroll; x:8; y:48; width:parent.width-16; height:Math.max(30,actions.y-y-8)
         clip:true; contentHeight:items.height; boundsBehavior:Flickable.StopAtBounds; C.ScrollBar.vertical:C.ScrollBar{}

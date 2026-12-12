@@ -21,15 +21,20 @@ Item {
         target: root.catalogue
         function onChanged() { if (root.catalogue.dialog!=="menu") root.pointerTarget=null }
     }
-    function restoreScroll() { grid.contentY=Math.max(0,Math.min(root.catalogue.scroll,grid.contentHeight-grid.height)) }
+    function restoreScroll() {
+        grid.contentY=grid.originY+Math.max(0,Math.min(root.catalogue.scroll,grid.contentHeight-grid.height))
+    }
+    onDesktopChanged: Qt.callLater(restoreScroll)
     onVisibleChanged: { if(visible)Qt.callLater(restoreScroll) }
     Item {
+        id: directory
         anchors.fill: parent; anchors.margins: 12
         enabled: root.takesFocus
         BazaarCard {
+            parent: root.desktop && grid.headerItem ? grid.headerItem : directory
             id: official; objectName: "bazaar-official"
-            x: 0; y: 4; width: root.desktop ? parent.width : Math.floor(parent.width*.43)
-            height: root.desktop ? Math.min(235,parent.height*.35) : parent.height-8
+            x: 0; y: 4; width: root.desktop ? directory.width : Math.floor(directory.width*.43)
+            height: root.desktop ? Math.min(235,directory.height*.35) : directory.height-8
             banner: root.desktop
             official: true; compact: root.compact
             entry: ({title:"Festival Park",cover:"qrc:/bazaar/official.png",walkthrough:root.catalogue.walkthroughAvailable})
@@ -38,9 +43,11 @@ Item {
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: point => root.showOptions("official",point.scenePosition) }
         }
         Item {
-            id: players; x: root.desktop ? 0 : official.width+16; y: root.desktop ? official.height+20 : 4
+            id: players; x: root.desktop ? 0 : official.width+16; y: root.desktop ? 0 : 4
             width: parent.width-x; height: parent.height-y-(root.desktop ? 17 : 4)
             Row {
+                parent: root.desktop && grid.headerItem ? grid.headerItem : players
+                y: root.desktop ? official.height+20 : 0
                 id: toolbar; width: parent.width; height: 32; spacing: 7
                 CapButton {
                     objectName: "bazaar-search"; width: parent.width-filter.width-create.width-14; height: 29
@@ -65,7 +72,11 @@ Item {
             }
             GridView {
                 id: grid; objectName: "bazaar-player-grid"
-                y: toolbar.height+10; width: parent.width; height: parent.height-y-directoryStatus.height
+                header: Item {
+                    width:grid.width
+                    height:root.desktop ? toolbar.y+toolbar.height+10+(grid.count ? 0 : 118) : 0
+                }
+                y: root.desktop ? 0 : toolbar.height+10; width: parent.width; height: parent.height-y-directoryStatus.height
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 model: root.catalogue.rooms
                 readonly property int columns: root.desktop ? Math.max(2,Math.min(4,Math.floor(width/470))) : 1
@@ -75,9 +86,9 @@ Item {
                 cacheBuffer: cellHeight
                 ScrollBar.vertical: ScrollBar {
                     policy: grid.contentHeight>grid.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
-                    onPressedChanged: { if(!pressed)root.catalogue.scroll=Math.max(0,grid.contentY) }
+                    onPressedChanged: { if(!pressed)root.catalogue.scroll=Math.max(0,grid.contentY-grid.originY) }
                 }
-                onMovementEnded: { root.catalogue.scroll=Math.max(0,contentY); if(root.catalogue.more && contentY+height>=contentHeight-50)root.catalogue.refresh(true) }
+                onMovementEnded: { root.catalogue.scroll=Math.max(0,contentY-originY); if(root.catalogue.more && contentY-originY+height>=contentHeight-50)root.catalogue.refresh(true) }
                 delegate: Item {
                     required property var modelData
                     required property int index
@@ -94,10 +105,20 @@ Item {
                 }
                 Connections {
                     target: root.catalogue
+                    property string previousSelection: ""
                     function onChanged() {
-                        if(!root.visible || !root.takesFocus || root.catalogue.selectedIndex<0)return
+                        if(root.desktop && previousSelection===root.catalogue.selection)return
+                        previousSelection=root.catalogue.selection
+                        if(!root.visible || !root.takesFocus)return
+                        if(root.catalogue.selectedIndex<0) {
+                            if(root.desktop) {
+                                grid.positionViewAtBeginning()
+                                root.catalogue.scroll=0
+                            }
+                            return
+                        }
                         grid.positionViewAtIndex(root.catalogue.selectedIndex,GridView.Contain)
-                        root.catalogue.scroll=Math.max(0,grid.contentY)
+                        root.catalogue.scroll=Math.max(0,grid.contentY-grid.originY)
                     }
                     function onRowsChanged() { Qt.callLater(root.restoreScroll) }
                 }
@@ -110,7 +131,8 @@ Item {
             }
             Column {
                 objectName: "bazaar-empty"; visible: root.catalogue.rooms.length===0
-                x: 20; y: grid.y+36; width: parent.width-40; spacing: 10
+                parent: root.desktop && grid.headerItem ? grid.headerItem : players
+                x: 20; y: root.desktop ? toolbar.y+toolbar.height+24 : grid.y+36; width: parent.width-40; spacing: 10
                 Text { width:parent.width; text: root.catalogue.busy ? "Loading bazaars…" : root.catalogue.search || root.catalogue.favoritesOnly ? "No matching bazaars" : "Player bazaars"; color:Theme.ink; font.family:Theme.displayFamily; font.pixelSize:24; wrapMode:Text.WordWrap }
                 Text { objectName:"bazaar-status"; width:parent.width; text:root.catalogue.favoritesOnly?"Save a bazaar with the star to find it here.":root.catalogue.search?"Try another name or clear the search.":""; color:Theme.muted;font.pixelSize:14;wrapMode:Text.WordWrap }
             }

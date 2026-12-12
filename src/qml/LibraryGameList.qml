@@ -7,6 +7,8 @@ Item {
     required property var entries
     required property int selectionIndex
     required property bool takesFocus
+    property bool desktopTools: false
+    signal favoriteRequested(string gameId)
     signal contextRequested(string gameId)
     signal activated(int index)
     signal focusRequested(int index)
@@ -65,18 +67,24 @@ Item {
                             border.color: Theme.focusGlow; border.width: modelData.line; opacity: modelData.alpha
                         }
                     }
+                    Image {
+                        visible:root.desktopTools && row.width>=245
+                        x:10; y:7; height:Math.max(0,row.height-15); width:44
+                        source:visible ? (row.entry.cover || row.entry.screenshot || row.entry.logo || row.entry.fallbackCover || "") : ""
+                        asynchronous:true; sourceSize.width:88; fillMode:Image.PreserveAspectFit
+                    }
                     Text {
-                        x: 12; y: 0; width: parent.width - 76; height: parent.height - 3
+                        x: root.desktopTools && row.width>=245 ? 60 : 12; y: 0; width: Math.max(0,parent.width-x-(root.desktopTools ? 98 : 64)); height: parent.height - 3
                         verticalAlignment: Text.AlignVCenter
                         text: row.entry.title || ""; textFormat: Text.PlainText
                         font.family: Theme.displayFamily; font.pixelSize: 16
                         font.bold: row.chosen; color: Theme.ink; elide: Text.ElideRight
                     }
                     Text {
-                        anchors.right: parent.right; anchors.rightMargin: 12
+                        anchors.right: parent.right; anchors.rightMargin: root.desktopTools ? 46 : 12
                         y: 0; width: 46; height: parent.height - 3
                         verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignRight
-                        text: (row.entry.linked === false ? "! " : "") + (row.entry.platformShort || "")
+                        text: (row.entry.linked === false ? "! " : "") + (root.desktopTools && row.entry.platformShort==="?" ? "" : row.entry.platformShort || "")
                         textFormat: Text.PlainText; font.pixelSize: 10; color: Theme.muted; elide: Text.ElideRight
                     }
                     Rectangle {
@@ -116,11 +124,17 @@ Item {
             }
         }
         Repeater {
-            model: root.collectionManager && Theme.desktopLayout ? rows.count : 0
+            model: root.desktopTools || (root.collectionManager && Theme.desktopLayout) ? rows.count : 0
             Item {
                 required property int index
                 readonly property var game: root.entries[root.first+index] || ({})
                 y: index*root.rowHeight; width: viewport.width; height: root.rowHeight
+                FavoriteStar {
+                    objectName:"list-favorite-"+parent.index; visible:root.desktopTools
+                    anchors.right:parent.right; anchors.rightMargin:6; anchors.verticalCenter:parent.verticalCenter
+                    marked:parent.game.favorite===true; active:root.takesFocus
+                    onActivated:root.favoriteRequested(parent.game.id)
+                }
                 DesktopShortcut { controller: root.collectionManager; itemId: parent.game.id || ""; title: parent.game.title || "" }
             }
         }

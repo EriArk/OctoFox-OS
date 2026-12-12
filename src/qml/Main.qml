@@ -523,8 +523,12 @@ Window {
                     id: libraryRail
                     active: Theme.desktopProfile && shell.page === 1
                     visible: active && !shell.serviceOpen
-                    x: 12; width: Math.min(248,parent.width*0.22); height: parent.height-Theme.adventureTabHeight
-                    sourceComponent: DesktopLibraryRail { shell: shellController }
+                    property bool folded: false
+                    x: 12; width: folded ? 56 : Math.min(248,parent.width*0.22); height: parent.height-Theme.adventureTabHeight
+                    sourceComponent: DesktopLibraryRail {
+                        shell: shellController; folded: libraryRail.folded
+                        onToggleFold: libraryRail.folded = !libraryRail.folded
+                    }
                     onLoaded: Qt.callLater(function() { if (libraryRail.active && shell.collectionsRoot && !shell.serviceOpen) shell.openGamesRootItem("library","_all") })
                 }
                 SeriesPage { anchors.fill: parent; anchors.leftMargin: libraryRail.active ? libraryRail.width+30 : 0; shell: shellController; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && shell.page === 1 && shell.collectionsRoot }

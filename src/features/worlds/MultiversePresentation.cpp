@@ -301,7 +301,11 @@ QList<MultiversePresentation::Game> MultiversePresentation::filtered() const {
     for (const auto& game : entries_) if ((collection_!="multiverse" || system_=="_all" || game.system == system_)
         && game.title.contains(search, Qt::CaseInsensitive)
         && (filter != 1 || game.linked) && (filter != 2 || !game.linked) && belongs(game)) result.append(game);
-    if(collection_=="auto:recent" && repository_) {
+    if(desktopOrder_=="reverse") {
+        std::reverse(result.begin(),result.end());
+    } else if(desktopOrder_=="platform") {
+        std::stable_sort(result.begin(),result.end(),[](const Game& a,const Game& b){return a.system<b.system;});
+    } else if((desktopOrder_=="recent" || (desktopOrder_.isEmpty() && collection_=="auto:recent")) && repository_) {
         QHash<QString,int> order;int index=0;for(const auto& session:repository_->recentSessions())
             if(!order.contains(session.adventureId))order[session.adventureId]=index++;
         std::stable_sort(result.begin(),result.end(),[&](const auto& a,const auto& b){return order.value(a.id,INT_MAX)<order.value(b.id,INT_MAX);});
@@ -375,6 +379,16 @@ void MultiversePresentation::activate(int index) {
             }
         }
     }
+    emit changed();
+}
+void MultiversePresentation::setDesktopOrder(const QString& order) {
+    if(order==desktopOrder_ || !QStringList{"","title","reverse","platform","recent"}.contains(order))return;
+    const QString focused=detail().value("id").toString();
+    desktopOrder_=order;
+    filteredCached_=gamesCached_=false;
+    const auto list=filtered();
+    for(int i=0;i<list.size();++i)if(list[i].id==focused){positions_[system_]=i;break;}
+    emit gamesChanged();
     emit changed();
 }
 void MultiversePresentation::setGridColumns(int columns) {

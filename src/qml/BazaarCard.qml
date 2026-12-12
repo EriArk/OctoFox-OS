@@ -83,7 +83,7 @@ Rectangle {
                 Rectangle { width:20;height:20;radius:10;color:Theme.green
                     Text { anchors.centerIn:parent;text:(root.entry.ownerName || "?").slice(0,1).toUpperCase();font.pixelSize:11;font.bold:true;color:Theme.ink;textFormat:Text.PlainText }
                 }
-                Text { width: Theme.desktopLayout ? parent.parent.width-26 : implicitWidth; elide: Text.ElideRight; height:20;verticalAlignment:Text.AlignVCenter;text:root.entry.ownerName || "Player";textFormat:Text.PlainText;font.pixelSize:12;color:Theme.muted }
+                Text { width: Theme.desktopLayout ? Math.max(0,parent.parent.width-26) : undefined; elide: Text.ElideRight; height:20;verticalAlignment:Text.AlignVCenter;text:root.entry.ownerName || "Player";textFormat:Text.PlainText;font.pixelSize:12;color:Theme.muted }
             }
             Text { width:parent.width;text:root.entry.description || "A player-owned place to meet and trade.";textFormat:Text.PlainText;font.pixelSize:root.compact?11:12;color:Theme.muted;wrapMode:Text.WordWrap;maximumLineCount:2;elide:Text.ElideRight }
         }

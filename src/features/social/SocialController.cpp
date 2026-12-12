@@ -726,7 +726,7 @@ bool SocialController::sectionRoot() const {
     if (!QStringList{"chats", "groups", "communities", "friends", "contacts"}.contains(face_) || reading_ || partyFocus_
         || !menu_.isEmpty() || stream_.active() || snapshot_["state"] == "authorizing") return false;
     if (face_ == "friends") return discoverPreview_.isEmpty() && !discoverAll_;
-    return face_ == "communities" ? !communityOpen() : peopleFilter_.isEmpty();
+    return peopleFilter_.isEmpty() && (face_ != "communities" || !communityOpen());
 }
 QVariantList SocialController::hints() const {
     QVariantList result;
@@ -1082,7 +1082,7 @@ QVariantMap SocialController::gameActivity() const {return gameActivities_.value
 void SocialController::setGameActivity(const QString& peer,const QVariantMap& offer) {
     if(gameActivities_.value(peer)==offer)return;
     if(offer.isEmpty())gameActivities_.remove(peer);else gameActivities_[peer]=offer;
-    if(peer==runtimePeer())emit changed();
+    if(peer==runtimePeer() || face_=="contacts" || face_=="groups")emit changed();
 }
 void SocialController::joinGame() {
     directJoin(runtimePeer(),gameActivity());
@@ -1098,6 +1098,32 @@ QVariantMap SocialController::menuChat() const {
 QVariantMap SocialController::person() const {
     const auto p=snapshot_["person"].toMap();
     return p["id"]==profileTarget_&&p["request"]==profileRequest_?p:QVariantMap{{"status","Loading profile..."}};
+}
+QVariantMap SocialController::friendCards() const {
+    QVariantMap cards;
+    if(snapshot_["state"]!="connected")return cards;
+    for(const auto& value:snapshot_["friends"].toList()){
+        const auto row=value.toMap();
+        const auto id=row["id"].toString();
+        if(id.isEmpty() || row["type"].toInt()!=1 || row["service"].toBool())continue;
+        const auto offer=gameActivities_.value(id);
+        cards[id]=QVariantMap{{"name",row["name"]},{"avatar",row["avatar"]},{"presence",row["presence"]},
+            {"game",offer["game"].toMap()["label"]},
+            {"joinable",offer["joinable"].toBool() && (!gameActive_ || !offer["lobby"].toString().isEmpty())}};
+    }
+    return cards;
+}
+void SocialController::messageFriend(const QString& id) {
+    if(menu_.isEmpty() && friendCards().contains(id))messagePlayer(id);
+}
+void SocialController::joinFriend(const QString& id) {
+    if(!menu_.isEmpty() || !friendCards().value(id).toMap()["joinable"].toBool())return;
+    const auto offer=gameActivities_.value(id);
+    joinChoices_.clear();
+    menuMode_="join";menuTitle_="Play together";menuDetail_=offer["game"].toMap()["label"].toString();
+    menuFocus_=0;menuCommands_.clear();
+    addJoinChoice("Join","join-friend",id,offer);
+    menu_.append("Back");menuCommands_.append("cancel");emit changed();
 }
 void SocialController::conversationProfile() {
     const auto chat=currentChat();
@@ -1403,7 +1429,8 @@ void SocialController::selectMenu(int index) {
     if(command.startsWith("lobby:")){closeMenu();lobbyAction(command.mid(6));return;}
     if(joinChoices_.contains(command)) {
         const auto choice=joinChoices_.value(command);const auto peer=choice["peer"].toString();const auto current=joinOffer(peer);
-        const bool valid=choice["generation"].toULongLong()==generation_&&choice["owner"]==owner_&&choice["account"]==snapshot_["userId"]
+        const bool valid=(command!="join-friend" || friendCards().value(peer).toMap()["joinable"].toBool())
+            &&choice["generation"].toULongLong()==generation_&&choice["owner"]==owner_&&choice["account"]==snapshot_["userId"]
             &&current["joinable"].toBool()&&(!gameActive_||!choice["lobby"].toString().isEmpty())&&current["game"]==choice["game"]&&current["party"].toString()==choice["party"].toString()
             &&current["lobby"].toString()==choice["lobby"].toString();
         closeMenu();
@@ -1641,7 +1668,7 @@ void SocialController::dispatch(Action action) {
             if(m["attachments"].toList().size()==1)selectMenu(0);
         }
     }else if(conversation()&&(rows().value(focus_).toMap()["id"]==snapshot_["channel"]||rows().value(focus_).toMap()["channel"]==snapshot_["channel"])){reading_=true;conversationControl_=messages().isEmpty()?11:-1;}else activate(focus_);}
-    else if(action==Action::Back){if(reading_)reading_=false;else if((face_=="chats"||face_=="groups"||face_=="contacts")&&!peopleFilter_.isEmpty())clearPeopleFilter();else communityBack();}
+    else if(action==Action::Back){if(reading_)reading_=false;else if((face_=="chats"||face_=="groups"||face_=="contacts"||(face_=="communities"&&!communityOpen()))&&!peopleFilter_.isEmpty())clearPeopleFilter();else communityBack();}
     else if(action==Action::Secondary){if(face_=="groups"&&!conversation())openPeople("create-group");
         else if(face_=="communities"&&!conversation()){textPurpose_="create-community";emit textRequested("Community name",QString(),100);}else compose();}
     else if(action==Action::ChangeView)compose();

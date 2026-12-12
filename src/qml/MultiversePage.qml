@@ -4,6 +4,9 @@ Item {
     id: root
     required property var shell
     readonly property var model: shell.multiverse
+    property int density: 1
+    property string order: ""
+    Binding { target: root.model; property: "desktopOrder"; value: Theme.desktopProfile ? root.order : "" }
     // Keep the visited route's one active layout across primary-tab switches.
     // Hiding a page must not empty its model and destroy all visible delegates.
     property bool visited: false
@@ -20,22 +23,41 @@ Item {
         visible: Theme.desktopProfile && root.model.route==="games"
         x:14; width:parent.width-x-14; height:64
         Text {
-            width: Math.max(0, parent.width-viewModes.width-(root.pc ? 150 : 16)); elide: Text.ElideRight
+            width: Math.max(0, viewModes.x-12); elide: Text.ElideRight
             text: root.model.collection==="multiverse" ? root.model.systemName : root.model.collectionName
             color:Theme.ink; font.family:Theme.displayFamily; font.pixelSize:30
         }
         Text { y:39; text: root.model.games.length+" games"; color:Theme.muted; font.pixelSize:14 }
         Row {
             id:viewModes; anchors.right:parent.right; anchors.rightMargin:root.pc?150:0; y:7; spacing:4
+            readonly property real available: desktopHeader.width-(root.pc?150:0)
+            DesktopSortButton {
+                objectName:"desktop-library-sort"
+                readonly property var keys: ["title","reverse","platform","recent"]
+                readonly property int index: keys.indexOf(root.order || (root.model.collection==="auto:recent" ? "recent" : "title"))
+                label: ["A–Z","Z–A","Platform","Recent"][index]
+                visible: viewModes.available>570
+                onCycle: root.order=keys[(index+1)%keys.length]
+            }
             Rectangle {
-                visible: desktopHeader.width>790; width: visible ? 130 : 0; height:33; radius:8
+                objectName:"desktop-grid-size"; visible: root.model.viewStyle==="grid" && viewModes.available>635
+                width:55; height:33; radius:8; color:sizeHover.hovered ? Theme.selection : Theme.surface; border.color:Theme.divider
+                MenuGlyph {x:9; y:9; width:15; height:15; glyph:"files-grid"}
+                Text {x:32; anchors.verticalCenter:parent.verticalCenter; text:["S","M","L"][root.density]; font.pixelSize:14; color:Theme.ink}
+                HoverHandler {id:sizeHover; cursorShape:Qt.PointingHandCursor}
+                Accessible.role:Accessible.Button; Accessible.name:"Grid size"
+                Accessible.onPressAction:root.density=(root.density+1)%3
+                TapHandler {onTapped:root.density=(root.density+1)%3}
+            }
+            Rectangle {
+                visible: viewModes.available>785; width: visible ? 130 : 0; height:33; radius:8
                 color:Theme.paper; border.color:Theme.divider
                 MenuGlyph {x:9; y:8; width:16; height:16; glyph:"search"}
                 Text {x:31; width:parent.width-x-8; anchors.verticalCenter:parent.verticalCenter; elide:Text.ElideRight; text:root.model.query || "Find a game"; color:Theme.muted; font.pixelSize:13}
                 TapHandler {onTapped:root.shell.libraryAction("search")}
             }
             Rectangle {
-                visible:desktopHeader.width>900; width:visible ? 110 : 0; height:33; radius:8
+                visible:viewModes.available>925; width:visible ? 110 : 0; height:33; radius:8
                 color:Theme.surface; border.color:Theme.divider
                 Text { anchors.centerIn:parent; text:root.model.filterLabel+"  ⌄"; color:Theme.ink; font.pixelSize:13 }
                 TapHandler {onTapped:root.shell.libraryAction("filter")}
@@ -109,6 +131,7 @@ Item {
             function onScrollRequested(direction) { if (root.takesFocus && browser.visible) browser.scrollDescription(direction) }
         }
         LibraryGrid {
+            density: root.density
             collectionManager: Theme.desktopProfile && root.takesFocus ? root.shell.collectionManager : null
             onContextRequested: gameId => root.shell.pointerGameContext(gameId)
             emptyTitle: browser.emptyTitle; emptyDetail: browser.emptyDetail

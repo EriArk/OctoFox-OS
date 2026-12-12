@@ -85,7 +85,9 @@ QVariantList SocialController::communityRows() const {
         return channels;
     }
     for(const auto& v:snapshot_["communities"].toList()){
-        auto row=v.toMap();row["pinned"]=pinnedCommunities_.contains(row["id"].toString());row["section"]="Communities";guilds.append(row);
+        auto row=v.toMap();
+        if(!peopleFilter_.isEmpty()&&!row["name"].toString().contains(peopleFilter_,Qt::CaseInsensitive))continue;
+        row["pinned"]=pinnedCommunities_.contains(row["id"].toString());row["section"]="Communities";guilds.append(row);
     }
     sortRows(guilds);return guilds;
 }
@@ -93,7 +95,7 @@ QString SocialController::communityTitle() const {
     for(const auto& v:snapshot_["communities"].toList())if(v.toMap()["id"]==communityId_)return v.toMap()["name"].toString();
     return "Communities";
 }
-void SocialController::filterPeople(){textPurpose_="people-filter";emit textRequested(face_=="contacts"?"Find a friend":face_=="groups"?"Find a group":"Find a conversation",peopleFilter_,100);}
+void SocialController::filterPeople(){textPurpose_="people-filter";emit textRequested(face_=="communities"?"Find a community":face_=="contacts"?"Find a friend":face_=="groups"?"Find a group":"Find a conversation",peopleFilter_,100);}
 void SocialController::clearPeopleFilter(){peopleFilter_.clear();focus_=0;emit changed();}
 void SocialController::communityBack(){
     if(communityId_.isEmpty())return;

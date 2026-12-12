@@ -14,6 +14,7 @@
 #include <QIcon>
 #include <QUuid>
 #include "../fixtures/HomeSocialFixture.h"
+#include "../fixtures/BazaarFixture.h"
 #include <memory>
 #include "ChatsSmokeScenario.h"
 #include "../fixtures/crates/CatalogueFixture.h"
@@ -94,8 +95,24 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             capture("apps-search");shell.goToSection("games");break;
         case 386:
             shell.openGamesRootItem("library","_all");shell.multiverse()->setViewStyle("grid");break;
-        case 387:
-            capture("games-grid");drag("grid-game-0","grid-game-2");break;
+        case 387: {
+            capture("games-grid");
+            const auto id=shell.multiverse()->detail()["id"];
+            click("desktop-library-fold",Qt::LeftButton);
+            click("desktop-grid-size",Qt::LeftButton);
+            click("desktop-library-sort",Qt::LeftButton);
+            check(shell.multiverse()->desktopOrder()=="reverse" && shell.multiverse()->detail()["id"]==id,"Sort keeps focused game");
+            *step=450;break;
+        }
+        case 450:
+            check(find("desktop-library-fold") && shell.multiverse()->gridColumns()<7,"Larger desktop grid");
+            capture("games-folded");
+            click("desktop-library-fold",Qt::LeftButton);
+            for(int i=0;i<2;++i)click("desktop-grid-size",Qt::LeftButton);
+            for(int i=0;i<3;++i)click("desktop-library-sort",Qt::LeftButton);
+            break;
+        case 451:
+            *step=388;drag("grid-game-0","grid-game-2");break;
         case 388:
             check(shell.keyboard()->isOpen(),"A pair of games prompts for a collection name");
             shell.keyboard()->insertText("Weekend");shell.keyboard()->pressKey(Qt::Key_Return);break;
@@ -115,6 +132,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             else check(false,"Collection still visible after drop");
             capture("games-collected");shell.multiverse()->setViewStyle("list");break;
         case 392:
+            capture("games-list");check(find("list-favorite-0"),"List favorite available");
             drag("library-list-row-0","library-list-row-1");break;
         case 393:
             check(shell.keyboard()->isOpen(),"List drag");
@@ -230,7 +248,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             trainer::HomeSocialFixture::publish(*social,{{"state","connected"},{"userId","1"},{"name","Player"},
                 {"friends",friends},{"communities",communities},{"lobbyDirectory",QVariantMap{{"rows",rooms}}},
                 {"channel","dm"},{"chats",QVariantList{trainer::HomeSocialFixture::chat("dm","2","Mika")}},
-                {"messages",QVariantList{QVariantMap{{"id","m1"},{"author","2"},{"name","Mika"},{"text","Ready for another round?"}}}}});
+                {"messages",QVariantList{QVariantMap{{"id","m1"},{"author","2"},{"name","Mika"},{"timestamp","2026-12-12T15:20:00Z"},{"text","Ready for another round?"}}}}});
             QTest::mouseMove(window,{10,10});
             break;
         }
@@ -254,13 +272,30 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
         case 355:
             check(shell.social()->lobbyPicker()["choices"].toList().size()==1,"Mode added to proposal strip");
             capture("desktop-picker");shell.social()->lobbyPickerAction("cancel");shell.social()->cancelLobbyDraft();
-            shell.openOnlineFace("bazaar");break;
+            shell.openOnlineFace("bazaar");
+            trainer::BazaarFixture::populate(*shell.bazaar());
+            break;
         case 356:
             capture("desktop-bazaar");
             check(shell.bazaar()->property("galleryColumns").toInt()>=2,"Bazaar gallery");
-            shell.openOnlineFace("chats");shell.selectChatFace("chats");break;
+            shell.bazaar()->focus("room:11");*step=460;break;
+        case 460: {
+            const auto *banner=find("bazaar-official"), *view=find("bazaar-player-grid");
+            check(banner && view && banner->mapToScene({0,banner->height()}).y()<=view->mapToScene({0,0}).y(),"Banner scrolls out with rooms");
+            capture("bazaar-scrolled");shell.bazaar()->focus("official");break;
+        }
+        case 461:
+            if(auto* banner=find("bazaar-official"))check(banner->mapToScene({0,0}).y()>0,"Controller returns to banner");
+            shell.openOnlineFace("chats");shell.selectChatFace("chats");
+            shell.social()->setGameActivity("2",{{"joinable",true},{"game",QVariantMap{{"label","Micro Rally"}}}});
+            *step=357;break;
         case 357:
-            capture("desktop-messages");shell.selectChatFace("contacts");break;
+            capture("desktop-messages");click("conversation-details",Qt::LeftButton);*step=462;break;
+        case 462:
+            check(find("conversation-member-2") && find("message-day-0"),"Friend details and local date");
+            capture("contact-details");click("conversation-side-close",Qt::LeftButton);
+            check(!find("conversation-side"),"Close details");
+            shell.selectChatFace("contacts");*step=358;break;
         case 358:
             check(find("desktop-social-gallery"),"Friends gallery");
             capture("desktop-friends");shell.dispatch(Action::Down);shell.dispatch(Action::Right);break;
@@ -269,7 +304,10 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             shell.dispatch(Action::Left);check(!shell.chatNavigationFocused(),"Move within gallery before leaving it");
             shell.selectChatFace("communities");break;
         case 360:
-            capture("desktop-communities");window->resize(960,540);break;
+            capture("desktop-communities");click("desktop-conversation-search",Qt::LeftButton);
+            shell.keyboard()->insertText("Sunset");shell.keyboard()->pressKey(Qt::Key_Return);
+            check(shell.social()->rows().size()==1,"Filter joined communities");
+            shell.social()->clearPeopleFilter();window->resize(960,540);break;
         case 361:
             check(!find("desktop-social-gallery") && find("social-people") && shell.social()->property("galleryColumns")==1,
                   "Compact layout restores the original list");
@@ -282,12 +320,17 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             check(find("lobby-catalogue") && !shell.social()->myLobbies().isEmpty(),"Browse without leaving the room");
             capture("desktop-lobby-720");shell.openOnlineFace("chats");shell.selectChatFace("groups");
             trainer::HomeSocialFixture::publish(*shell.social(),{{"state","connected"},{"userId","1"},{"channel","group"},
-                {"chats",QVariantList{QVariantMap{{"id","group"},{"kind","groups"},{"name","Weekend crew"}}}},
+                {"chats",QVariantList{QVariantMap{{"id","group"},{"kind","groups"},{"name","Weekend crew"},
+                    {"members",QVariantList{QVariantMap{{"id","2"},{"username","Mika"}},QVariantMap{{"id","3"},{"username","Ren"}}}}}}},
                 {"messages",QVariantList{QVariantMap{{"id","m2"},{"author","2"},{"name","Mika"},{"text","One more race?"}}}}});
             break;
         case 364: {
             check(find("desktop-chat-play"),"Group conversation offers existing Together flow");
-            capture("desktop-groups");shell.selectChatFace("friends");
+            capture("desktop-groups");click("conversation-details",Qt::LeftButton);*step=463;break;
+        }
+        case 463: {
+            check(find("conversation-member-2") && find("conversation-member-3"),"Group roster");
+            capture("group-details");shell.selectChatFace("friends");*step=365;
             auto* social=shell.social();
             social->setSearchKind("people");
             social->editSearch();shell.keyboard()->insertText("Mi");shell.keyboard()->pressKey(Qt::Key_Return);
@@ -335,7 +378,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             trainer::HomeSocialFixture::isolateProvider(*shell.social());
             trainer::HomeSocialFixture::publish(*shell.social(),{{"state","connected"},{"userId","self"},{"name","Player"},{"channel","dm"},
                 {"chats",QVariantList{trainer::HomeSocialFixture::chat("dm","friend","A friend")}},
-                {"messages",QVariantList{QVariantMap{{"id","m1"},{"author","friend"},{"name","A friend"},{"text","Ready for another round?"}}}}});
+                {"messages",QVariantList{QVariantMap{{"id","m1"},{"author","friend"},{"name","A friend"},{"timestamp","2026-12-12T15:20:00Z"},{"text","Ready for another round?"}}}}});
             const std::function<QQuickItem*(QQuickItem*)> find=[&](QQuickItem* item)->QQuickItem* {
                 if(item->objectName()=="online-chat-chats" && item->isVisible())return item;
                 for(auto* child:item->childItems())if(auto* result=find(child))return result;

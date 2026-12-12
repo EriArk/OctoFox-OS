@@ -52,6 +52,8 @@ Item {
     Rectangle { x: root.split; y: 16; width: 1; height: parent.height - 38; color: Theme.ink; opacity: 0.12 }
     LibraryGameList {
         collectionManager: root.collectionManager
+        desktopTools: Theme.desktopLayout && root.favoritesAvailable && root.viewStyle==="list"
+        onFavoriteRequested: gameId => root.favoriteRequested(gameId)
         x: 12; y: 10; width: root.split - 24; height: parent.height - y - 20
         visible: root.viewStyle === "list"
         entries: root.entries; selectionIndex: root.selectionIndex; pageSize: root.listPageSize

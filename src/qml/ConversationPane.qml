@@ -2,6 +2,9 @@ import QtQuick
 
 Item {
     id: root
+    property bool desktopThread: false
+    property bool detailsAvailable: false
+    signal detailsRequested()
     property real messageWidthLimit: width
     required property var social
     readonly property var account: social.account
@@ -25,16 +28,27 @@ Item {
         CapButton {
             id: together; objectName: "desktop-chat-play"
             visible: Theme.desktopLayout && !root.compact && !root.embeddedRoom && !root.social.conversationInfo.guild
-                     && root.account.state==="connected" && chatHeading.width>=485
-            anchors.right: parent.right; anchors.rightMargin: 80; y: 6; width: 134; height: 32
-            claimsFocus: false; textSize: 13; centered: true; label: "Play together"; tint: Theme.yellow
+                     && root.account.state==="connected" && chatHeading.width>=(root.detailsAvailable ? 389 : 485)
+            anchors.right: parent.right; anchors.rightMargin: 80; y: 6; width: root.detailsAvailable && chatHeading.width<485 ? 102 : 134; height: 32
+            claimsFocus: false; textSize: width<120 ? 11 : 13; contentInset:width<120 ? 5 : 13; centered: true; label: "Play together"; tint: Theme.yellow
             onActivated: { root.anchorMenu(this); root.social.together() }
         }
-        Rectangle { width: parent.width-83-(together.visible ? 138 : 0); height: parent.height-2; radius: 7; color: "transparent"; border.width: root.padControl===0?2:0; border.color: Theme.chassis }
+        Rectangle { width: parent.width-83-(together.visible ? together.width+4 : 0); height: parent.height-2; radius: 7; color: "transparent"; border.width: root.padControl===0?2:0; border.color: Theme.chassis }
         AccountAvatar { x: 1; y: 4; width: 34; name: root.social.conversationName; source: root.social.conversationInfo.avatar || "" }
-        Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; x: 47; y: 5; width: parent.width - 112 - (together.visible ? 139 : 0); text: root.social.conversationName; font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink; elide: Text.ElideRight; textFormat: Text.PlainText }
-        Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; x: 47; y: 27; width: parent.width - 112 - (together.visible ? 139 : 0); text: root.account.historyBusy ? "Loading messages..." : root.social.conversationInfo.kind === "groups" ? "Group conversation" : root.social.conversationInfo.guild ? "Community channel" : "Personal conversation"; font.pixelSize: 10; color: Theme.muted; elide: Text.ElideRight; textFormat: Text.PlainText }
-        MouseArea { width: parent.width - 74 - (together.visible ? 144 : 0); height: parent.height; enabled: !root.compact; onClicked: root.social.conversationProfile() }
+        Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; x: 47; y: 5; width: parent.width - (root.detailsAvailable ? 166 : 112) - (together.visible ? together.width+5 : 0); text: root.social.conversationName; font.family: Theme.displayFamily; font.pixelSize: 18; color: Theme.ink; elide: Text.ElideRight; textFormat: Text.PlainText }
+        Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; x: 47; y: 27; width: parent.width - (root.detailsAvailable ? 166 : 112) - (together.visible ? together.width+5 : 0); text: root.account.historyBusy ? "Loading messages..." : root.social.conversationInfo.kind === "groups" ? "Group conversation" : root.social.conversationInfo.guild ? "Community channel" : "Personal conversation"; font.pixelSize: 10; color: Theme.muted; elide: Text.ElideRight; textFormat: Text.PlainText }
+        MouseArea {
+            objectName:"conversation-heading"
+            width: parent.width - 74 - (together.visible ? together.width+10 : 0); height: parent.height; enabled: !root.compact
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.detailsAvailable ? root.detailsRequested() : root.social.conversationProfile()
+        }
+        SocialIconButton {
+            objectName:"conversation-details"; visible:root.detailsAvailable
+            anchors.right: together.visible ? together.left : options.left
+            anchors.rightMargin:together.visible ? 4 : 34; y:6; icon:"info"; label:"Conversation details"
+            onClicked: root.detailsRequested()
+        }
         SocialIconButton { anchors.right: options.left; y: 6; tint: Theme.green; icon: "phone"; label: "Call"
             highlighted: root.padControl===1
             visible: !root.compact && !root.social.conversationInfo.guild
@@ -98,8 +112,16 @@ Item {
             required property var modelData
             required property int index
             readonly property var previous: index > 0 ? root.messageRows[index-1] : null
-            readonly property bool grouped: !!previous && !modelData.system && !previous.system && !!modelData.author && previous.author === modelData.author && !!modelData.timestamp && Math.abs(Date.parse(modelData.timestamp)-Date.parse(previous.timestamp)) < 300000
-            width: log.width; height: content.height + (root.streamChat ? 4 : grouped ? 2 : 12)
+            readonly property string day: root.desktopThread && modelData.timestamp && isFinite(Date.parse(modelData.timestamp))
+                ? Qt.formatDate(new Date(modelData.timestamp),"ddd, d MMM yyyy") : ""
+            readonly property int stampHeight: day && (!previous || !previous.timestamp || day!==Qt.formatDate(new Date(previous.timestamp),"ddd, d MMM yyyy")) ? 28 : 0
+            Text {
+                objectName:"message-day-"+messageRow.index; visible:messageRow.stampHeight>0
+                width:parent.width; height:messageRow.stampHeight; text:messageRow.day; color:Theme.muted; font.pixelSize:12
+                horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
+            }
+            readonly property bool grouped: stampHeight===0 && !!previous && !modelData.system && !previous.system && !!modelData.author && previous.author === modelData.author && !!modelData.timestamp && Math.abs(Date.parse(modelData.timestamp)-Date.parse(previous.timestamp)) < 300000
+            width: log.width; height: stampHeight + content.height + (root.streamChat ? 4 : grouped ? 2 : 12)
             Rectangle { anchors.fill: parent; radius: 5; color: root.social.reading && root.padControl<0 && index === log.currentIndex ? Qt.rgba(Theme.rim.r,Theme.rim.g,Theme.rim.b,.15) : "transparent" }
             function openTools() {
                 if (root.compact || root.readOnlyChat) return
@@ -121,11 +143,11 @@ Item {
                 }
                 onPressAndHold: messageRow.openTools()
             }
-            AccountAvatar { x: 2; y: 6; width: 28; visible: !root.streamChat && !messageRow.grouped && !modelData.system
+            AccountAvatar { x: 2; y: messageRow.stampHeight+6; width: 28; visible: !root.streamChat && !messageRow.grouped && !modelData.system
                 name: modelData.name; source: modelData.avatar || ""
                 MouseArea { anchors.fill: parent; enabled: !root.compact && !root.readOnlyChat; onClicked: root.social.profile(modelData.author) }
             }
-            Column { id: content; x: root.streamChat ? 3 : modelData.system ? 8 : 40; y: root.streamChat ? 0 : messageRow.grouped ? 0 : 5; width: Math.min(root.messageWidthLimit, parent.width - x - 8); spacing: 3
+            Column { id: content; x: root.streamChat ? 3 : modelData.system ? 8 : 40; y: messageRow.stampHeight+(root.streamChat ? 0 : messageRow.grouped ? 0 : 5); width: Math.min(root.messageWidthLimit, parent.width - x - 8); spacing: 3
                 Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; visible: !root.streamChat && !modelData.system && !messageRow.grouped; width: parent.width; text: modelData.name + (modelData.timestamp ? "   " + Qt.formatDateTime(new Date(modelData.timestamp), "ddd HH:mm") : ""); font.pixelSize: 12; font.bold: true; color: Theme.muted; elide: Text.ElideRight; textFormat: Text.PlainText
                     MouseArea { anchors.fill: parent; enabled: !root.compact && !root.readOnlyChat; onClicked: root.social.profile(modelData.author) } }
                 Text { renderType: typeof Text.CurveRendering === "number" ? Text.CurveRendering : Text.QtRendering; width: parent.width; visible: !!modelData.text || modelData.system

@@ -7,8 +7,9 @@ Item {
     required property var entries
     required property int selectionIndex
     required property bool takesFocus
-    readonly property int columns: Theme.desktopLayout ? Theme.fittedColumns(tiles.width, 155) : Math.max(5, Math.min(6, Math.floor(tiles.width / 140)))
-    readonly property int visibleRows: Math.max(2,Math.floor(tiles.height/160))
+    property int density: 1
+    readonly property int columns: Theme.desktopLayout ? Theme.fittedColumns(tiles.width, [125,155,222][density]) : Math.max(5, Math.min(6, Math.floor(tiles.width / 140)))
+    readonly property int visibleRows: Math.max(2,Math.floor(tiles.height/(Theme.desktopLayout ? [128,160,212][density] : 160)))
     signal focusRequested(int index)
     signal contextRequested(string gameId)
     signal activated(int index)
@@ -72,17 +73,17 @@ Item {
             }
             Rectangle {
                 id: frame; objectName: "grid-frame-"+tile.index
-                readonly property real aspect: tile.artwork.screenshot ? Math.max(.1,preview.imageAspect) : 16/9
+                readonly property string picture: Theme.desktopLayout ? (tile.modelData.cover || tile.modelData.screenshot || "") : (tile.artwork.screenshot || "")
+                readonly property real aspect: picture ? Math.max(.1,preview.imageAspect) : 16/9
                 x: (parent.width-width)/2; y: 7+(parent.height-38-height)/2
                 width: Math.min(parent.width-18,Math.max(1,parent.height-46)*aspect+8)
                 height: (width-8)/aspect+8
                 radius: 8; color: Theme.chassisDark
                 border.width: tile.selected ? 2 : 1
-                border.color: tile.selected ? Theme.focusGlow : Theme.rim
+                border.color: tile.selected ? Theme.focusGlow : tileHover.hovered ? Theme.accent : Theme.rim
                 GamePreview {
                     id: preview; objectName: "grid-picture-"+tile.index; anchors.fill: parent; anchors.margins: 4
-                    // Grid explicitly presents screenshots; cover art belongs to Shelves.
-                    picture: tile.artwork.screenshot || ""
+                    picture: frame.picture
                     themedFallback: true; fallbackTitle: tile.modelData.title || ""
                     fallbackArt: tile.modelData.logo || ""
                     playbackAllowed: false
@@ -92,7 +93,7 @@ Item {
             }
             Text {
                 x: 11; y: frame.y+frame.height+5; width: parent.width-22; height: 26
-                text: tile.modelData.title || ""; textFormat: Text.PlainText
+                text: (tile.modelData.title || "")+(Theme.desktopLayout && tile.modelData.platformShort && tile.modelData.platformShort!=="?" ? "  ·  "+tile.modelData.platformShort : ""); textFormat: Text.PlainText
                 font.family: Theme.displayFamily; font.pixelSize: 13; font.bold: tile.selected
                 color: tile.selected ? Theme.ink : Theme.muted
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
@@ -101,6 +102,17 @@ Item {
             MouseArea { anchors.fill: parent; enabled: root.takesFocus; onClicked: root.activated(tile.index) }
             DesktopShortcut { controller: root.collectionManager; itemId: tile.modelData.id || ""; title: tile.modelData.title || "" }
             TapHandler { acceptedButtons: Qt.RightButton; enabled: root.takesFocus; onTapped: root.contextRequested(tile.modelData.id) }
+            HoverHandler { id: tileHover; enabled: Theme.desktopLayout && root.takesFocus }
+            Rectangle {
+                objectName: "grid-play-"+tile.index
+                visible: tileHover.hovered && tile.modelData.playable===true
+                x: frame.x+5; y: frame.y+frame.height-height-5
+                width: 30; height: 30; radius: 15; color: Theme.green; border.color: Theme.chassisDark
+                Text { anchors.centerIn: parent; text: "▶"; font.pixelSize: 14; color: Theme.chassisDark }
+                Accessible.role: Accessible.Button; Accessible.name: "Play "+tile.modelData.title
+                Accessible.onPressAction: root.activated(tile.index)
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.activated(tile.index) }
+            }
             FavoriteStar {
                 objectName: "grid-favorite-"+tile.index
                 x: frame.x+frame.width-width-2; y: frame.y+2
