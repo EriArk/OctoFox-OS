@@ -198,6 +198,42 @@ def shortcut_key(value):
 
 
 class SwayWorkspace:
+    # The shell owns the display profile. Never save it over a desktop layout.
+    single = False
+
+    def set_profile(self, profile):
+        single = profile in ("handheld", "tv")
+        if single == self.single:
+            return
+        self.single = single
+        self.snapshot = None
+        if not single:
+            self.pending_layout.update(self.all())
+
+    @staticmethod
+    def single_command(wid):
+        return f"mark --add _octofox_single_{int(wid)}, fullscreen enable"
+
+    def arrange_single(self, windows):
+        restored = False
+        # A compositor mark survives apps-service reconnects. Leave fullscreen
+        # requested by the app itself untouched when returning to Desktop.
+        for wid, view in windows.items():
+            mark = f"_octofox_single_{int(wid)}"
+            marked = mark in view.get("marks", [])
+            full = bool(view.get("fullscreen_mode"))
+            if not self.single:
+                if marked:
+                    restored = True
+                    restore = "fullscreen disable, " if full else ""
+                    self.request(wid, f"{restore}unmark {mark}")
+                continue
+            if full or not view.get("focused") or not self.ordinary(view):
+                continue
+            if self.is_room(self.locations[wid][0]):
+                self.request(wid, self.single_command(wid))
+        return restored
+
     def __init__(self):
         self.hotkeys = []
         self.event_buffer = b""
@@ -396,6 +432,7 @@ class SwayWorkspace:
             props = view.get("window_properties") or {}
             if (
                 oversized
+                and self.mode == "workspace"
                 and not props.get("transient_for")
                 and props.get("window_role") not in ("dialog", "pop-up")
                 and not visible_system_dialog(view)
@@ -468,6 +505,10 @@ class SwayWorkspace:
     def arrange_new_windows(self, windows):
         previous = getattr(self, "known_windows", None)
         self.known_windows = set(windows)
+        if self.arrange_single(windows):
+            windows = self.all()
+        if self.single:
+            return
         self.fit_windows(windows)
         for wid in self.overlay_rects.keys() - self.known_windows:
             del self.overlay_rects[wid]
@@ -625,11 +666,21 @@ class SwayWorkspace:
             raise ValueError("That window has closed.")
         # Sway makes scratchpad clients floating. Remember the tiled state
         # on the real container, including when Quick Apps initiates the move.
+        switching = action in ("focus", "scratchpad show")
         tile_mark = f"_octofox_tile_{int(window)}"
         if action == "move scratchpad" and view.get("type") == "con":
             action = f"mark --add {tile_mark}, move scratchpad"
         elif action == "scratchpad show" and tile_mark in view.get("marks", []):
             action = f"scratchpad show, floating disable, unmark {tile_mark}, focus"
+        # Switch and expand in the same transaction. A later focus event
+        # covers app-initiated focus changes outside Quick Apps / Alt+Tab.
+        if (
+            self.single
+            and switching
+            and self.ordinary(view)
+            and not view.get("fullscreen_mode")
+        ):
+            action += ", " + self.single_command(window)
         run(f"[con_id={int(window)}] {action}")
         self.snapshot = None
 
@@ -657,7 +708,7 @@ class SwayWorkspace:
             )
         shortcuts = self.preferences.get("shortcuts", {})
         return dict(
-            mode=self.mode,
+            mode="single" if self.single else self.mode,
             hidden=bool(self.hidden),
             activeRoom=active_room,
             roomOutputs=self.room_outputs,
@@ -688,6 +739,7 @@ class SwayWorkspace:
                     if v.get("type") != "floating_con"
                     else "",
                     rect=v.get("rect", {}),
+                    naturalHeight=(v.get("geometry") or {}).get("height", 0),
                     area=self.rooms[self.locations[wid][0]].get("rect", {}),
                     zoom=any(
                         m.startswith("_octofox_zoom_") for m in v.get("marks", [])
@@ -771,7 +823,20 @@ class SwayWorkspace:
 
     def perform(self, op, target="", value=""):
         self.all()
-        if op in ("hide", "restore", "toggle"):
+        if op == "profile" and value in ("handheld", "tv", "desktop"):
+            self.set_profile(value)
+        elif self.single and op in (
+            "mode",
+            "gap",
+            "maximize-focused",
+            "horizontal",
+            "vertical",
+            "float",
+            "maximize",
+            "rule",
+        ):
+            return
+        elif op in ("hide", "restore", "toggle"):
             if op == "toggle":
                 active = any(
                     r["visible"] and self.is_room(r["name"])

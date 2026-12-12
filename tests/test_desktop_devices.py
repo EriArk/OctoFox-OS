@@ -15,6 +15,82 @@ import sway_workspace as workspace
 
 
 class DesktopSettingsTests(unittest.TestCase):
+    def test_fit_is_per_display_and_reversible(self):
+        monitor = dict(name="DP-1", scale=1, height=720)
+        self.assertEqual(devices.fit_scale(monitor), 0.875)
+        self.assertEqual(devices.fit_scale(dict(monitor, height=768)), 0.9375)
+        with self.assertRaises(ValueError):
+            devices.fit_scale(dict(monitor, height=540))
+        guard = Mock()
+        guard.poll.return_value = None
+        with (
+            patch.object(devices, "monitors", return_value=[monitor]),
+            patch.object(devices, "run") as run,
+            patch.object(subprocess, "Popen", return_value=guard) as launch,
+            patch.object(devices, "persist_command") as persist,
+        ):
+            preview = devices.DisplayPreview()
+            preview.apply("DP-1", {"fit": True})
+            run.assert_called_once_with('output "DP-1" scale 0.875')
+            self.assertIn('output "DP-1" scale 1.0', launch.call_args.args[0])
+            preview.finish(False)
+            persist.assert_not_called()
+
+    def test_single_focus_and_restore_are_atomic(self):
+        wm = self.desktop_windows()
+        del wm.request
+        wm.single = True
+        wm.all = Mock(
+            return_value={2: dict(app_id="editor", marks=["_octofox_tile_2"])}
+        )
+        with patch.object(workspace, "run") as run:
+            wm.request(2, "focus")
+            run.assert_called_once_with(
+                "[con_id=2] focus, mark --add _octofox_single_2, fullscreen enable"
+            )
+            wm.request(2, "scratchpad show")
+            run.assert_called_with(
+                "[con_id=2] scratchpad show, floating disable, unmark _octofox_tile_2, focus, mark --add _octofox_single_2, fullscreen enable"
+            )
+
+    def test_profile_overrides_without_rewriting_desktop_preferences(self):
+        for desktop in ("overlay", "workspace"):
+            wm = self.desktop_windows()
+            wm.mode = desktop
+            wm.preferences = {"mode": desktop, "rules": {"editor": "tile"}}
+            windows = {
+                1: dict(app_id="editor", focused=True, type="con"),
+                2: dict(app_id="video", fullscreen_mode=1),
+                3: dict(
+                    app_id="dialog",
+                    focused=True,
+                    window_properties={"transient_for": 1},
+                ),
+                4: dict(app_id="hidden", focused=True),
+            }
+            wm.locations[4] = ("__i3_scratch", "")
+            wm.all = Mock(return_value=windows)
+            wm.perform("profile", value="handheld")
+            wm.arrange_new_windows(windows)
+            wm.request.assert_called_once_with(
+                1, "mark --add _octofox_single_1, fullscreen enable"
+            )
+            windows[1].update(fullscreen_mode=1, marks=["_octofox_single_1"])
+            wm.perform("profile", value="tv")
+            wm.perform(
+                "mode", value="overlay" if desktop == "workspace" else "workspace"
+            )
+            wm.arrange_new_windows(windows)
+            self.assertEqual(wm.request.call_count, 1)
+            wm.perform("profile", value="desktop")
+            wm.arrange_single(windows)
+            wm.request.assert_called_with(
+                1, "fullscreen disable, unmark _octofox_single_1"
+            )
+            self.assertEqual(wm.request.call_count, 2)
+            self.assertEqual(wm.mode, desktop)
+            wm.save.assert_not_called()
+
     def test_display_preview_persists_only_confirmed_keys(self):
         monitor = dict(name="DP-1", scale=2, x=-1920, y=0)
         guard = Mock()
@@ -421,6 +497,7 @@ class DesktopSettingsTests(unittest.TestCase):
 
     def test_oversized_client_falls_back_to_tile_without_reparenting_dialogs(self):
         wm = workspace.SwayWorkspace.__new__(workspace.SwayWorkspace)
+        wm.mode = "workspace"
         area = {"x": 24, "y": 136, "width": 1232, "height": 529}
         wm.rooms = {"2:Apps": {"rect": area}}
         wm.locations = {5: ("2:Apps", "DP-1")}
@@ -437,6 +514,11 @@ class DesktopSettingsTests(unittest.TestCase):
         wm.request.assert_called_once()
         wm.fit_windows({})
         wm.request.reset_mock()
+        wm.mode = "overlay"
+        wm.fit_windows({5: view})
+        wm.request.assert_not_called()
+        wm.fit_windows({})
+        wm.mode = "workspace"
         view["window_properties"] = {"transient_for": 6}
         wm.fit_windows({5: view})
         wm.request.assert_not_called()

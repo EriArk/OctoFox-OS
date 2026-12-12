@@ -42,8 +42,14 @@ Window {
     property bool managingWindows: false
     readonly property bool inWorkspace: shell.primaryId === "apps" && shell.appsFace === "workspace"
     readonly property string desktopMode: shell.apps.workspace.mode || ""
+    // Use the same resolved profile as the shell, including manual overrides and docking.
+    readonly property string windowProfile: desktopMode && shell.apps.ready ? effectiveDisplayProfile : ""
+    onWindowProfileChanged: {
+        if (windowProfile) shell.apps.windowAction("profile", "", windowProfile)
+    }
     onDesktopModeChanged: {
-        if (desktopMode === "workspace" && !inWorkspace) shell.apps.windowAction("hide")
+        if (desktopMode === "workspace" && effectiveDisplayProfile === "desktop" && !inWorkspace)
+            shell.apps.windowAction("hide")
     }
     onInWorkspaceChanged: {
         managingWindows = false

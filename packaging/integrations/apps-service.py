@@ -615,7 +615,7 @@ class WorkspaceService(Service):
         if not windows:
             return
         window = next(iter(windows))
-        if self.windows.mode == 'overlay' and self.windows.hidden:
+        if (self.windows.mode == 'overlay' or self.windows.single) and self.windows.hidden:
             self.windows.group(True)
         if self.windows.locations.get(window, ('',))[0] == '__i3_scratch':
             self.windows.request(window,'scratchpad show')
@@ -635,7 +635,7 @@ class WorkspaceService(Service):
                     if not target.isdecimal() or int(target) not in self.view_keys:
                         raise ValueError("That window has closed.")
                     wid=int(target)
-                    if self.windows.mode == 'overlay' and self.windows.hidden:
+                    if (self.windows.mode == 'overlay' or self.windows.single) and self.windows.hidden:
                         self.windows.group(True)
                     self.windows.perform("focus",target)
                     emit("foreground",id=self.view_keys[wid],pid=self.windows.all().get(wid,{}).get("pid",0))
@@ -650,6 +650,13 @@ class WorkspaceService(Service):
                     self.mirror.start(target,value,self.windows.outputs); self.device_refresh=0
                 elif action=='display-extend':
                     self.mirror.stop(forget=True); self.device_refresh=0
+                elif action=='display-fit':
+                    if self.windows.single or self.windows.mode != 'workspace':
+                        raise ValueError('Switch to Desktop to fit windows.')
+                    if self.mirror.process and not self.mirror.kept: raise ValueError('Confirm the mirror first.')
+                    self.preview.apply(target,{'fit':True})
+                    self.fit_preview=True
+                    self.last_snapshot=None
                 elif action=='display-preview':
                     if self.mirror.process and not self.mirror.kept: raise ValueError('Confirm the mirror first.')
                     self.preview.apply(target,json.loads(value)); self.device_refresh=0
@@ -663,7 +670,10 @@ class WorkspaceService(Service):
                     from desktop_devices import set_input
                     opt,val=json.loads(value)
                     set_input(target,opt,val); self.device_refresh=0
-                else:self.windows.perform(action,target,value)
+                else:
+                    if getattr(self,'fit_preview',False) and (action=='mode' or (action=='profile' and value!='desktop')):
+                        self.preview.finish(False)
+                    self.windows.perform(action,target,value)
             except (ValueError, OSError, subprocess.SubprocessError) as error:
                 emit('workspace-error', message=str(error)[:180])
             return
@@ -708,13 +718,16 @@ class WorkspaceService(Service):
             for key in keys:
                 try:
                     if key=='logout': emit('logout-requested')
-                    elif key=='toggle' and self.windows.mode=='workspace':
+                    elif key=='toggle' and self.windows.mode=='workspace' and not self.windows.single:
                         # Navigate with the shell so tiles never cover other tabs.
                         emit('workspace-toggle')
                     else: self.windows.perform(key)
                 except (ValueError,subprocess.SubprocessError,OSError) as error:
                     emit('workspace-error',message=str(error)[:180])
             windows=self.windows.all()
+        if getattr(self,'fit_preview',False) and not self.preview.active():
+            self.fit_preview=False
+            self.last_snapshot=None
         if windows is getattr(self, 'last_snapshot', None) and not self.pending:
             return
         self.last_snapshot = windows
@@ -723,6 +736,8 @@ class WorkspaceService(Service):
         except (ValueError, OSError, subprocess.SubprocessError) as error:
             emit('workspace-error',message=str(error)[:180])
         layout = self.windows.state()
+        if getattr(self,'fit_preview',False):
+            layout['fitPreview']=True
         if layout != self.last_layout:
             self.last_layout=layout
             emit('workspace', layout=layout)

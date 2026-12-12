@@ -14,6 +14,9 @@ Item {
     readonly property var windows: desktopData.windows || []
     readonly property string room: rooms.includes(desktopData.activeRoom) ? desktopData.activeRoom : rooms[0] || ""
     readonly property var here: windows.filter(w=>w.room===room)
+    readonly property bool fitting: !!desktopData.fitPreview
+    readonly property bool offerFit: Theme.desktopProfile && !fitting && here.some(w =>
+        !w.fullscreen && w.area.height > 0 && w.area.height < 620 && w.naturalHeight > w.area.height)
     readonly property var minimized: windows.filter(w=>w.room==="__i3_scratch")
     readonly property var listed: here.concat(minimized)
     readonly property var active: here.find(w=>w.focused) || here.find(w=>w.lastFocused) || null
@@ -191,13 +194,21 @@ Item {
             Tool { text:"＋"; hint:"New workspace"; tint:Theme.green; Layout.preferredWidth:38; onClicked:root.edit("create",root.room) }
             Tool { glyph:"more"; hint:"Workspace options"; Layout.preferredWidth:38; onClicked:root.options(root.room,mapToItem(root,0,height)) }
             Item { Layout.fillWidth: true; Layout.preferredWidth: 0; Layout.minimumWidth: 1 }
+            Tool {
+                visible: root.offerFit
+                text: "Fit display"; tint: Theme.blue
+                hint: "Preview a smaller scale for this monitor for 15 seconds"
+                onClicked: root.flow.windowAction("display-fit",root.desktopData.roomOutputs[root.room])
+            }
+            Tool { visible: root.fitting; text:"Undo"; onClicked:root.flow.windowAction("display-revert") }
+            Tool { visible: root.fitting; text:"Keep scale"; tint: Theme.green; onClicked:root.flow.windowAction("display-keep") }
             Text {
-                visible: !root.small
+                visible: !root.small && !root.fitting && !root.offerFit
                 text: root.picked ? root.describe(root.picked) : "Auto tiling"
                 color: Theme.muted; font.pixelSize: 13
             }
             Repeater {
-                model: ["horizontal","vertical","float"]
+                model: root.fitting ? [] : ["horizontal","vertical","float"]
                 delegate: Tool {
                     required property string modelData
                     readonly property bool floatKey: modelData==="float"

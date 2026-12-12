@@ -36,6 +36,18 @@ def mode_name(mode):
     return size + (f"@{int(mode['refresh']) / 1000:g}Hz" if mode.get("refresh") else "")
 
 
+SCALES = (0.75, 0.875, 0.9375, 1, 1.125, 1.25, 1.5, 1.75, 2, 2.5, 3, 4)
+
+
+def fit_scale(monitor):
+    # Leave ~624 logical pixels for an app below the standard Workspace chrome.
+    limit = monitor["height"] * monitor["scale"] / 816
+    choices = [s for s in SCALES if s < monitor["scale"] and s <= limit]
+    if not choices:
+        raise ValueError("Use Fullscreen from the window menu for more space.")
+    return max(choices)
+
+
 def monitors():
     return [
         dict(
@@ -97,21 +109,13 @@ class DisplayPreview:
             raise ValueError("This monitor is disconnected.")
         if not isinstance(settings, dict):
             raise ValueError("Invalid monitor settings.")
+        if settings == {"fit": True}:
+            settings = {"scale": fit_scale(monitor)}
         old = []
         new = []
         self.confirmed = {}
         for key, value in settings.items():
-            if key == "scale" and float(value) in (
-                0.75,
-                1,
-                1.25,
-                1.5,
-                1.75,
-                2,
-                2.5,
-                3,
-                4,
-            ):
+            if key == "scale" and float(value) in SCALES:
                 new += ["scale", str(float(value))]
                 old += ["scale", str(float(monitor[key]))]
             elif (

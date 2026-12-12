@@ -1,5 +1,11 @@
 # OctoFox OS — Changelog
 
+## 12 декабря 2026 — окна по профилю экрана, №286
+
+- В OctoFox Desktop профили Handheld и TV скрывают [вкладку Workspace](docs/design/desktop-ux-review/preview-286/hand-apps.png) и показывают [одно приложение на весь экран](docs/design/desktop-ux-review/preview-286/handheld-full.png). При возврате в Desktop восстанавливается выбранный режим окон.
+- В [Workspace на ПК](docs/design/desktop-ux-review/preview-286/desktop-fit.png) для высоких окон на низком экране доступен предпросмотр Fit display. Изменение затрагивает весь выбранный монитор. Без подтверждения масштаб возвращается через 15 секунд.
+- В Overlay крупное окно больше не переходит в плитку из-за запрошенного размера.
+
 ## 12 декабря 2026 — оформление окон на ПК, №286
 
 - В [Overlay](docs/design/desktop-ux-review/preview-286/windows-overlay.png) и [Workspace](docs/design/desktop-ux-review/preview-286/windows-workspace.png) заголовки совместимых GTK-приложений используют цвета корпуса. Активное окно отмечено бирюзовым фоном и золотой линией, соседние окна — мятным фоном.

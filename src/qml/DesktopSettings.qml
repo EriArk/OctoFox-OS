@@ -7,6 +7,7 @@ ScrollView {
     required property var apps
     required property string page
     readonly property bool supported: !!apps.workspace.mode
+    readonly property bool single: !Theme.desktopProfile || apps.workspace.mode==="single"
     readonly property bool overlayMode: apps.workspace.mode==="overlay"
     readonly property var monitors: apps.desktopDevices.monitors || []
     readonly property var mirror: apps.desktopDevices.mirror || ({})
@@ -33,6 +34,7 @@ ScrollView {
             Layout.fillWidth: true; visible: root.supported && root.page==="desktop-windows"
             spacing: 12
             RowLayout {
+                visible: !root.single
                 Layout.fillWidth: true
                 Layout.topMargin: 5
                 spacing: 12
@@ -71,12 +73,13 @@ ScrollView {
             }
             Label {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted
-                text: root.overlayMode
+                text: root.single ? "Apps open full screen. Switch apps in Quick Apps. Window layouts are available in Desktop mode."
+                    : root.overlayMode
                     ? "Drag windows over any tab. Hide or restore them together in Quick Apps."
                     : "Apps open side by side in Apps → Workspace. Switch tabs to put them away."
             }
             RowLayout {
-                visible: !root.overlayMode
+                visible: !root.single && !root.overlayMode
                 Layout.fillWidth: true
                 Label {
                     Layout.fillWidth: true; text: "Tile spacing"; color:Theme.ink
@@ -105,7 +108,7 @@ ScrollView {
                 Layout.fillWidth: true; columns: width>=680 ? 2 : 1
                 columnSpacing: 12; rowSpacing: 8
                 Repeater {
-                    model: (root.apps.workspace.shortcuts || []).filter(s=>!root.overlayMode ||
+                    model: (root.apps.workspace.shortcuts || []).filter(s=>root.single ? ["showDesktop","nextWindow"].includes(s.id) : !root.overlayMode ||
                         !["switchRoom","splitHorizontal","splitVertical"].includes(s.id))
                     delegate: Button {
                         id: capture
@@ -115,7 +118,7 @@ ScrollView {
                         readonly property string chord: recording ? "Press keys…" : modelData.value
                             .replace("Mod4","Super").replace("Mod1","Alt").replace("Control","Ctrl")
                             .replace("space","Space").replace(/\+[a-z]$/, c => c.toUpperCase())
-                        text: ({"showDesktop":root.overlayMode ? "Hide / restore" : "Home / Workspace","switchRoom":"Previous workspace",
+                        text: ({"showDesktop":root.single || root.overlayMode ? "Hide / restore" : "Home / Workspace","switchRoom":"Previous workspace",
                             "float":"Float / tile","fullscreen":"Fullscreen","close":"Close",
                             "maximize":"Maximize","nextWindow":"Next window",
                             "splitHorizontal":"Split left / right","splitVertical":"Split top / bottom"})[modelData.id] || modelData.id
@@ -203,7 +206,7 @@ ScrollView {
             RowLayout {
                 visible: !!root.monitor.name && !root.choosingDisplay
                 ComboBox { model:root.monitor.modes || []; displayText:"Resolution"; onActivated:root.preview("mode",currentText) }
-                ComboBox { model:["0.75","1","1.25","1.5","1.75","2","2.5","3","4"]; displayText:"Output scale"; onActivated:root.preview("scale",Number(currentText)) }
+                ComboBox { model:["0.75","0.875","0.9375","1","1.125","1.25","1.5","1.75","2","2.5","3","4"]; displayText:"Output scale"; onActivated:root.preview("scale",Number(currentText)) }
                 ComboBox { model:["normal","90","180","270"]; displayText:"Rotation"; onActivated:root.preview("transform",currentText) }
             }
             RowLayout { visible:root.monitors.length>1 && !root.choosingDisplay
