@@ -1222,6 +1222,8 @@ if(OCTOFOX_DESKTOP_SESSION AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/octofox-desktop/session" packaging/desktop/start-shell packaging/desktop/start-services packaging/desktop/session-policy packaging/desktop/preview
         DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/octofox-desktop)
     install(FILES packaging/desktop/octofox-portals.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal)
+    install(DIRECTORY packaging/desktop/style DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/octofox-desktop
+        FILES_MATCHING PATTERN "*.css")
     install(FILES packaging/desktop/sway.conf DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/octofox-desktop)
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/octofox-desktop.desktop" DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 endif()

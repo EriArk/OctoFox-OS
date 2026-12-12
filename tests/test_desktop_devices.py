@@ -261,6 +261,47 @@ class DesktopSettingsTests(unittest.TestCase):
         wm.fit_windows({2: window})
         wm.request.assert_called_once()
 
+    def test_native_title_bar_only_for_auto_floated_server_decorations(self):
+        wm = self.desktop_windows()
+        rect = {"x": -1400, "y": 125, "width": 700, "height": 520}
+        for border, marks, fullscreen in [
+            ("csd", ["_octofox_overlay_1"], False),
+            ("none", ["_octofox_overlay_1"], False),
+            ("pixel", [], False),
+            ("pixel", ["_octofox_overlay_1"], True),
+            ("normal", ["_octofox_overlay_1"], False),
+            ("pixel", ["_octofox_overlay_1"], False),
+        ]:
+            view = {
+                "type": "floating_con",
+                "visible": True,
+                "border": border,
+                "shell": "xdg_shell",
+                "marks": marks,
+                "fullscreen_mode": fullscreen,
+                "rect": rect,
+            }
+            wm.request.assert_not_called()
+            wm.fit_windows({1: view})
+        wm.request.assert_not_called()
+        wm.fit_windows({1: {**view, "border": "csd"}})
+        self.assertFalse(wm.border_probes)
+        wm.request.assert_not_called()
+        wm.fit_windows({1: view})
+        with patch.object(
+            workspace.time, "monotonic", return_value=wm.border_probes[1] + 1
+        ):
+            wm.fit_windows({1: view})
+        wm.request.assert_called_once_with(1, "border normal 2")
+        view.update(border="normal")
+        wm.mode = "overlay"
+        wm.all = Mock(return_value={1: view})
+        with patch.object(workspace, "run") as run:
+            wm.change_mode("workspace")
+            run.assert_called_once_with(
+                "[con_id=1] border pixel 2, floating disable, unmark _octofox_overlay_1"
+            )
+
     def test_overlay_mode_save_failure_does_not_move_windows(self):
         wm = self.desktop_windows()
         wm.save.side_effect = OSError("read only")

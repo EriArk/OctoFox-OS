@@ -1,5 +1,10 @@
 # OctoFox OS — Changelog
 
+## 12 декабря 2026 — оформление окон на ПК, №286
+
+- В [Overlay](docs/design/desktop-ux-review/preview-286/windows-overlay.png) и [Workspace](docs/design/desktop-ux-review/preview-286/windows-workspace.png) заголовки совместимых GTK-приложений используют цвета корпуса. Активное окно отмечено бирюзовым фоном и золотой линией, соседние окна — мятным фоном.
+- В Overlay окна Wayland без собственной панели, например терминал Foot, получают заголовок Sway для перетаскивания. Набор штатных кнопок определяет приложение.
+
 ## 12 декабря 2026 — разделение Workspace и Overlay, №286
 
 - Выбор режима находится в [Settings → Desktop & devices → Windows](docs/design/desktop-ux-review/preview-286/overlay-settings.png). Режим можно менять с открытыми приложениями.

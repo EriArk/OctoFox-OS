@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -23,6 +24,39 @@ class DesktopPolicyTests(unittest.TestCase):
         env = patch.dict(os.environ, XDG_CONFIG_HOME=tmp.name, XDG_CACHE_HOME=tmp.name)
         env.start()
         self.addCleanup(env.stop)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Wayland session")
+    def test_session_header_theme_respects_desktop_and_accessibility_overrides(self):
+        session = Path(__file__).resolve().parents[1] / "packaging/desktop/session"
+        for tool in (
+            "sway",
+            "swaymsg",
+            "swayidle",
+            "swaylock",
+            "dbus-update-activation-environment",
+            "gsettings",
+        ):
+            path = self.root / tool
+            body = (
+                'echo "${GTK_THEME:-native}"' if tool == "sway" else 'echo "$CONTRAST"'
+            )
+            path.write_text("#!/bin/sh\n" + body + "\n")
+            path.chmod(0o700)
+        for extra, expected in [
+            ({}, "OctoFox"),
+            ({"OCTOFOX_NATIVE_STYLE": "1"}, "native"),
+            ({"GTK_THEME": "Adwaita:dark"}, "Adwaita:dark"),
+            ({"CONTRAST": "true"}, "native"),
+        ]:
+            env = {
+                "PATH": f"{self.root}:/usr/bin:/bin",
+                "HOME": str(self.root),
+                "DBUS_SESSION_BUS_ADDRESS": "test",
+                **extra,
+            }
+            result = subprocess.check_output(["sh", str(session)], env=env, text=True)
+            self.assertEqual(result.strip(), expected)
+        self.assertFalse(list(self.root.rglob("gtk.css")))
 
     def test_explicit_cache_confirmation_and_changed_cache(self):
         folder = self.root / "thumbnails" / "normal"

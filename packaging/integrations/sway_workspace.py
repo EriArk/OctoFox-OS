@@ -265,7 +265,11 @@ class SwayWorkspace:
         check_at = getattr(self, "geometry_check_at", None)
         if self.snapshot is None or (check_at is not None and now >= check_at):
             tree = ipc("-t", "get_tree")
-            if self.snapshot is not None and tree == self.previous_tree:
+            if (
+                self.snapshot is not None
+                and tree == self.previous_tree
+                and not getattr(self, "border_probes", None)
+            ):
                 self.geometry_check_at = now + 0.6
                 return self.snapshot
             self.previous_tree = tree
@@ -322,6 +326,8 @@ class SwayWorkspace:
         # React to changed Sway snapshots only. Do not loop on a client
         # whose minimum size is larger than the available work area.
         pending = {}
+        probes = {}
+        now = time.monotonic()
         for wid, view in windows.items():
             if (
                 view.get("type") != "floating_con"
@@ -367,6 +373,21 @@ class SwayWorkspace:
                 and natural.get(axis, 0) > area[axis]
                 for axis in ("width", "height")
             )
+            # A newly floated GTK client can still report the tiled pixel
+            # border until its first Wayland configure has been acknowledged.
+            # Recheck on the next geometry poll before adding a server title.
+            if (
+                view.get("border") == "pixel"
+                and view.get("shell") == "xdg_shell"
+                and f"_octofox_overlay_{wid}" in view.get("marks", [])
+                and not zoom
+                and not oversized
+            ):
+                deadline = getattr(self, "border_probes", {}).get(wid, now + 0.5)
+                if now < deadline:
+                    probes[wid] = deadline
+                else:
+                    command = ", ".join(filter(None, ("border normal 2", command)))
             if not command and not oversized:
                 continue
             pending[wid] = (rect, area, zoom)
@@ -391,6 +412,7 @@ class SwayWorkspace:
                 self.request(wid, command)
             except (OSError, ValueError, subprocess.SubprocessError):
                 continue  # Closed or moved to a different output meanwhile.
+        self.border_probes = probes
         self.last_fit = pending
 
     @staticmethod
@@ -518,8 +540,11 @@ class SwayWorkspace:
                         y=rect["y"] - area["y"],
                         area_size=(area["width"], area["height"]),
                     )
+                    border = (
+                        "border pixel 2, " if view.get("border") == "normal" else ""
+                    )
                     placement.append(
-                        f"[con_id={int(wid)}] floating disable, unmark {mark}"
+                        f"[con_id={int(wid)}] {border}floating disable, unmark {mark}"
                     )
             except (OSError, ValueError, subprocess.SubprocessError):
                 continue  # May close or disconnect during placement.

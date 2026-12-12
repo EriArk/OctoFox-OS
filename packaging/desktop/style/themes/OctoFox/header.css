@@ -1,0 +1,73 @@
+/* Native GTK title bars. Leave app content, dialogs' actions and menus alone. */
+@define-color fox_ink #193f3b;
+@define-color fox_paper #fffef9;
+@define-color fox_rim #103f3e;
+@define-color fox_gold #f4cc62;
+
+window.background headerbar {
+  color: @fox_paper;
+  text-shadow: none;
+  background: linear-gradient(to bottom, #287e78, #1b605d);
+  border-color: @fox_rim;
+  box-shadow: inset 0 1px alpha(white, .2), inset 0 -2px @fox_gold;
+}
+window.background headerbar:backdrop {
+  color: @fox_ink;
+  background: linear-gradient(to bottom, #edf6ee, #cee4da);
+  border-color: #81ada3;
+  box-shadow: inset 0 1px alpha(white, .7);
+}
+window.background headerbar .title,
+window.background headerbar .subtitle,
+window.background headerbar windowtitle label {
+  color: inherit;
+  text-shadow: none;
+}
+window.background headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):not(.close):not(.maximize):not(.minimize) {
+  background: alpha(black, .1);
+  border: 1px solid alpha(white, .14);
+  color: @fox_paper;
+  border-radius: 9px;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+window.background headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):not(.close):not(.maximize):not(.minimize):backdrop {
+  background: alpha(white, .37);
+  border-color: alpha(@fox_rim, .14);
+  color: @fox_ink;
+}
+window.background headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):not(.close):not(.maximize):not(.minimize):hover {
+  background: @fox_paper;
+  color: @fox_ink;
+}
+window.background headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):not(.close):not(.maximize):not(.minimize):checked,
+window.background headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):not(.close):not(.maximize):not(.minimize):active {
+  background: @fox_gold;
+  color: @fox_ink;
+}
+window.background headerbar button.titlebutton,
+window.background headerbar windowcontrols button {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+window.background headerbar button.titlebutton,
+window.background headerbar windowcontrols button image {
+  color: @fox_ink;
+  border-radius: 50%;
+  background: @fox_paper;
+  box-shadow: inset 0 1px alpha(white,.6), inset 0 -2px alpha(@fox_rim,.2), 0 1px 2px alpha(black,.18);
+}
+window.background headerbar button.titlebutton.minimize,
+window.background headerbar windowcontrols button.minimize image { background: @fox_gold; }
+window.background headerbar button.titlebutton.maximize,
+window.background headerbar windowcontrols button.maximize image { background: #b4d8a0; }
+window.background headerbar button.titlebutton.close,
+window.background headerbar windowcontrols button.close image { background: #f1a7ac; }
+window.background headerbar button.titlebutton:hover,
+window.background headerbar windowcontrols button:hover image { background: @fox_paper; }
+window.background headerbar button.titlebutton:active,
+window.background headerbar windowcontrols button:active image { box-shadow: inset 0 2px alpha(black,.18); }

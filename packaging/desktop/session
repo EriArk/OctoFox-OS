@@ -13,6 +13,14 @@ export XDG_SESSION_TYPE=wayland
 export XDG_SESSION_DESKTOP=octofox-desktop
 export XDG_CURRENT_DESKTOP=OctoFox:sway
 export XDG_DATA_DIRS="@CMAKE_INSTALL_FULL_DATADIR@:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+# Scope header styling to this compositor and its children. Never write the
+# user's gtk.css, dconf settings or the shared systemd user environment.
+if [ -z "${GTK_THEME+x}" ] && [ "${OCTOFOX_NATIVE_STYLE:-0}" != 1 ] &&
+   [ -r "$session_dir/style/themes/OctoFox/header.css" ] &&
+   [ "$(gsettings get org.gnome.desktop.a11y.interface high-contrast 2>/dev/null || :)" != true ]; then
+    export XDG_DATA_DIRS="$session_dir/style:$XDG_DATA_DIRS"
+    export GTK_THEME=OctoFox
+fi
 export OCTOFOX_DESKTOP_BINDIR="@CMAKE_INSTALL_FULL_BINDIR@"
 export OCTOFOX_DESKTOP_INTEGRATIONS="@CMAKE_INSTALL_FULL_DATADIR@/traineros/integrations"
 export OCTOFOX_DESKTOP_LIBEXEC="$session_dir"
