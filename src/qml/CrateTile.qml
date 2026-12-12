@@ -3,6 +3,8 @@ import QtQuick
 Item {
     id: root
     required property var entry
+    property bool shelf: false
+    property bool lifted: false
     property bool selected: false
     property bool opening: false
     signal activated()
@@ -24,7 +26,17 @@ Item {
         source: "qrc:/crates/low-poly/" + root.artName + ".png"
         sourceSize: Qt.size(512,320)
         fillMode: Image.PreserveAspectFit; asynchronous: true
-        visible: !animationLoader.active || !animationLoader.item
+        visible: (!animationLoader.active || !animationLoader.item) && !lid.visible
+    }
+    Image {
+        id: lid
+        anchors.fill: chest
+        property real frame: root.lifted ? 5 : 0
+        Behavior on frame { enabled: root.shelf && !Theme.reducedMotion; NumberAnimation { duration: 175 } }
+        visible: root.shelf && frame>0
+        source: root.shelf ? "qrc:/crates/low-poly/" + root.artName + "-opening.png" : ""
+        sourceClipRect: Qt.rect(Math.round(frame)*256,0,256,160)
+        fillMode: Image.PreserveAspectFit
     }
     Loader {
         id: animationLoader
@@ -49,8 +61,8 @@ Item {
         height: root.labelHeight - 2
         text: root.entry.title; color: Theme.ink
         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-        font.family: Theme.displayFamily; font.pixelSize: 21; font.weight: Font.Medium
-        fontSizeMode: Text.Fit; minimumPixelSize: 15; elide: Text.ElideRight
+        font.family: Theme.displayFamily; font.pixelSize: root.shelf ? 17 : 21; font.weight: Font.Medium
+        fontSizeMode: Text.Fit; minimumPixelSize: root.shelf ? 12 : 15; elide: Text.ElideRight
     }
     MouseArea { anchors.fill: parent; onClicked: root.activated(); cursorShape: Qt.PointingHandCursor }
     Accessible.role: Accessible.Button

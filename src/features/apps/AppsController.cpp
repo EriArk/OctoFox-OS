@@ -60,7 +60,7 @@ AppsController::~AppsController(){
     if(process_.state()!=QProcess::NotRunning&&!process_.waitForFinished(500)){process_.kill();process_.waitForFinished(500);}
 }
 void AppsController::configure(const QString& directory,const QString& owner) {
-    shipLaunchKey_.clear();preferences_.clear();favorites_.clear();hiddenIds_.clear();appFolders_.clear();leave();
+    shipLaunchKey_.clear();preferences_.clear();favorites_.clear();hiddenIds_.clear();appFolders_.clear();appOrder_.clear();appSort_=0;leave();
     if(!owner.isEmpty()&&!directory.isEmpty()) {
         const auto key=QString::fromLatin1(QCryptographicHash::hash(owner.toUtf8(),QCryptographicHash::Sha256).toHex());
         preferences_=QDir(directory).filePath("apps/"+key+".json");
@@ -71,6 +71,8 @@ void AppsController::configure(const QString& directory,const QString& owner) {
                 const auto object=QJsonDocument::fromJson(file.readAll()).object();
                 if(object["version"].toInt()!=1)status_="Application preferences need recovery.";
                 else {
+                    appSort_=std::clamp(object["appSort"].toInt(),0,2);
+                    for (const auto& id:object["appOrder"].toArray()) if (id.isString()) appOrder_<<id.toString();
                     appFolders_=object["appFolders"].toArray().toVariantList();
                     for(const auto& value:object["favorites"].toArray())favorites_.insert(value.toString());
                     for(const auto& value:object["hidden"].toArray())hiddenIds_.insert(value.toString());
@@ -314,6 +316,48 @@ void AppsController::setDesktopScope(const QString& scope) {
     search_.clear();desktopScope_=scope;scopeFocus_=-1;focus_=0;railFocused_=false;activeFolder_.clear();hidden_=false;
     emit changed();
 }
+bool AppsController::canArrange() const {
+    return desktopNavigation_ && !hidden_ && desktopScope_.isEmpty() && search_.isEmpty()
+        && (activeFolder_.isEmpty() || activeFolder_.startsWith("folder:apps:")) && groupSource_.isEmpty();
+}
+void AppsController::cycleSort() {
+    if (!desktopNavigation_ || desktopScope_=="running" || desktopScope_=="pinned") return;
+    const auto id=selected();
+    const int before=appSort_;
+    appSort_=(appSort_+1)%3;
+    if (!persist(favorites_,hiddenIds_)) appSort_=before;
+    normalize({},id);
+    emit changed();
+}
+void AppsController::moveShortcut(QString source, QString target) {
+    if (!canArrange() || source==target || !eligibleApp(source) || !eligibleApp(target)) return;
+    QStringList order;
+    for (const auto& item:rows()) {
+        const auto row=item.toMap();
+        if (!row["folder"].toBool()) order<<row["id"].toString();
+    }
+    if (!order.contains(source) || !order.contains(target)) return;
+    order.move(order.indexOf(source),order.indexOf(target));
+    const auto before=appOrder_;
+    const auto groups=appFolders_;
+    const int sort=appSort_;
+    appSort_=2;
+    if (activeFolder_.isEmpty()) {
+        for (const auto& id:appOrder_) if (!order.contains(id)) order<<id;
+        appOrder_=order;
+    } else {
+        for (auto& item:appFolders_) {
+            auto group=item.toMap();
+            if (group["id"]!=activeFolder_) continue;
+            for (const auto& id:group["members"].toStringList()) if (!order.contains(id)) order<<id;
+            group["members"]=order;
+            item=group;
+        }
+    }
+    if (!persist(favorites_,hiddenIds_)) { appSort_=sort; appOrder_=before; appFolders_=groups; }
+    normalize({},source);
+    emit changed();
+}
 QVariantList AppsController::rows() const {
     const auto matches=[this](const QVariantMap& row){
         return search_.isEmpty() || row["name"].toString().contains(search_,Qt::CaseInsensitive)
@@ -343,12 +387,21 @@ QVariantList AppsController::rows() const {
             result.append(QVariantMap{{"id","folder:back"},{"name",tr("All applications")},{"icon","go-previous"},{"folder",true},{"folderTitle",folder["name"]}});
         }
     }
+    const auto firstApp=result.size();
     for (const auto& value : catalogue_) {
         const auto row = value.toMap();
         const auto id = row.value("id").toString();
         if (!listedApp(id) || !matches(row)) continue;
         if (desktopScope_.startsWith("category:") && !categoryKeys(row).contains(desktopScope_.mid(9))) continue;
         if (hiddenIds_.contains(id)==hidden_ && (!inside || members.contains(id))) result.append(decorated(row));
+    }
+    if (desktopNavigation_ && appSort_==1) std::reverse(result.begin()+firstApp,result.end());
+    if (desktopNavigation_ && appSort_==2) {
+        const auto& order=inside ? members : appOrder_;
+        QHash<QString,int> rank;
+        for (int i=0;i<order.size();++i) rank.insert(order.at(i),i);
+        const auto index=[&](const QVariant& entry){return rank.value(entry.toMap()["id"].toString(),order.size());};
+        std::stable_sort(result.begin()+firstApp,result.end(),[&](const QVariant& a,const QVariant& b){return index(a)<index(b);});
     }
     return result;
 }
@@ -548,6 +601,13 @@ QVariantList AppsController::menu() const {
         if (activeFolder_.startsWith("folder:apps:"))
             items.append(QVariantMap{{"label",tr("Remove from folder")},{"action","ungroup"}});
     }
+    if (!railFocused_ && canArrange() && eligibleApp(menuId_)) {
+        const auto list=rows();
+        for (int d:{-1,1}) {
+            const auto id=list.value(focus_+d).toMap()["id"].toString();
+            if (eligibleApp(id)) items.append(QVariantMap{{"label",d<0?tr("Move earlier"):tr("Move later")},{"action","move"},{"target",id}});
+        }
+    }
     if (running_.contains(menuId_) && menuId_ != "art.abysstail.octofox.ship-home.desktop"
         && menuId_ != "traineros-pc-installer") {
         for (const auto& entry : catalogue_) {
@@ -566,7 +626,8 @@ QVariantList AppsController::menu() const {
 bool AppsController::persist(const QSet<QString>& favorites,const QSet<QString>& hidden) {
     if(preferences_.isEmpty()) {status_="Choose a Trainer to save application preferences.";return false;}
     QDir().mkpath(QFileInfo(preferences_).absolutePath());QSaveFile file(preferences_);
-    const auto bytes=QJsonDocument(QJsonObject{{"version",1},{"favorites",QJsonArray::fromStringList(favorites.values())},{"hidden",QJsonArray::fromStringList(hidden.values())},{"appFolders",QJsonArray::fromVariantList(appFolders_)}}).toJson();
+    const auto bytes=QJsonDocument(QJsonObject{{"version",1},{"favorites",QJsonArray::fromStringList(favorites.values())},{"hidden",QJsonArray::fromStringList(hidden.values())},{"appFolders",QJsonArray::fromVariantList(appFolders_)},
+        {"appSort",appSort_},{"appOrder",QJsonArray::fromStringList(appOrder_)}}).toJson();
     if(bytes.size()>1024*1024||!file.open(QIODevice::WriteOnly)||file.write(bytes)!=bytes.size()||!file.commit()){status_="Could not save application preferences. Your previous settings are unchanged.";return false;}
     favorites_=favorites;hiddenIds_=hidden;status_.clear();return true;
 }
@@ -601,6 +662,13 @@ void AppsController::menuAction(int index) {
     }
     else if(index==1){if(!hidden.remove(menuId_))hidden.insert(menuId_);persist(favorites,hidden);}
     else if(index==2){showHidden();return;}
+    else if (menu().value(index).toMap()["action"]=="move") {
+        const auto target=menu().value(index).toMap()["target"].toString();
+        const auto source=menuId_;
+        menuId_.clear();
+        moveShortcut(source,target);
+        return;
+    }
     else if (menu().value(index).toMap()["action"]=="group") {
         groupSource_=menuId_; menuId_.clear(); activeFolder_.clear(); desktopScope_.clear(); search_.clear();
         normalize({},groupSource_); emit changed(); return;
@@ -646,10 +714,11 @@ void AppsController::dispatch(Action action,bool quick) {
         if (action==Action::Back && !search_.isEmpty()) {applySearch({});return;}
         if(scopeFocus_>=0) {
             if(action==Action::Up)scopeFocus_=std::max(0,scopeFocus_-1);
-            else if(action==Action::Down)scopeFocus_=std::min(4+int(categories().size()),scopeFocus_+1);
+            else if(action==Action::Down)scopeFocus_=std::min(5+int(categories().size()),scopeFocus_+1);
             else if(action==Action::Confirm){
                 if(scopeFocus_==4)editSearch();
-                else if(scopeFocus_>4)setDesktopScope(categories().value(scopeFocus_-5).toMap()["id"].toString());
+                else if(scopeFocus_==5)cycleSort();
+                else if(scopeFocus_>5)setDesktopScope(categories().value(scopeFocus_-6).toMap()["id"].toString());
                 else if(scopeFocus_==3){if(!hidden_)showHidden();}
                 else {
                     const auto choice=scopeFocus_;
@@ -659,13 +728,15 @@ void AppsController::dispatch(Action action,bool quick) {
                 scopeFocus_=-1;
             }
             else if(action==Action::Right || action==Action::Back)scopeFocus_=-1;
+            if (scopeFocus_==5 && (desktopScope_=="running" || desktopScope_=="pinned"))
+                scopeFocus_=action==Action::Up || categories().isEmpty() ? 4 : 6;
             emit changed();return;
         }
         if(action==Action::Left && focus_%std::max(1,gridColumns_)==0){
             scopeFocus_=hidden_?3:desktopScope_=="pinned"?2:desktopScope_=="running"?1:0;
             if (desktopScope_.startsWith("category:")) {
                 const auto sections=categories();
-                for(int i=0;i<sections.size();++i)if(sections[i].toMap()["id"]==desktopScope_)scopeFocus_=5+i;
+                for(int i=0;i<sections.size();++i)if(sections[i].toMap()["id"]==desktopScope_)scopeFocus_=6+i;
             }
             emit changed();return;
         }

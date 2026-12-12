@@ -45,8 +45,8 @@ Item {
             C.ScrollBar.vertical: C.ScrollBar {}
             function reveal() {
                 const index=root.flow.scopeFocus
-                if (index===4) return
-                const item=links.itemAt(index>4 ? index-1 : index)
+                if (index===4 || index===5) return
+                const item=links.itemAt(index>5 ? index-2 : index)
                 if (!item) return
                 const top=nav.y+item.y
                 if (top<contentY) contentY=top
@@ -66,7 +66,7 @@ Item {
                     width:nav.width; height:index<4 ? 40 : 34; radius:8
                     readonly property bool chosen: root.flow.hiddenView ? modelData.id==="hidden" : root.flow.desktopScope===modelData.id
                     color:chosen ? Theme.selection : hover.hovered ? Qt.alpha(Theme.accent,.07) : "transparent"
-                    border.width:root.flow.scopeFocus===(index<4 ? index : index+1) ? 2 : 0; border.color:Theme.focusGlow
+                    border.width:root.flow.scopeFocus===(index<4 ? index : index+2) ? 2 : 0; border.color:Theme.focusGlow
                     MenuGlyph {x:10; anchors.verticalCenter:parent.verticalCenter; width:20; height:20; glyph:navRow.modelData.icon}
                     Text {x:40; anchors.verticalCenter:parent.verticalCenter; width: parent.width-x-38; elide: Text.ElideRight; text:navRow.modelData.name; font.pixelSize:15; color:Theme.ink}
                     Text {anchors.right:parent.right; anchors.rightMargin:10; anchors.verticalCenter:parent.verticalCenter; text:navRow.modelData.id==="running" ? root.runningRows.length : navRow.modelData.id==="pinned" ? root.pinnedRows.length : navRow.modelData.count || ""; color:Theme.muted; font.pixelSize:13}
@@ -81,7 +81,15 @@ Item {
     Item {
         id:heading
         visible:root.desktop; x:rail.x+rail.width+24; y:5; width:root.width-x-22; height:66
-        Text { width:parent.width-265; elide:Text.ElideRight; textFormat:Text.PlainText; text:root.section; font.family:Theme.displayFamily; font.pixelSize:30; color:Theme.ink }
+        DesktopSortButton {
+            id: sortControl; objectName: "desktop-app-sort"
+            anchors.right: parent.right; anchors.rightMargin: 255; y: 5
+            visible: root.flow.desktopScope!=="running" && root.flow.desktopScope!=="pinned"
+            selected: root.flow.scopeFocus===5
+            label: ["A–Z", "Z–A", "Manual"][root.flow.appSort]
+            onCycle: root.flow.cycleSort()
+        }
+        Text { width:parent.width-265-(sortControl.visible ? sortControl.width+10 : 0); elide:Text.ElideRight; textFormat:Text.PlainText; text:root.section; font.family:Theme.displayFamily; font.pixelSize:30; color:Theme.ink }
         Rectangle {
             objectName: "desktop-app-search"
             anchors.right: parent.right; y: 4; width: 245; height: 36; radius: 10
@@ -100,6 +108,7 @@ Item {
         Text {
             readonly property int count: root.desktop && root.active ? root.flow.rows.filter(row => !row.folder).length : 0
             y: 40; text: count + (count === 1 ? " application" : " applications")
+                + (root.flow.appSort===2 && root.flow.canArrange ? "   ·   Drag to reorder" : "")
             font.pixelSize: 14; color: Theme.muted
         }
     }
@@ -171,7 +180,8 @@ Item {
                 color: Theme.muted; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter
             }
             DesktopShortcut {
-                controller: root.desktop && !root.flow.hiddenView && (!modelData.folder || modelData.id.startsWith("folder:apps:")) ? root.flow : null
+                controller: root.desktop && !root.flow.hiddenView && (root.flow.appSort!==2 || root.flow.canArrange) && (!modelData.folder || modelData.id.startsWith("folder:apps:")) ? root.flow : null
+                arrange: root.flow.appSort===2 && root.flow.canArrange
                 itemId: modelData.id; title: modelData.name; application: true; folder: !!modelData.folder
             }
             MouseArea {

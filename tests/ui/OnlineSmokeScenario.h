@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QImage>
 #include <QFile>
+#include <QSysInfo>
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QMouseEvent>
@@ -55,6 +56,10 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             check(card,"Context card "+name);
             if(card)check(QRectF(0,0,window->width(),window->height()).contains(card->mapRectToScene(card->boundingRect())),"Bounds "+name);
             capture("context-"+name);
+        };
+        const auto checkGallery=[&](int count) {
+            const auto* grid=find("desktop-crate-gallery");
+            check(grid && grid->property("count").toInt()==count,"Rendered catalogue count "+QString::number(count));
         };
         const auto drag=[&](QString from,QString to) {
             auto* start=find(from);auto* end=find(to);
@@ -127,6 +132,84 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             check(shell.keyboard()->isOpen(),"Wheel drag");
             shell.keyboard()->cancel();shell.collectionManager()->close();
             check(shell.collectionManager()->definitions().size()==1,"Cancelled gestures preserve collections");break;
+        case 398:
+            shell.openAppsFace("crates");break;
+        case 399:
+            check(shell.crates()->desktopBrowse() && shell.crates()->focusIndex()==0,"Desktop shelf");
+            capture("crates-shelf");
+            click("crate-tile-games",Qt::LeftButton);break;
+        case 400:
+            check(shell.crates()->focusIndex()==2,"In-place switch");
+            click("crate-project-1",Qt::LeftButton);break;
+        case 401:
+            check(shell.crates()->detailOpen(),"Project open");capture("crates-detail");
+            click("desktop-crate-image",Qt::LeftButton);break;
+        case 402:
+            check(shell.crates()->expanded(),"Fullscreen screenshot");capture("crates-gallery");
+            shell.dispatch(Action::Back);break;
+        case 403:
+            check(!shell.crates()->expanded() && shell.crates()->detailOpen(),"Back to details");
+            shell.dispatch(Action::Back);break;
+        case 404:
+            check(shell.crates()->projectIndex()==1 && !shell.crates()->detailOpen(),"Restore grid selection");
+            click("desktop-crate-sort",Qt::LeftButton);break;
+        case 405:
+            check(shell.crates()->sortMode()==1,"Alphabetical projects");
+            click("desktop-crate-search",Qt::LeftButton);break;
+        case 406:
+            check(shell.keyboard()->isOpen(),"Search keyboard");
+            shell.keyboard()->insertText("rally");shell.keyboard()->pressKey(Qt::Key_Return);break;
+        case 407:
+            check(shell.crates()->projectCount()==1 && shell.crates()->project()["id"]=="micro-rally","Filter catalogue");
+            checkGallery(1);capture("crates-search");window->resize(1200,675);break;
+        case 408:
+            click("crate-tile-apps",Qt::LeftButton);break;
+        case 409:
+            check(shell.crates()->query().isEmpty() && shell.crates()->focusIndex()==3,"Fresh crate");
+            checkGallery(shell.crates()->projectCount());capture("crates-small");*step=414;break;
+        case 410:
+            click("desktop-app-sort",Qt::LeftButton);break;
+        case 411:
+            check(shell.apps()->appSort()==1,"Reverse apps");
+            click("desktop-app-sort",Qt::LeftButton);break;
+        case 412:
+            drag("app-cell-0","app-cell-2");break;
+        case 413:
+            check(shell.apps()->appSort()==2 && shell.apps()->rows().at(2).toMap()["name"]=="Calculator"
+                && !shell.keyboard()->isOpen(),"Manual order, no folder");
+            capture("apps-manual");click("desktop-app-sort",Qt::LeftButton);*step=381;break;
+        case 414: {
+            const auto dir=appState->path()+"/crate-store";
+            QDir().mkpath(dir+"/active");
+            for (const auto& id:QStringList{"micro-rally","pocket-golf"}) {
+                QFile receipt(dir+"/active/"+id+".json");
+                check(receipt.open(QIODevice::WriteOnly),"Isolated Crates receipt");
+                receipt.write(QJsonDocument(QJsonObject{{"id",id},{"kind","game"},{"version","1.0"}}).toJson());
+            }
+            auto* jobs=shell.crates()->installer();
+            jobs->configure("/not-executed",{},dir);
+            auto arch=QSysInfo::currentCpuArchitecture();
+            if (arch=="arm64") arch="aarch64";
+            jobs->useCatalogue({QVariantMap{{"id","micro-rally"},{"version","2.0"},{"compatibility","untested"},{"architecture",arch}}},{});
+            jobs->setOnline(true);
+            break;
+        }
+        case 415:
+            click("desktop-crate-installed",Qt::LeftButton);break;
+        case 416:
+            check(shell.crates()->projectCount()==2 && shell.crates()->section()=="installed","Installed receipts");
+            window->resize(1440,850);break;
+        case 417:
+            checkGallery(2);capture("crates-installed");
+            click("desktop-crate-updates",Qt::LeftButton);break;
+        case 418:
+            check(shell.crates()->projectCount()==1 && shell.crates()->section()=="updates","Update membership");
+            checkGallery(1);click("desktop-crate-all",Qt::LeftButton);break;
+        case 419:
+            check(shell.crates()->updatePrompt(),"Untested update requires confirmation");
+            shell.crates()->confirmUpdates(false);
+            check(shell.crates()->installer()->tasks().isEmpty(),"Cancel queued nothing");
+            break;
         case 350: {
             window->resize(1440,900);
             auto* social=shell.social();
@@ -729,7 +812,7 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             apps->accept({{"event","catalogue"},{"rows",rows}});apps->accept({{"event","ready"}});
             for(int i=0;i<4;++i){apps->options(i);apps->menuAction(0);}
             apps->accept({{"event","state"},{"running",QJsonArray{"folder","accessories-text-editor","utilities-terminal"}}});
-            if(shortcuts)*step=381;else if(pointerOnly)*step=281;else shell.toggleQuickApps();break;
+            if(shortcuts)*step=410;else if(pointerOnly)*step=281;else shell.toggleQuickApps();break;
         }
         case 246: {
             auto dock=window->findChild<QQuickItem*>("quick-apps-drawer");

@@ -15,7 +15,7 @@ Item {
     onActiveChanged: if(!active) flow.leave()
     Binding { target: root.flow; property: "reducedMotion"; value: Theme.reducedMotion }
     readonly property bool desktop: Theme.desktopLayout
-    readonly property var updates: desktop && visible ? flow.availableUpdates : []
+    Binding { target: root.flow; property: "desktopBrowse"; value: root.desktop }
     readonly property real gutter: 12
     readonly property real sideMargin: 27
     readonly property real innerWidth: width-2*sideMargin
@@ -23,7 +23,7 @@ Item {
     readonly property real usableHeight: height-headerHeight-30
     readonly property int columns: Theme.desktopLayout ? Math.min(6,Math.max(3,Math.floor((innerWidth+gutter)/185))) : 3
     readonly property real tileHeight: Theme.desktopLayout ? Math.min(225,(usableHeight-gutter)/Math.ceil(flow.crates.length/columns)) : (usableHeight-gutter)/2
-    Binding { target: root.flow; property: "columns"; value: root.desktop ? 1 : root.columns }
+    Binding { target: root.flow; property: "columns"; value: root.desktop ? 6 : root.columns }
     Item {
         visible: !root.desktop && !flow.opened
         x: root.sideMargin; y: 3; width: root.innerWidth; height: root.height-3
@@ -47,49 +47,20 @@ Item {
             }
         }
     }
-    Rectangle {
-        id:rail; visible:root.desktop
-        x:12; y:3; width:Math.min(255,root.width*.22); height:root.height-y-Theme.adventureTabHeight
-        radius:12; color:Theme.surface; border.color:Theme.divider
-        Text {x:18; y:14; text:"Crates"; font.family:Theme.displayFamily; font.pixelSize:25; color:Theme.ink}
-        Column {
-            x:8; y:60; width:parent.width-16; spacing:4
-            Repeater {
-                model:root.desktop ? root.flow.crates : []
-                Rectangle {
-                    id:category; required property int index; required property var modelData
-                    width:parent.width; height:Math.max(34,Math.min(54,(rail.height-175)/6-4)); radius:8
-                    color:index===root.flow.focusIndex ? Theme.selection : mouse.hovered ? Qt.alpha(Theme.accent,.07) : "transparent"
-                    Image {x:5; anchors.verticalCenter:parent.verticalCenter; width:46; height:parent.height-4; fillMode:Image.PreserveAspectFit; asynchronous:true
-                        source:"qrc:/crates/low-poly/"+["new","workshop","adventure","arcade","strategy","tools"][category.modelData.art]+".png"}
-                    Text {x:58; width:parent.width-x-5; anchors.verticalCenter:parent.verticalCenter; text:category.modelData.title; font.family:Theme.displayFamily; font.pixelSize:16; color:Theme.ink; elide:Text.ElideRight}
-                    HoverHandler{id:mouse}
-                    function choose(){if(root.flow.detailOpen || root.flow.updatePrompt)return; if(root.flow.opened)root.flow.back();root.flow.select(index)}
-                    TapHandler { onTapped:category.choose() }
-                    Accessible.role:Accessible.PageTab; Accessible.name:modelData.title; Accessible.selected:index===root.flow.focusIndex; Accessible.onPressAction:choose()
-                }
-            }
-        }
-        Rectangle {x:14; width:parent.width-28; height:1; anchors.bottom:parent.bottom; anchors.bottomMargin:88; color:Theme.divider}
-        Column {
-            x:18; anchors.bottom:parent.bottom; anchors.bottomMargin:14; spacing:5
-            Text {text:"Your collection"; font.family:Theme.displayFamily; font.pixelSize:17; color:Theme.ink}
-            Text {text:root.flow.installedCount+" installed"; color:Theme.muted; font.pixelSize:14}
-            Text {text:root.flow.syncStatus || (root.updates.length ? root.updates.length+" updates available" : "No updates listed"); color:Theme.muted; font.pixelSize:13}
-        }
-    }
-    Rectangle {
-        id:updateBar; visible:root.desktop && root.updates.length>0
-        x:rail.x+rail.width+18; y:3; width:parent.width-x-12; height:64; radius:10; color:Theme.selection
-        Text {x:15; y:8; text:root.updates.length===1?"1 update available":root.updates.length+" updates available"; color:Theme.ink; font.family:Theme.displayFamily; font.pixelSize:19}
-        Text {x:15; y:37; width:parent.width-x-170; text:root.updates.map(p=>p.title+" "+p.version).join(" · "); color:Theme.muted; elide:Text.ElideRight; font.pixelSize:13}
-        CapButton {anchors.right:parent.right; anchors.rightMargin:12; anchors.verticalCenter:parent.verticalCenter; width:130; height:34; label:"Update all"; tint:Theme.green; centered:true; onActivated:root.flow.updateAll()}
+    Loader {
+        anchors.fill: parent
+        active: root.visible && !root.desktop && root.flow.opened
+        sourceComponent: CratesCataloguePage { flow: root.flow; active: root.active }
     }
     Loader {
-        anchors.fill:parent; anchors.leftMargin:root.desktop ? rail.x+rail.width+8 : 0; anchors.topMargin:updateBar.visible ? 76 : 0; anchors.bottomMargin:root.desktop ? Theme.adventureTabHeight : 0; active:root.visible && (root.desktop || root.flow.opened)
-        sourceComponent: CratesCataloguePage {
+        anchors.fill: parent
+        anchors.leftMargin: 23; anchors.rightMargin: 23
+        anchors.bottomMargin: Theme.adventureTabHeight+5
+        active: root.visible && root.desktop
+        sourceComponent: DesktopCrates {
+            flow: root.flow
             onPointerProject: (id, point) => root.pointerTarget={id:id,origin:point}
-            desktopBrowse:root.desktop; flow: root.flow; active: root.active }
+        }
     }
     Rectangle {
         anchors.fill: parent; visible: root.flow.updatePrompt; color: Theme.surfaceColor("#55000000"); z: 5

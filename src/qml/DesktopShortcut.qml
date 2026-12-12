@@ -6,6 +6,7 @@ DropArea {
     required property var controller
     required property string itemId
     property string title: ""
+    property bool arrange: false
     property bool application: false
     property bool collection: false
     property bool folder: false
@@ -20,7 +21,8 @@ DropArea {
         if (!drop.source || drop.source.controller !== controller || drop.source.itemId === itemId) return
         const source = drop.source.itemId
         drop.acceptProposedAction()
-        if (application) Qt.callLater(controller.groupApps, source, itemId)
+        if (arrange && !folder) Qt.callLater(controller.moveShortcut, source, itemId)
+        else if (application) Qt.callLater(controller.groupApps, source, itemId)
         else Qt.callLater(controller.dropGame, source, itemId, collection)
     }
     Rectangle {

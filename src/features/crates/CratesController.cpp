@@ -29,7 +29,10 @@ void regroupLegacyCatalogue(CratesCatalogue& catalogue,const QStringList& gaming
 }
 }
 CratesController::CratesController(QObject* parent):QObject(parent) {
-    connect(&installer_,&CratesInstaller::changed,this,[this]{emit projectChanged();emit changed();});
+    connect(&installer_,&CratesInstaller::changed,this,[this]{
+        if (desktop_ && !section_.isEmpty()) { refreshView(); return; }
+        emit projectChanged();emit changed();
+    });
     QFile data(":/crates/showcase.json");
     if(data.open(QIODevice::ReadOnly))crates_=QJsonDocument::fromJson(data.readAll()).array().toVariantList();
     QFile catalogue(":/crates/catalogue.json");
@@ -110,23 +113,28 @@ bool CratesController::applyCatalogue(const QJsonObject& response){
     const auto crateId=current()["id"].toString(),projectId=project()["id"].toString();
     // The server supplies projects and packages, not replacement navigation labels.
     focus_=std::max(0,int(currentIds.indexOf(crateId)));catalogue_=std::move(next);
-    if(detailOpen_&&!catalogue_.contents.value(crateId).contains(projectId))closeDetail();
+    desktopIds_.reset();
+    if(detailOpen_ && !projectIds().contains(projectId)) closeDetail();
+    if (detailOpen_) { actionsOpen_=confirmRemove_=false; pendingVersion_.clear(); }
     screenshotIndex_=0;
     installer_.useCatalogue(response["packages"].toArray().toVariantList(),catalogueCache_+"/current.json");
-    emit catalogueChanged();emit projectChanged();emit changed();return true;
+    refreshView();return true;
 }
 void CratesController::select(int index) {
     if(opened_ || opening() || index<0 || index>=crates_.size() || focus_==index)return;
-    focus_=index;emit catalogueChanged();emit projectChanged();emit changed();
+    if (desktop_) {section_.clear();query_.clear();}
+    focus_=index;refreshView();
 }
 void CratesController::open(int index,bool reducedMotion) {
     if(opened_ || index<0 || index>=crates_.size())return;
     // A restored Crates root stays offline at boot. Opening its first crate is
     // also an explicit user entry, without requiring a detour to another tab.
     enter();
+    if (desktop_ && focus_==index) {opened_=true;emit changed();return;}
+    if (desktop_) {section_.clear();query_.clear();reducedMotion=true;}
     if(opening()){opening_.stop();opened_=true;}
     else {focus_=index;if(reducedMotion||reducedMotion_)opened_=true;else opening_.start(210);}
-    emit catalogueChanged();emit projectChanged();emit changed();
+    refreshView();
 }
 bool CratesController::loadCatalogue(const QByteArray& data) {
     QStringList ids;for(const auto& crate:crates_)ids<<crate.toMap()["id"].toString();
@@ -135,15 +143,102 @@ bool CratesController::loadCatalogue(const QByteArray& data) {
         if(!CratesCatalogue::read(data,legacyCrateIds,next))return false;
         regroupLegacyCatalogue(next,catalogue_.contents.value("game-tools"));
     }
-    catalogue_=std::move(next);closeDetail();emit catalogueChanged();emit projectChanged();emit changed();return true;
+    catalogue_=std::move(next);closeDetail();refreshView();return true;
 }
-int CratesController::projectCount() const {return catalogue_.contents.value(current()["id"].toString()).size();}
+void CratesController::refreshView() {
+    // QML may read projects synchronously during catalogueChanged.
+    desktopIds_.reset();
+    emit catalogueChanged();
+    emit projectChanged();
+    emit changed();
+}
+void CratesController::setDesktopBrowse(bool value) {
+    if (desktop_==value) return;
+    // Resizing across the compact breakpoint must not dismiss an open project.
+    if (!section_.isEmpty()) {
+        const auto id=detailOpen_ ? detailId_ : projectIds().value(projectIndex());
+        const auto crate=std::find_if(crates_.cbegin(),crates_.cend(),[&](const QVariant& row){
+            return catalogue_.contents.value(row.toMap()["id"].toString()).contains(id);
+        });
+        if (crate!=crates_.cend()) {
+            focus_=int(crate-crates_.cbegin());
+            selectedProjects_[current()["id"].toString()]=id;
+        } else {closeDetail();opened_=false;}
+    }
+    desktop_=value;section_.clear();query_.clear();sort_=0;expanded_=false;
+    if (opening()) {opening_.stop();opened_=true;}
+    emit desktopChanged();
+    refreshView();
+}
+void CratesController::setExpanded(bool value) {
+    value=value && desktop_ && detailOpen_ && !actionsOpen_;
+    if (expanded_!=value) {expanded_=value;emit changed();}
+}
+void CratesController::browse(int index,const QString& section) {
+    if (!desktop_ || detailOpen_ || updatePrompt_ || index<0 || index>=crates_.size()) return;
+    if (!section.isEmpty() && section!="installed" && section!="updates") return;
+    enter();
+    opening_.stop(); opened_=false;
+    focus_=index; section_=section;query_.clear();
+    refreshView();
+}
+void CratesController::cycleSort() {
+    if (!desktop_ || detailOpen_ || updatePrompt_) return;
+    sort_=(sort_+1)%3;
+    refreshView();
+}
+void CratesController::editSearch() {
+    if (desktop_ && !detailOpen_ && !updatePrompt_) emit searchRequested(query_);
+}
+void CratesController::applySearch(QString text) {
+    if (!desktop_ || detailOpen_ || updatePrompt_) return;
+    query_=text.trimmed().left(100);
+    refreshView();
+}
+QString CratesController::selectionKey() const {
+    return section_.isEmpty()?current()["id"].toString():"collection:"+section_;
+}
+QVariantMap CratesController::metadata(const QString& id) const {
+    if (catalogue_.projects.contains(id)) return catalogue_.projects.value(id);
+    if (desktop_ && !id.isEmpty()) {
+        for (const auto& receipt:installer_.installed()) {
+            const auto item=receipt.toMap();
+            if (item["id"]==id) return {{"id",id},{"title",item.value("title",id)},{"kind",item["kind"]}};
+        }
+    }
+    return {};
+}
+QStringList CratesController::projectIds() const {
+    if (desktop_ && desktopIds_) return *desktopIds_;
+    auto ids=catalogue_.contents.value(current()["id"].toString());
+    if (!desktop_) return ids;
+    if (!section_.isEmpty()) {
+        ids.clear();
+        const auto records=section_=="updates" ? availableUpdates() : installer_.installed();
+        for (const auto& entry:records) ids<<entry.toMap()["id"].toString();
+        ids.removeDuplicates();
+    }
+    if (!query_.isEmpty()) ids.removeIf([this](const QString& id) {
+        const auto row=metadata(id);
+        for (const auto key:{"title","creator","kind","summary"})
+            if (row[key].toString().contains(query_,Qt::CaseInsensitive)) return false;
+        return true;
+    });
+    if (sort_) std::stable_sort(ids.begin(),ids.end(),[this](const QString& a,const QString& b){
+        const int cmp=QString::localeAwareCompare(metadata(a)["title"].toString(),metadata(b)["title"].toString());
+        return cmp==0 ? a<b : sort_==2 ? cmp>0 : cmp<0;
+    });
+    desktopIds_=ids;
+    return ids;
+}
+int CratesController::projectCount() const {return projectIds().size();}
 int CratesController::projectIndex() const {
-    const auto id=current()["id"].toString();
-    return std::max(0,int(catalogue_.contents.value(id).indexOf(selectedProjects_.value(id))));
+    return std::max(0,int(projectIds().indexOf(selectedProjects_.value(selectionKey()))));
 }
 QVariantMap CratesController::project() const {
-    auto out=catalogue_.projects.value(catalogue_.contents.value(current()["id"].toString()).value(projectIndex()));
+    const auto ids=projectIds();
+    const auto id=detailOpen_ ? detailId_ : ids.value(std::max(0,int(ids.indexOf(selectedProjects_.value(selectionKey())))));
+    auto out=metadata(id);
     const auto state=installer_.state(out["id"].toString());
     for(auto i=state.begin();i!=state.end();++i)out[i.key()]=i.value();
     if(!state["packageReleases"].toList().isEmpty())out["releases"]=state["packageReleases"];
@@ -229,9 +324,11 @@ void CratesController::activateAction(int i){
     emit projectChanged();emit changed();
 }
 QVariantList CratesController::projects() const {
-    QVariantList rows;const auto ids=catalogue_.contents.value(current()["id"].toString());
-    for(int i=page()*6;i<std::min(page()*6+6,int(ids.size()));++i) {
-        auto row=catalogue_.projects.value(ids[i]);row["index"]=i;rows<<row;
+    QVariantList rows;const auto ids=projectIds();
+    const int offset=desktop_?0:page()*6;
+    const int end=desktop_?int(ids.size()):std::min(offset+6,int(ids.size()));
+    for(int i=offset;i<end;++i) {
+        auto row=metadata(ids[i]);row["index"]=i;rows<<row;
     }
     return rows;
 }
@@ -245,25 +342,29 @@ QVariantList CratesController::downloadTasks() const {
     }return rows;
 }
 void CratesController::selectProject(int index) {
-    const auto id=current()["id"].toString();const auto ids=catalogue_.contents.value(id);
+    const auto id=selectionKey();const auto ids=projectIds();
     if(!opened_ || detailOpen_ || index<0 || index>=ids.size())return;
     if(selectedProjects_.value(id)==ids[index])return;
     const int oldPage=page();selectedProjects_[id]=ids[index];
-    if(page()!=oldPage)emit catalogueChanged();
+    if(!desktop_ && page()!=oldPage)emit catalogueChanged();
     emit projectChanged();emit changed();
 }
 void CratesController::openProject(int index) {
     if(!opened_ || detailOpen_ || index<0 || index>=projectCount())return;
-    selectProject(index);detailOpen_=true;screenshotIndex_=0;emit changed();
+    selectProject(index);
+    detailId_=projectIds().value(index);
+    detailOpen_=true;screenshotIndex_=0;emit projectChanged();emit changed();
 }
-void CratesController::closeDetail(){detailOpen_=actionsOpen_=confirmRemove_=false;pendingVersion_.clear();emit changed();}
+void CratesController::closeDetail(){detailId_.clear();expanded_=false;detailOpen_=actionsOpen_=confirmRemove_=false;pendingVersion_.clear();emit changed();}
 void CratesController::turnPage(int delta) {
     if(!opened_ || detailOpen_ || projectCount()==0)return;
     const int next=std::clamp(page()+delta,0,pageCount()-1);
-    selectProject(std::min(next*6+projectIndex()%6,projectCount()-1));
+    if (desktop_) selectProject(std::clamp(projectIndex()+delta*std::max(1,gridColumns_),0,projectCount()-1));
+    else selectProject(std::min(next*6+projectIndex()%6,projectCount()-1));
 }
 void CratesController::selectScreenshot(int i){if(detailOpen_&&i>=0&&i<project()["screenshots"].toList().size()){screenshotIndex_=i;emit changed();}}
 void CratesController::back(){
+    if(expanded_){setExpanded(false);return;}
     if(updatePrompt_){confirmUpdates(false);return;}
     if(actionsOpen_){actionsOpen_=confirmRemove_=false;pendingVersion_.clear();emit projectChanged();emit changed();return;}
     if(detailOpen_){closeDetail();return;}
@@ -284,9 +385,26 @@ bool CratesController::dispatch(Action action) {
         return true;
     }
     if(!opened_&&action==Action::ContextMenu&&updateCount()>0){updateAll();return true;}
+    if (desktop_ && expanded_) {
+        if (action==Action::Back || action==Action::Confirm) setExpanded(false);
+        if (action==Action::Left) selectScreenshot(screenshotIndex_-1);
+        if (action==Action::Right) selectScreenshot(screenshotIndex_+1);
+        return true;
+    }
+    if (desktop_ && !detailOpen_) {
+        if (action==Action::Secondary) {editSearch();return true;}
+        if (action==Action::ChangeView) {cycleSort();return true;}
+        if (action==Action::Back && !opened_) {
+            if (!query_.isEmpty()) {applySearch({});return true;}
+            if (!section_.isEmpty()) {browse(focus_,{});return true;}
+        }
+        if (!opened_ && (action==Action::Down || action==Action::Confirm)) {open(focus_,true);return true;}
+        if (opened_ && action==Action::Up && projectIndex()<gridColumns_) {back();return true;}
+    }
     if(action==Action::Back){if(!opened_&&!opening())return false;back();return true;}
     if(detailOpen_) {
-        if(action==Action::ContextMenu)showActions();
+        if (desktop_ && action==Action::Secondary && !actionsOpen_ && (!project()["screenshots"].toList().isEmpty() || !project()["hero"].toString().isEmpty()))setExpanded(true);
+        else if(action==Action::ContextMenu)showActions();
         else if(actionsOpen_){
             if(action==Action::Up)actionIndex_=std::max(0,actionIndex_-1);
             if(action==Action::Down)actionIndex_=std::min(int(actions().size())-1,actionIndex_+1);
@@ -310,8 +428,9 @@ bool CratesController::dispatch(Action action) {
             int i=projectIndex();
             if(action==Action::Left)--i;
             if(action==Action::Right)++i;
-            if(action==Action::Up)i-=3;
-            if(action==Action::Down)i=std::min(i+3,projectCount()-1);
+            const int step=desktop_?std::max(1,gridColumns_):3;
+            if(action==Action::Up)i-=step;
+            if(action==Action::Down)i=std::min(i+step,projectCount()-1);
             selectProject(i);
         }
         return true;

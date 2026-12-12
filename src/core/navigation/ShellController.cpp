@@ -469,6 +469,9 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
         }
         if(quickAppsOpen_){quickAppsOpen_=false;apps_.leave(true);emit changed();}
     });
+    connect(&crates_, &CratesController::searchRequested,this,[this](const QString& query){
+        textTarget_=TextTarget::CratesSearch; keyboard_.begin("Search projects",query,100);
+    });
     connect(&apps_, &AppsController::searchRequested,this,[this](const QString& query){
         textTarget_=TextTarget::AppSearch; keyboard_.begin("Find an application",query,100);
     });
@@ -627,6 +630,7 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
         const auto target = textTarget_;
         textTarget_ = TextTarget::None;
         if(target==TextTarget::InventorySearch){if(service_=="profile"&&profileRoute_=="inventory")inventory_.applySearch(text);}
+        else if(target==TextTarget::CratesSearch)crates_.applySearch(text);
         else if(target==TextTarget::AppSearch)apps_.applySearch(text);
         else if(target==TextTarget::AppFolder)apps_.acceptFolder(text);
         else if(target==TextTarget::BazaarSearch)bazaar_.applyText(text);

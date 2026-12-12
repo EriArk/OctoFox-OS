@@ -522,6 +522,8 @@ qt_add_qml_module(traineros
         src/qml/WorkspaceMap.qml
         src/qml/AppsPage.qml
         src/qml/CratesPage.qml
+        src/qml/DesktopSortButton.qml
+        src/qml/DesktopCrates.qml
         src/qml/CratesCataloguePage.qml
         src/qml/CratesProjectCard.qml
         src/qml/CratesProjectArt.qml

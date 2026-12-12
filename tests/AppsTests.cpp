@@ -17,6 +17,21 @@ class AppsTests:public QObject {
         apps.accept({{"event","ready"}});
     }
 private slots:
+    void desktopSortAndMoveKeepProfilesAndQuickAppsSeparate() {
+        QTemporaryDir state;
+        AppsController apps;
+        apps.configure(state.path(),"A");seed(apps);apps.setDesktopNavigation(true);
+        const auto first=[&]{return apps.rows().first().toMap()["id"].toString();};
+        const auto rail=apps.rail();
+        apps.cycleSort();QCOMPARE(first(),"z.desktop");QCOMPARE(apps.focusIndex(),1);
+        apps.cycleSort();QCOMPARE(first(),"a.desktop");
+        apps.moveShortcut("z.desktop","a.desktop");QCOMPARE(first(),"z.desktop");
+        apps.applySearch("Calculator");apps.moveShortcut("a.desktop","z.desktop");apps.applySearch({});
+        QCOMPARE(first(),"z.desktop");QCOMPARE(apps.rail(),rail);
+        apps.configure(state.path(),"B");QCOMPARE(first(),"a.desktop");
+        apps.configure(state.path(),"A");QCOMPARE(first(),"z.desktop");
+        apps.setDesktopNavigation(false);QCOMPARE(first(),"a.desktop");
+    }
     void desktopGroupingIsExplicitAndProfileScoped() {
         QTemporaryDir state;
         AppsController apps;
@@ -33,6 +48,8 @@ private slots:
         const auto folder=apps.rows().first().toMap()["id"].toString();
         apps.groupApps("a.desktop",folder);
         apps.open(0); QCOMPARE(apps.rows().size(),3);
+        apps.moveShortcut("a.desktop","z.desktop");
+        QCOMPARE(apps.rows().at(1).toMap()["id"].toString(),"z.desktop");
         apps.options(1); apps.menuAction(4);
         QCOMPARE(apps.rows().first().toMap()["members"].toStringList().size(),1);
         apps.configure(state.path(),"B"); QCOMPARE(apps.rows().size(),2);

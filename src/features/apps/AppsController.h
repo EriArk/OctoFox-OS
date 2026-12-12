@@ -31,6 +31,8 @@ class AppsController final : public QObject {
     Q_PROPERTY(int menuIndex READ menuIndex NOTIFY changed)
     Q_PROPERTY(bool railFocused READ railFocused NOTIFY changed)
     Q_PROPERTY(bool desktopNavigation READ desktopNavigation WRITE setDesktopNavigation NOTIFY changed)
+    Q_PROPERTY(int appSort READ appSort NOTIFY changed)
+    Q_PROPERTY(bool canArrange READ canArrange NOTIFY changed)
     Q_PROPERTY(int scopeFocus READ scopeFocus NOTIFY changed)
     Q_PROPERTY(QString folderId READ folderId NOTIFY changed)
     Q_PROPERTY(QVariantList categories READ categories NOTIFY changed)
@@ -81,6 +83,10 @@ public:
     int focusIndex() const{return railFocused_?railFocus_:focus_;}
     int menuIndex() const{return menuFocus_;}
     bool railFocused() const{return railFocused_;}
+    int appSort() const { return appSort_; }
+    bool canArrange() const;
+    Q_INVOKABLE void cycleSort();
+    Q_INVOKABLE void moveShortcut(QString source, QString target);
     int scopeFocus() const {return scopeFocus_;}
     QString folderId() const {return activeFolder_;}
     bool desktopNavigation() const { return desktopNavigation_; }
@@ -167,6 +173,8 @@ private:
     bool eligibleApp(const QString& id) const;
     void saveFolders(const QVariantList& folders);
     QVariantList appFolders_;
+    int appSort_=0;
+    QStringList appOrder_;
     QString search_, groupSource_, pendingFirst_, pendingSecond_;
     QString desktopScope_;
     int scopeFocus_=-1;

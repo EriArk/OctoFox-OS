@@ -1,6 +1,7 @@
 #pragma once
 #include "core/input/Action.h"
 #include <QObject>
+#include <optional>
 #include <QVariantList>
 #include <QTimer>
 #include <QJsonObject>
@@ -19,6 +20,13 @@ class CratesController final : public QObject {
     Q_PROPERTY(bool opened READ opened NOTIFY changed)
     Q_PROPERTY(bool opening READ opening NOTIFY changed)
     Q_PROPERTY(int columns MEMBER columns_)
+    Q_PROPERTY(bool desktopBrowse READ desktopBrowse WRITE setDesktopBrowse NOTIFY desktopChanged)
+    Q_PROPERTY(int gridColumns MEMBER gridColumns_)
+    Q_PROPERTY(QString query READ query NOTIFY changed)
+    Q_PROPERTY(QString section READ section NOTIFY changed)
+    Q_PROPERTY(int sortMode READ sortMode NOTIFY changed)
+    Q_PROPERTY(bool hasDownloads READ hasDownloads NOTIFY projectChanged)
+    Q_PROPERTY(bool expanded READ expanded WRITE setExpanded NOTIFY changed)
     Q_PROPERTY(bool reducedMotion MEMBER reducedMotion_)
     Q_PROPERTY(QVariantList projects READ projects NOTIFY catalogueChanged)
     Q_PROPERTY(int projectIndex READ projectIndex NOTIFY changed)
@@ -45,6 +53,19 @@ public:
     ~CratesController() override;
     void configureCatalogue(const QString& helper,const QString& cache);
     void enter();
+    bool desktopBrowse() const {return desktop_;}
+    void setDesktopBrowse(bool);
+    bool expanded() const {return expanded_;}
+    void setExpanded(bool);
+    QString section() const {return section_;}
+    QString query() const {return query_;}
+    int sortMode() const {return sort_;}
+    bool hasDownloads() const {return !installer_.tasks().isEmpty();}
+    Q_INVOKABLE void browse(int index, const QString& section);
+    Q_INVOKABLE void cycleSort();
+    Q_INVOKABLE void editSearch();
+    Q_INVOKABLE void applySearch(QString text);
+    Q_INVOKABLE void showDownloads() {if (hasDownloads()) emit downloadsRequested();}
     bool automaticUpdates() const {return automaticUpdates_;}
     void setAutomaticUpdates(bool enabled);
     QString syncStatus() const {return syncStatus_;}
@@ -97,6 +118,8 @@ public:
     Q_INVOKABLE void selectScreenshot(int index);
 signals:
     void changed();
+    void desktopChanged();
+    void searchRequested(QString query);
     void automaticUpdatesChanged();
     void preferenceError(QString message);
     void catalogueChanged();
@@ -105,7 +128,15 @@ signals:
     void launchRequested(QString id,QString kind);
     void downloadsRequested();
 private:
-    int columns_=3;
+    int columns_=3,gridColumns_=3,sort_=0;
+    bool desktop_=false, expanded_=false;
+    QString query_,section_,detailId_;
+    // Shared by the grid, selection and detail panel. Invalidate when membership changes.
+    mutable std::optional<QStringList> desktopIds_;
+    QStringList projectIds() const;
+    QString selectionKey() const;
+    QVariantMap metadata(const QString& id) const;
+    void refreshView();
     void refreshCatalogue(bool network);
     void checkAutomaticUpdates();
     QTimer automaticCheck_;

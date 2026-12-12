@@ -3,6 +3,7 @@ import QtQuick
 Item {
     id: root
     required property var entry
+    property bool desktop: false
     property bool selected: false
     property color accent: Theme.rim
     readonly property var release: (entry.releases || [])[0] || ({})
@@ -28,8 +29,10 @@ Item {
     }
     Text {
         x: 38; y: parent.height-21; width: parent.width-x-12
-        text: root.entry.sample ? "Example · "+root.entry.license : root.release.version ? "v"+root.release.version+" · "+(root.release.compatibility === "supported" ? "Supported" : root.release.compatibility === "incompatible" ? "Not compatible" : "Not tested") : root.entry.creator || ""
-        textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 11; color: Theme.muted
+        text: root.desktop ? [root.entry.kind==="game" ? "Game" : root.entry.kind==="module" ? "Module" : "App",
+            root.entry.creator,root.release.version ? "v"+root.release.version : ""].filter(Boolean).join("  ·  ")
+            : root.entry.sample ? "Example · "+root.entry.license : root.release.version ? "v"+root.release.version+" · "+(root.release.compatibility === "supported" ? "Supported" : root.release.compatibility === "incompatible" ? "Not compatible" : "Not tested") : root.entry.creator || ""
+        textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: root.desktop ? 13 : 11; color: Theme.muted
     }
     Rectangle { anchors.fill: parent; anchors.margins: -3; radius: 14; color: "transparent"; border.width: 3; border.color: Theme.surfaceColor("#55ffbd24"); visible: root.selected }
     Rectangle { anchors.fill: parent; anchors.margins: -1; radius: 12; color: "transparent"; border.width: 2; border.color: Theme.focus; visible: root.selected }

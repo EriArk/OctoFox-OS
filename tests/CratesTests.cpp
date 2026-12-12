@@ -16,6 +16,28 @@ private slots:
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settingsDirectory_.path());
     }
+    void desktopShelfUsesRealMembershipAndStableSelection() {
+        CratesController c;QVERIFY(c.loadCatalogue(cratesCatalogueFixture()));
+        c.setDesktopBrowse(true);
+        c.browse(1,{});QCOMPARE(c.projects().size(),8);
+        c.dispatch(Action::Down);QVERIFY(c.opened());
+        c.selectProject(5);const auto id=c.project()["id"];
+        c.cycleSort();QCOMPARE(c.project()["id"],id);
+        c.applySearch("frame");QCOMPARE(c.projectCount(),1);
+        c.openProject(0);QCOMPARE(c.project()["id"],id);
+        c.browse(3,{});QCOMPARE(c.focusIndex(),1);
+        c.dispatch(Action::Secondary);QVERIFY(c.expanded());
+        c.dispatch(Action::Back);QVERIFY(!c.expanded());QVERIFY(c.detailOpen());
+        c.back();c.applySearch("not a project");QCOMPARE(c.projectCount(),0);
+        c.browse(2,{});QCOMPARE(c.query(),QString());QCOMPARE(c.projectCount(),2);
+        c.browse(2,"installed");QVERIFY(c.projects().isEmpty());
+        c.dispatch(Action::Back);QCOMPARE(c.projectCount(),2);
+        c.browse(1,{});c.open(1,true);c.openProject(6);
+        const auto current=c.project()["id"];
+        c.setDesktopBrowse(false);QVERIFY(c.detailOpen());QCOMPARE(c.project()["id"],current);
+        c.setDesktopBrowse(true);QVERIFY(c.detailOpen());QCOMPARE(c.project()["id"],current);
+        c.closeDetail();c.selectProject(0);c.setDesktopBrowse(false);QCOMPARE(c.projects().size(),6);
+    }
     void switchingShellSectionsKeepsCrateAndProjectButDismissesActions(){
         CratesController c;QVERIFY(c.loadCatalogue(cratesCatalogueFixture()));
         c.open(0,false);c.leave(true);QVERIFY(c.opened());
