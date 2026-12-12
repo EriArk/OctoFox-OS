@@ -519,6 +519,7 @@ qt_add_qml_module(traineros
         src/qml/LinuxSettings.qml
         src/qml/DesktopSettings.qml
         src/qml/WorkspacePage.qml
+        src/qml/WorkspaceMap.qml
         src/qml/AppsPage.qml
         src/qml/CratesPage.qml
         src/qml/CratesCataloguePage.qml

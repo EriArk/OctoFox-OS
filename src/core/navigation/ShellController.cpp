@@ -2677,7 +2677,8 @@ void ShellController::dispatch(Action action) {
         if(dispatchGameHub(action))return;
         if (page_ == AppsPage) {
             if(appsFace_=="apps")apps_.dispatch(action);
-            else if(appsFace_=="workspace" && action!=Action::Back) {
+            else if(appsFace_=="workspace") {
+                if(action==Action::Back) { emit workspaceKey(Qt::Key_Escape); return; }
                 const QMap<Action,int> keys{{Action::Up,Qt::Key_Up},{Action::Down,Qt::Key_Down},{Action::Left,Qt::Key_Left},{Action::Right,Qt::Key_Right},{Action::Confirm,Qt::Key_Space}};
                 if(keys.contains(action)) emit workspaceKey(keys[action]);
             }

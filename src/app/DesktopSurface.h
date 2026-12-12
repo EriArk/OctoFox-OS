@@ -17,7 +17,7 @@ public:
     explicit DesktopSurface(QObject *parent = nullptr);
     bool available() const;
     void attach(QQuickWindow *window);
-    Q_INVOKABLE void update(bool raised, QSize margins);
+    Q_INVOKABLE void update(bool raised, QSize margins, int sideMargin);
 signals:
     void outputChanged();
 private:
@@ -27,6 +27,9 @@ private:
     QQuickWindow *shell_ = nullptr;
     QQuickWindow *top_ = nullptr;
     QQuickWindow *bottom_ = nullptr;
+    QQuickWindow *left_ = nullptr;
+    QQuickWindow *right_ = nullptr;
+    int sideMargin_ = 0;
     QSize margins_;
     bool raised_ = false;
 };

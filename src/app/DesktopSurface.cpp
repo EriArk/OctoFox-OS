@@ -16,9 +16,12 @@ static QQuickWindow *reserveEdge(QQuickWindow *shell, Layer::Anchor edge) {
     window->setColor(Qt::transparent);
     auto *role = Layer::get(window);
     role->setScope(QStringLiteral("octofox-work-area"));
-    role->setAnchors(Layer::Anchors(Layer::AnchorLeft) | Layer::AnchorRight | edge);
+    const bool side = edge == Layer::AnchorLeft || edge == Layer::AnchorRight;
+    const auto span = side ? Layer::Anchors(Layer::AnchorTop) | Layer::AnchorBottom
+                           : Layer::Anchors(Layer::AnchorLeft) | Layer::AnchorRight;
+    role->setAnchors(span | edge);
     role->setLayer(Layer::LayerBottom);
-    role->setDesiredSize(QSize(0, 1));
+    role->setDesiredSize(side ? QSize(1, 0) : QSize(0, 1));
     role->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
     role->setActivateOnShow(false);
     QObject::connect(shell, &QWindow::screenChanged, window, &QWindow::setScreen);
@@ -42,7 +45,7 @@ void DesktopSurface::moveShell(const QString &name) {
     for (auto *screen : QGuiApplication::screens()) {
         if (screen->name() != name) continue;
         // A layer surface's wl_output is chosen when its role is created.
-        for (auto *window : {top_, bottom_, shell_}) {
+        for (auto *window : {top_, bottom_, left_, right_, shell_}) {
             window->hide();
             Layer::get(window)->setScreen(screen);
             window->setScreen(screen);
@@ -94,9 +97,13 @@ void DesktopSurface::attach(QQuickWindow *window) {
     role->setKeyboardInteractivity(Layer::KeyboardInteractivityOnDemand);
     top_ = reserveEdge(shell_, Layer::AnchorTop);
     bottom_ = reserveEdge(shell_, Layer::AnchorBottom);
-    update(raised_, margins_);
+    left_ = reserveEdge(shell_, Layer::AnchorLeft);
+    right_ = reserveEdge(shell_, Layer::AnchorRight);
+    update(raised_, margins_, sideMargin_);
     top_->show();
     bottom_->show();
+    left_->show();
+    right_->show();
     shell_->show();
     auto restoreOutput = [this] {
         if (!outputPreview() && !QGuiApplication::screens().isEmpty()) {
@@ -117,7 +124,8 @@ void DesktopSurface::attach(QQuickWindow *window) {
     Q_UNUSED(window);
 #endif
 }
-void DesktopSurface::update(bool raised, QSize margins) {
+void DesktopSurface::update(bool raised, QSize margins, int sideMargin) {
+    sideMargin_ = sideMargin;
     raised_ = raised;
     margins_ = margins;
 #ifdef OCTOFOX_LAYER_SHELL
@@ -145,5 +153,7 @@ void DesktopSurface::update(bool raised, QSize margins) {
     };
     reserve(top_, qMax(1, margins.width()));
     reserve(bottom_, qMax(1, margins.height()));
+    reserve(left_, qMax(1, sideMargin));
+    reserve(right_, qMax(1, sideMargin));
 #endif
 }

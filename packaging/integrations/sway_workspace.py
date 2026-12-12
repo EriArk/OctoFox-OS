@@ -7,6 +7,7 @@ import re
 import select
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 SHELL_APP = "org.traineros.TrainerOS"
@@ -50,6 +51,37 @@ def views(node):
         yield node
     for child in node.get("nodes", []) + node.get("floating_nodes", []):
         yield from views(child)
+
+
+def layout_info(node, split="", active=True):
+    # A layer-shell surface can take keyboard focus. The compositor still
+    # records the last focused child at each level of the container tree.
+    if node.get("app_id") or node.get("window"):
+        yield node["id"], (split, active)
+    order = node.get("focus") or []
+    for child in node.get("nodes", []) + node.get("floating_nodes", []):
+        direction = {"splith": "horizontal", "splitv": "vertical"}.get(
+            node.get("layout"), ""
+        )
+        yield from layout_info(
+            child, direction, active and bool(order) and order[0] == child["id"]
+        )
+
+
+def fit_floating(rect, area, maximized=False):
+    """Constrain to Sway's usable rectangle, including nonzero output origins."""
+    if not all(box.get("width") and box.get("height") for box in (rect, area)):
+        return ""
+    commands = []
+    width = area["width"] if maximized else min(rect["width"], area["width"])
+    height = area["height"] if maximized else min(rect["height"], area["height"])
+    x = max(area["x"], min(rect["x"], area["x"] + area["width"] - width))
+    y = max(area["y"], min(rect["y"], area["y"] + area["height"] - height))
+    if (width, height) != (rect["width"], rect["height"]):
+        commands.append(f"resize set width {width} px height {height} px")
+    if commands or (x, y) != (rect["x"], rect["y"]):
+        commands.append(f"move absolute position {x} px {y} px")
+    return ", ".join(commands)
 
 
 def ipc(*args):
@@ -222,27 +254,52 @@ class SwayWorkspace:
                     if action:
                         self.hotkeys.append(action)
             self.snapshot = None
-        if self.snapshot is None:
+        # Moving a floating client within one workspace does not always
+        # generate a Sway window event. Check only while a float is visible.
+        now = time.monotonic()
+        check_at = getattr(self, "geometry_check_at", None)
+        if self.snapshot is None or (check_at is not None and now >= check_at):
             tree = ipc("-t", "get_tree")
+            if self.snapshot is not None and tree == self.previous_tree:
+                self.geometry_check_at = now + 0.6
+                return self.snapshot
+            self.previous_tree = tree
+            self.geometry_check_at = None
             self.snapshot = {}
             self.locations = {}
             self.rooms = {}
             self.outputs = []
+            self.layout_info = {}
+            self.room_outputs = {}
+            self.active_room = ""
+            order = tree.get("focus") or []
             for output in tree["nodes"]:
                 output_name = output["name"]
                 if output_name != "__i3":
                     self.outputs.append(output_name)
+                    if not self.active_room or (order and output["id"] == order[0]):
+                        self.active_room = output.get("current_workspace") or ""
                 for room in output.get("nodes", []):
                     if room.get("type") != "workspace":
                         continue
                     name = room["name"]
                     self.rooms[name] = room
+                    if self.is_room(name):
+                        self.room_outputs[name] = output_name
+                    self.layout_info.update(layout_info(room))
                     for view in views(room):
                         if (
                             view.get("app_id") == "at.yrlf.wl_mirror"
                             and view.get("name") == "OctoFox Display Mirror"
                         ):
                             continue
+                        if (
+                            view.get("type") == "floating_con"
+                            and view.get("visible")
+                            and not view.get("fullscreen_mode")
+                            and self.is_room(name)
+                        ):
+                            self.geometry_check_at = now + 0.6
                         self.snapshot[view["id"]] = view
                         self.locations[view["id"]] = (name, output_name)
         return self.snapshot
@@ -255,9 +312,66 @@ class SwayWorkspace:
             or ""
         )
 
+    def fit_windows(self, windows):
+        # Exclusive zones constrain tiled clients, but not floating ones.
+        # React to changed Sway snapshots only. Do not loop on a client
+        # whose minimum size is larger than the available work area.
+        pending = {}
+        for wid, view in windows.items():
+            if (
+                view.get("type") != "floating_con"
+                or not view.get("visible")
+                or view.get("fullscreen_mode")
+                or view.get("app_id") == SHELL_APP
+            ):
+                continue
+            room = self.locations[wid][0]
+            if not self.is_room(room):
+                continue
+            rect = view.get("rect", {})
+            area = self.rooms[room].get("rect", {})
+            zoom = any(m.startswith("_octofox_zoom_") for m in view.get("marks", []))
+            command = fit_floating(rect, area, zoom)
+            # Some Wayland clients keep drawing at their original size even
+            # when Sway reports the requested smaller floating rectangle.
+            # A tiled container clips them to the workspace on small displays.
+            natural = view.get("geometry") or {}
+            oversized = any(
+                area.get(axis, 0) > 0
+                and rect.get(axis, 0) >= area[axis]
+                and natural.get(axis, 0) > area[axis]
+                for axis in ("width", "height")
+            )
+            if not command and not oversized:
+                continue
+            pending[wid] = (rect, area, zoom)
+            if getattr(self, "last_fit", {}).get(wid) == pending[wid]:
+                continue
+            props = view.get("window_properties") or {}
+            if (
+                oversized
+                and not props.get("transient_for")
+                and props.get("window_role") not in ("dialog", "pop-up")
+                and not visible_system_dialog(view)
+            ):
+                command = "floating disable"
+                for mark in view.get("marks", []):
+                    if re.fullmatch(
+                        r"_octofox_zoom_(tile|float)_-?\d+_-?\d+_\d+_\d+", mark
+                    ):
+                        command += ", unmark " + mark
+            if not command:
+                continue
+            try:
+                self.request(wid, command)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                continue  # Closed or moved to a different output meanwhile.
+        self.last_fit = pending
+
     def arrange_new_windows(self, windows):
         previous = getattr(self, "known_windows", None)
         self.known_windows = set(windows)
+        self.fit_windows(windows)
         if previous is None:
             return
         for wid in self.known_windows - previous:
@@ -315,16 +429,26 @@ class SwayWorkspace:
         mark = "_octofox_zoom_{}_{}_{}_{}_{}".format(
             kind, rect["x"], rect["y"], rect["width"], rect["height"]
         )
-        self.request(wid, "mark --add " + mark)
-        self.request(wid, "floating enable")
+        # One transaction: an intervening floating configure can otherwise
+        # restore the client's preferred size after the resize command.
         self.request(
-            wid, "resize set width {width} px height {height} px".format(**area)
+            wid,
+            f"mark --add {mark}, floating enable, "
+            "resize set width {width} px height {height} px, "
+            "move absolute position {x} px {y} px".format(**area),
         )
-        self.request(wid, "move absolute position {x} px {y} px".format(**area))
 
     def request(self, window, action):
-        if window not in self.all():
+        view = self.all().get(window)
+        if view is None:
             raise ValueError("That window has closed.")
+        # Sway makes scratchpad clients floating. Remember the tiled state
+        # on the real container, including when Quick Apps initiates the move.
+        tile_mark = f"_octofox_tile_{int(window)}"
+        if action == "move scratchpad" and view.get("type") == "con":
+            action = f"mark --add {tile_mark}, move scratchpad"
+        elif action == "scratchpad show" and tile_mark in view.get("marks", []):
+            action = f"scratchpad show, floating disable, unmark {tile_mark}, focus"
         run(f"[con_id={int(window)}] {action}")
         self.snapshot = None
 
@@ -347,26 +471,41 @@ class SwayWorkspace:
         )
         if not active_room:
             active_room = next(
-                (name for name, r in self.rooms.items() if r.get("focused")), ""
+                (name for name, r in self.rooms.items() if r.get("focused")),
+                self.active_room,
             )
         shortcuts = self.preferences.get("shortcuts", {})
         return dict(
             mode=self.mode,
             hidden=bool(self.hidden),
             activeRoom=active_room,
+            roomOutputs=self.room_outputs,
             systemDialog=any(visible_system_dialog(v) for v in windows.values()),
             outputs=self.outputs,
             shortcuts=[
                 dict(id=k, value=shortcuts.get(k, keys[0]), choices=keys)
                 for k, (_, keys) in BINDINGS.items()
             ],
-            gap=self.preferences.get("gap", 0),
-            rooms=sorted(self.places()),
+            gap=self.preferences.get("gap", 8),
+            rooms=sorted(
+                self.places(),
+                key=lambda name: (
+                    int(name.partition(":")[0])
+                    if name.partition(":")[0].isdecimal()
+                    else 100000,
+                    name,
+                ),
+            ),
             windows=[
                 dict(
                     id=str(wid),
                     title=v.get("name") or v.get("app_id") or "Window",
                     application=self.application(v),
+                    focused=bool(v.get("focused")),
+                    lastFocused=self.layout_info[wid][1],
+                    split=self.layout_info[wid][0]
+                    if v.get("type") != "floating_con"
+                    else "",
                     rect=v.get("rect", {}),
                     area=self.rooms[self.locations[wid][0]].get("rect", {}),
                     zoom=any(
@@ -477,8 +616,8 @@ class SwayWorkspace:
                 stdout=subprocess.DEVNULL,
             )
         elif op == "gap" and value in ("0", "4", "8", "12", "16"):
-            run("gaps inner all set " + value)
-            persist_command("gaps", "gaps inner " + value)
+            run(f"gaps inner all set {value}; gaps outer all set -{value}")
+            persist_command("gaps", f"gaps inner {value}\ngaps outer -{value}")
             self.preferences["gap"] = int(value)
             self.save()
         elif op == "shortcut" and target in BINDINGS:
@@ -517,6 +656,13 @@ class SwayWorkspace:
             self.show_room(target)
             self.hidden = {}
             save_file(self.session, {})
+        elif op == "room-output":
+            if target not in self.room_outputs or value not in self.outputs:
+                raise ValueError("Choose an open workspace and a connected monitor.")
+            monitor = quoted(value)
+            self.show_room(target)
+            run("move workspace to output " + monitor)
+            self.snapshot = None
         elif op == "create":
             value = value.strip()
             quoted(value)
@@ -582,6 +728,26 @@ class SwayWorkspace:
                 or self.snapshot[wid].get("app_id") == SHELL_APP
             ):
                 raise ValueError("That window has closed.")
+            if op == "swap":
+                other = (
+                    int(value) if isinstance(value, str) and value.isdecimal() else 0
+                )
+                room = self.locations[wid][0]
+                if (
+                    other == wid
+                    or other not in self.snapshot
+                    or not self.is_room(room)
+                    or self.locations[other][0] != room
+                    or any(
+                        self.snapshot[k].get("app_id") == SHELL_APP
+                        or self.snapshot[k].get("type") != "con"
+                        or self.snapshot[k].get("fullscreen_mode")
+                        for k in (wid, other)
+                    )
+                ):
+                    raise ValueError("Choose two tiled windows in the same workspace.")
+                self.request(wid, f"swap container with con_id {other}")
+                return
             if op == "maximize":
                 self.maximize(wid)
                 return

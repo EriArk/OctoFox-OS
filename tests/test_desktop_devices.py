@@ -138,6 +138,137 @@ class DesktopSettingsTests(unittest.TestCase):
             linux_settings.apply("sound-devices", "default", "sink/1", "", None)
             call.assert_called_once_with("pactl", "set-default-sink", "speakers")
 
+    def test_workspace_layer_focus_and_nested_splits(self):
+        # No client has keyboard focus while the shell's overlay is up.
+        tile = {"id": 6, "app_id": "editor", "type": "con"}
+        pair = {
+            "id": 7,
+            "layout": "splitv",
+            "focus": [9, 8],
+            "nodes": [
+                {"id": 8, "window": 401, "type": "con"},
+                {"id": 9, "app_id": "notes", "type": "con"},
+            ],
+        }
+        room = {
+            "name": "2:Apps",
+            "id": 5,
+            "type": "workspace",
+            "layout": "splith",
+            "nodes": [tile, pair],
+            "focus": [7, 6],
+        }
+        tree = {
+            "nodes": [
+                {
+                    "name": "DP-1",
+                    "id": 3,
+                    "current_workspace": "2:Apps",
+                    "nodes": [room],
+                }
+            ],
+            "focus": [3],
+        }
+        wm = workspace.SwayWorkspace.__new__(workspace.SwayWorkspace)
+        wm.snapshot = None
+        wm.events = Mock()
+        wm.names = {"10:Ten", "3:Notes"}
+        wm.mode, wm.preferences, wm.hidden = "workspace", {}, {}
+        with (
+            patch.object(workspace.select, "select", return_value=([], [], [])),
+            patch.object(workspace, "ipc", return_value=tree),
+        ):
+            state = wm.state()
+        self.assertEqual(state["rooms"], ["2:Apps", "3:Notes", "10:Ten"])
+        self.assertEqual(state["activeRoom"], "2:Apps")
+        self.assertEqual(state["roomOutputs"], {"2:Apps": "DP-1"})
+        self.assertEqual([w["id"] for w in state["windows"] if w["lastFocused"]], ["9"])
+        self.assertEqual(
+            [w["split"] for w in state["windows"]],
+            ["horizontal", "vertical", "vertical"],
+        )
+
+    def test_workspace_swaps_and_monitor_targets(self):
+        wm = workspace.SwayWorkspace.__new__(workspace.SwayWorkspace)
+        wm.snapshot = {i: {"type": "con"} for i in range(1, 6)}
+        wm.snapshot[4]["type"] = "floating_con"
+        wm.snapshot[5]["fullscreen_mode"] = 1
+        wm.locations = {
+            i: ("3:Test" if i == 3 else "2:Apps", "DP-1") for i in wm.snapshot
+        }
+        wm.all = Mock(return_value=wm.snapshot)
+        wm.request, wm.show_room = Mock(), Mock()
+        wm.outputs, wm.room_outputs = ["DP-1", "DP-2"], {"2:Apps": "DP-1"}
+        for other in ("1", "3", "4", "5", "6", "2; exit"):
+            with self.assertRaises(ValueError):
+                wm.perform("swap", "1", other)
+        wm.request.assert_not_called()
+        wm.perform("swap", "1", "2")
+        wm.request.assert_called_once_with(1, "swap container with con_id 2")
+        with patch.object(workspace, "run") as run:
+            for name, out in [("1:Home", "DP-2"), ("2:Apps", "gone")]:
+                with self.assertRaises(ValueError):
+                    wm.perform("room-output", name, out)
+            run.assert_not_called()
+            wm.show_room.assert_not_called()
+            wm.perform("room-output", "2:Apps", "DP-2")
+            run.assert_called_once_with('move workspace to output "DP-2"')
+
+    def test_floating_respects_chassis_and_scaled_output_origins(self):
+        area = {"x": -1576, "y": 136, "width": 1552, "height": 709}
+        normal = {"x": -1200, "y": 155, "width": 390, "height": 500}
+        self.assertEqual(workspace.fit_floating(normal, area), "")
+        self.assertEqual(
+            workspace.fit_floating(dict(normal, x=-111, y=-99), area),
+            "move absolute position -414 px 136 px",
+        )
+        match = "resize set width 1552 px height 709 px, move absolute position -1576 px 136 px"
+        self.assertEqual(workspace.fit_floating(normal, area, True), match)
+        self.assertEqual(
+            workspace.fit_floating(dict(normal, width=1800, height=1100), area), match
+        )
+        self.assertEqual(workspace.fit_floating(area, area, True), "")
+
+    def test_restore_tiling_without_converting_floating_clients(self):
+        wm = workspace.SwayWorkspace.__new__(workspace.SwayWorkspace)
+        view = {"type": "con"}
+        wm.all = Mock(return_value={12: view})
+        with patch.object(workspace, "run") as run:
+            wm.request(12, "move scratchpad")
+            run.assert_called_with(
+                "[con_id=12] mark --add _octofox_tile_12, move scratchpad"
+            )
+            view.update(type="floating_con", marks=["_octofox_tile_12"])
+            wm.request(12, "scratchpad show")
+            run.assert_called_with(
+                "[con_id=12] scratchpad show, floating disable, unmark _octofox_tile_12, focus"
+            )
+            view.update(marks=[])
+            wm.request(12, "scratchpad show")
+            run.assert_called_with("[con_id=12] scratchpad show")
+
+    def test_oversized_client_falls_back_to_tile_without_reparenting_dialogs(self):
+        wm = workspace.SwayWorkspace.__new__(workspace.SwayWorkspace)
+        area = {"x": 24, "y": 136, "width": 1232, "height": 529}
+        wm.rooms = {"2:Apps": {"rect": area}}
+        wm.locations = {5: ("2:Apps", "DP-1")}
+        wm.request = Mock()
+        view = {
+            "type": "floating_con",
+            "visible": True,
+            "rect": area,
+            "geometry": {"width": 360, "height": 616},
+        }
+        wm.fit_windows({5: view})
+        wm.request.assert_called_once_with(5, "floating disable")
+        wm.fit_windows({5: view})
+        wm.request.assert_called_once()
+        wm.fit_windows({})
+        wm.request.reset_mock()
+        view["window_properties"] = {"transient_for": 6}
+        wm.fit_windows({5: view})
+        wm.request.assert_not_called()
+
     def test_workspace_names_are_literal(self):
         for invalid in ["a; exit", "$apps", 'name"', "one\ntwo"]:
             with self.assertRaises(ValueError):
@@ -146,7 +277,8 @@ class DesktopSettingsTests(unittest.TestCase):
 
     def test_mode_with_unknown_refresh(self):
         self.assertEqual(
-            devices.mode_name(dict(width=1920, height=1080, refresh=0)), "1920x1080"
+            devices.mode_name({"width": 1920, "height": 1080, "refresh": 0}),
+            "1920x1080",
         )
 
 

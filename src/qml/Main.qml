@@ -53,12 +53,19 @@ Window {
         Qt.callLater(updateDesktopSurface)
     }
     readonly property bool desktopRaised: !shell.apps.workspace.systemDialog && (trayPopup.visible || calendar.visible || shell.serviceOpen || shell.libraryTools.open || shell.menuOpen || shell.homeMenuOpen || shell.quickAppsOpen || shell.drawerOpen || shell.notice.length > 0 || managingWindows || shell.keyboard.open || shell.apps.menu.length > 0)
-    readonly property int bottomReservation: Theme.desktopProfile ? Theme.bottomEdge + Theme.adventureTabHeight : Theme.footerHeight + 32
+    // Match native edges to the same logical inset as the QML page viewport.
+    readonly property int sideReservation: Theme.screenBounds.x + Theme.panelInset
+    readonly property int bottomReservation: Theme.desktopProfile
+        ? Theme.bottomEdge + Theme.adventureTabHeight + Theme.panelInset : Theme.footerHeight + 32
+    readonly property int topReservation: Theme.screenTop + screen.pageTopInset + Theme.panelInset
+        + (inWorkspace ? workspacePage.stripHeight : 0)
     onBottomReservationChanged: Qt.callLater(updateDesktopSurface)
-    readonly property int topReservation: Theme.brandHeight + Theme.screenBevel + (inWorkspace ? 72 : Theme.desktopLayout ? 0 : 30)
     onTopReservationChanged: Qt.callLater(updateDesktopSurface)
+    onSideReservationChanged: Qt.callLater(updateDesktopSurface)
     function updateDesktopSurface() {
-        if (desktopSurface.available) desktopSurface.update(desktopRaised, Qt.size(Math.ceil(topReservation*uiScale), Math.ceil(bottomReservation*uiScale)))
+        if (desktopSurface.available)
+            desktopSurface.update(desktopRaised, Qt.size(Math.ceil(topReservation*uiScale),
+                Math.ceil(bottomReservation*uiScale)), Math.ceil(sideReservation*uiScale))
     }
     onDesktopRaisedChanged: updateDesktopSurface()
     onUiScaleChanged: Qt.callLater(updateDesktopSurface)
@@ -335,14 +342,16 @@ Window {
             readonly property bool adapter: shell.primaryId === "gamehub"
             readonly property bool compact: gameBrowser || adapter
             objectName: "navigation-chassis"
-            readonly property int stepWidth: inHeader && !window.controllerHints ? (headerSpan < 380 ? 22 : 32) : 46
+            readonly property bool tightApps: inHeader && shell.primaryId==="apps" && shell.faceNames.length>=5 && headerSpan<435
+            readonly property int labelSize: tightApps ? (headerSpan<355 ? 14 : 16) : 18
+            readonly property int stepWidth: inHeader && !window.controllerHints ? (tightApps || headerSpan < 380 ? 22 : 32) : 46
             readonly property bool inHeader: visible && Theme.desktopLayout
             readonly property real headerStart: primaryTabs.x + primaryTabs.width
             readonly property real headerEnd: Theme.screenBounds.x + Theme.screenBounds.width - Theme.screenBevel
             readonly property real headerSpan: headerEnd - headerStart
             readonly property int labelCount: compact ? (shell.faceNames.length > 1 ? 3 : 1) : Math.max(1, shell.faceNames.length)
-            FontMetrics { id: faceMetrics; font.family: Theme.displayFamily; font.pixelSize: faceNavigation.compact ? 16 : 18 }
-            FontMetrics { id: activeFaceMetrics; font.family: Theme.displayFamily; font.pixelSize: 18; font.bold: true }
+            FontMetrics { id: faceMetrics; font.family: Theme.displayFamily; font.pixelSize: faceNavigation.compact ? 16 : faceNavigation.labelSize }
+            FontMetrics { id: activeFaceMetrics; font.family: Theme.displayFamily; font.pixelSize: faceNavigation.labelSize; font.bold: true }
             readonly property real labelLimit: {
                 if (!inHeader) return 0
                 const names = shell.faceNames
@@ -364,7 +373,7 @@ Window {
             }
             x: inHeader ? Math.round(headerStart + (headerSpan - width) / 2) : 28
             y: inHeader ? (Theme.topRimHeight + Theme.brandHeight - height) / 2 : Theme.brandHeight + Theme.screenBevel + 5
-            spacing: inHeader ? Math.min(16, Math.max(10, Math.floor(headerSpan / 30))) : 12; z: 2
+            spacing: tightApps ? 7 : inHeader ? Math.min(16, Math.max(10, Math.floor(headerSpan / 30))) : 12; z: 2
             visible: shell.faceNames.length > 0 && !browserPane.expanded && !(adapter && shell.adapterMenuOpen)
             Item {
                 objectName: "adapter-home-button"; visible: faceNavigation.adapter; width: visible ? 90 : 0; height: 26
@@ -408,7 +417,7 @@ Window {
                     text:modelData;color:shell.faceIndex===index?Theme.ink:Theme.muted
                     height: faceNavigation.inHeader ? 36 : 26; verticalAlignment: Text.AlignVCenter
                     width: Math.min(implicitWidth, faceNavigation.inHeader ? faceNavigation.labelLimit : Math.max(65,(Theme.screenBounds.width-160)/Math.max(1,shell.faceNames.length)-12)); elide: Text.ElideRight
-                    font.family:Theme.displayFamily;font.pixelSize:faceNavigation.inHeader ? 18 : 15;font.bold:shell.faceIndex===index
+                    font.family:Theme.displayFamily;font.pixelSize:faceNavigation.inHeader ? faceNavigation.labelSize : 15;font.bold:shell.faceIndex===index
                     Rectangle {anchors.left:parent.left;anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.bottomMargin:-3;height:2;color:Theme.focusGlow;visible:shell.faceIndex===index}
                     MouseArea { anchors.fill: parent; anchors.topMargin: -5; anchors.bottomMargin: -8; enabled: shell.pairedNavigationAvailable; onClicked: shell.selectFace(index) }
                 }
@@ -469,7 +478,14 @@ Window {
                 AppsPage { anchors.fill: parent; quickOpen: Theme.desktopLayout && shell.quickAppsOpen; flow: shell.apps; dashboard: shell.dashboard; active: shell.primaryId === "apps" && shell.appsFace === "apps"; visible: (!shell.serviceOpen || shell.service === "settings" || shell.service === "account-profile") && active }
                 WorkspacePage {
                     id: workspacePage
-                    Connections { target:shell; function onWorkspaceKey(key) { window.navigateForm(workspacePage,key) } }
+                    Connections {
+                        target: shell
+                        function onWorkspaceKey(key) {
+                            if (key===Qt.Key_Escape) {
+                                if (!workspacePage.back()) shell.selectFace(0)
+                            } else window.navigateForm(workspacePage,key)
+                        }
+                    }
                     anchors.fill: parent; visible: window.inWorkspace && !shell.serviceOpen
                     flow: shell.apps; managing: window.managingWindows
                     onManage: open => window.managingWindows = open
