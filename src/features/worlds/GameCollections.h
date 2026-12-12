@@ -40,6 +40,7 @@ public:
     QVariantList preview() const;
     Q_INVOKABLE void overrideGame(const QString& id);
     void begin(const QString& id={});
+    Q_INVOKABLE void dropGame(const QString& game, const QString& target, bool collection);
     void beginMembership(const QString& game);
     void close();
     void dispatch(Action);

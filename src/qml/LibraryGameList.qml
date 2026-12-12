@@ -2,6 +2,7 @@ import QtQuick
 
 Item {
     id: root
+    property var collectionManager: null
     objectName: "library-paged-list"
     required property var entries
     required property int selectionIndex
@@ -112,6 +113,15 @@ Item {
                 wheelTravel += wheel.angleDelta.y
                 if (Math.abs(wheelTravel) >= 120) { root.turnPage(wheelTravel < 0 ? 1 : -1); wheelTravel = 0 }
                 wheel.accepted = true
+            }
+        }
+        Repeater {
+            model: root.collectionManager && Theme.desktopLayout ? rows.count : 0
+            Item {
+                required property int index
+                readonly property var game: root.entries[root.first+index] || ({})
+                y: index*root.rowHeight; width: viewport.width; height: root.rowHeight
+                DesktopShortcut { controller: root.collectionManager; itemId: parent.game.id || ""; title: parent.game.title || "" }
             }
         }
     }

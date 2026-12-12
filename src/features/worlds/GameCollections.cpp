@@ -183,6 +183,12 @@ QString GameCollections::title() const {
 }
 QString GameCollections::detail() const {
     if(route_=="membership" || route_=="membership-new") {
+        const auto members=draft_["games"].toArray();
+        if (route_=="membership-new" && members.size()==2) {
+            QStringList titles;
+            for (const auto& a:library_.adventures()) if (members.contains(a.id)) titles << a.title;
+            return titles.join("  +  ");
+        }
         for(const auto& a:library_.adventures())if(a.id==game_)return a.title;
         return "Choose a collection for this game.";
     }
@@ -198,6 +204,38 @@ void GameCollections::begin(const QString& id) {
     if(!writable_){route_="new";emit changed();return;}
     for(const auto& v:definitions_)if(v.toObject()["id"]==id){edit(v.toObject());return;}
     draft_={};route_="new";focus_=0;query_.clear();error_.clear();emit changed();
+}
+void GameCollections::dropGame(const QString& game, const QString& target, bool collection) {
+    if (isOpen() || game.isEmpty() || target.isEmpty() || game == target) return;
+    const auto games = library_.adventures();
+    const auto exists = [&](const QString& id) {
+        return std::any_of(games.cbegin(), games.cend(), [&](const Adventure& entry){ return entry.id == id; });
+    };
+    if (!exists(game)) return;
+    if (collection) {
+        auto next = definitions_;
+        for (int i=0; i<next.size(); ++i) {
+            auto item = next.at(i).toObject();
+            if (item["id"] != target || item["dynamic"].toBool() || !visible(target)) continue;
+            auto members = item["games"].toArray();
+            if (members.contains(game)) return;
+            members.append(game);
+            item["games"] = members;
+            next[i] = item;
+            if (!save(next)) {
+                game_=game; route_="membership"; focus_=0; emit changed();
+            }
+            return;
+        }
+    } else if (exists(target)) {
+        if (!writable_) { beginMembership(game); return; }
+        game_ = game;
+        draft_ = {{"id","user:"+QUuid::createUuid().toString(QUuid::WithoutBraces)},
+                  {"name",""},{"dynamic",false},{"games",QJsonArray{target,game}},{"rules",QJsonObject{}}};
+        route_="membership-new"; focus_=0; field_="name"; error_.clear();
+        emit changed();
+        emit textRequested("Collection name",{},48);
+    }
 }
 void GameCollections::beginMembership(const QString& game) {
     close();game_=game;route_="membership";
@@ -232,7 +270,7 @@ QVariantList GameCollections::rows() const {
         }
         result.append(row("Create collection"));result.append(row("Cancel"));return result;
     }
-    if(route_=="membership-new")return {row(draft_["name"].toString().isEmpty()?"Collection name":draft_["name"].toString()),row("Create & add game"),row("Cancel")};
+    if(route_=="membership-new")return {row(draft_["name"].toString().isEmpty()?"Collection name":draft_["name"].toString()),row(draft_["games"].toArray().size()==2 ? "Create & add both" : "Create & add game"),row("Cancel")};
     if(route_=="games") {
         QVariantList result{row(query_.isEmpty()?"Search games":"Search: "+query_),row("Save collection")};
         const auto ids=draft_["games"].toArray();for(const auto& a:candidates())result.append(row((ids.contains(a.id)?"✓  ":"+  ")+a.title+" · "+platformLabel(a.platformId).badge));return result;
@@ -332,6 +370,7 @@ void GameCollections::dispatch(Action action) {
     if(action==Action::Back) {
         if(route_=="rule-leaf"||route_=="rule-group"){if(rulePath_.isEmpty())route_="edit";else {rulePath_.removeLast();route_="rule-group";}focus_=0;}
         else if(route_=="preview"){route_="edit";focus_=2;}
+        else if(route_=="membership-new" && draft_["games"].toArray().size()==2){close();return;}
         else if(route_=="membership-new"){draft_={};field_.clear();route_="membership";focus_=std::max(0,int(rows().size())-2);if(writable_)error_.clear();}
         else if(route_=="games" || route_=="pick" || route_=="remove"){route_="edit";focus_=0;}else close();
     } else if(action==Action::Confirm){activate(focus_);return;}

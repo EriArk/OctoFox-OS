@@ -30,9 +30,12 @@ class AppsController final : public QObject {
     Q_PROPERTY(int focusIndex READ focusIndex NOTIFY changed)
     Q_PROPERTY(int menuIndex READ menuIndex NOTIFY changed)
     Q_PROPERTY(bool railFocused READ railFocused NOTIFY changed)
-    Q_PROPERTY(bool desktopNavigation MEMBER desktopNavigation_)
+    Q_PROPERTY(bool desktopNavigation READ desktopNavigation WRITE setDesktopNavigation NOTIFY changed)
     Q_PROPERTY(int scopeFocus READ scopeFocus NOTIFY changed)
     Q_PROPERTY(QString folderId READ folderId NOTIFY changed)
+    Q_PROPERTY(QVariantList categories READ categories NOTIFY changed)
+    Q_PROPERTY(QString search READ search NOTIFY changed)
+    Q_PROPERTY(QString groupSource READ groupSource NOTIFY changed)
     Q_PROPERTY(QString desktopScope READ desktopScope WRITE setDesktopScope NOTIFY changed)
     Q_PROPERTY(bool hiddenView READ hiddenView NOTIFY changed)
     Q_PROPERTY(bool ready READ ready NOTIFY changed)
@@ -80,6 +83,15 @@ public:
     bool railFocused() const{return railFocused_;}
     int scopeFocus() const {return scopeFocus_;}
     QString folderId() const {return activeFolder_;}
+    bool desktopNavigation() const { return desktopNavigation_; }
+    void setDesktopNavigation(bool enabled);
+    QVariantList categories() const;
+    QString search() const { return search_; }
+    QString groupSource() const { return groupSource_; }
+    Q_INVOKABLE void editSearch();
+    Q_INVOKABLE void applySearch(const QString& text);
+    Q_INVOKABLE void groupApps(const QString& source, const QString& target);
+    void acceptFolder(const QString& name);
     QString desktopScope() const {return desktopScope_;}
     void setDesktopScope(const QString&);
     bool hiddenView() const{return hidden_;}
@@ -126,6 +138,8 @@ signals:
     void shipSignInRequired();
     void launchFailed(QString message);
     void shellRequested();
+    void searchRequested(QString query);
+    void folderRequested(QString title);
     void homeRequested();
 private:
     void send(const QJsonObject&);
@@ -150,6 +164,10 @@ private:
     QVariantMap linuxSettings_,desktopStatus_,desktopDevices_,workspace_,game_;
     QString workspaceError_;
     bool gameMinimized_=false;
+    bool eligibleApp(const QString& id) const;
+    void saveFolders(const QVariantList& folders);
+    QVariantList appFolders_;
+    QString search_, groupSource_, pendingFirst_, pendingSecond_;
     QString desktopScope_;
     int scopeFocus_=-1;
     bool desktopNavigation_=false;

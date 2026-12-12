@@ -2,6 +2,7 @@ import QtQuick
 
 Item {
     id: root
+    property var collectionManager: null
     objectName: "library-shelves"
     required property var entries
     required property int selectionIndex
@@ -93,6 +94,7 @@ Item {
                     entry: !game.cover && project.hero ? Object.assign({},game,{cover:project.hero,caseTitle:project.title}) : game
                     selected: root.takesFocus && gameIndex===root.selectionIndex
                     active: root.takesFocus && shelfRow.y+shelfRow.height>shelves.contentY && shelfRow.y<shelves.contentY+shelves.height
+                    DesktopShortcut { controller: root.collectionManager; itemId: parent.entry.id || ""; title: parent.entry.title || "" }
                     onActivated: root.activated(gameIndex)
                     TapHandler { acceptedButtons: Qt.RightButton; enabled: parent.active; onTapped: root.contextRequested(parent.entry.id) }
                     onFavoriteRequested: gameId => root.favoriteRequested(gameId)

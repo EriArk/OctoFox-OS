@@ -42,6 +42,11 @@ Rectangle {
             Section {text:"Collections"}
             Repeater { model:rail.shell.gamesCollections
                 Link { required property var modelData; title:modelData.name; art:modelData.art || ""; glyph:"folder"; count:String(modelData.count)
+                    objectName: "library-collection-"+modelData.id
+                    DesktopShortcut {
+                        controller: modelData.id.startsWith("user:") && !modelData.dynamic ? rail.shell.collectionManager : null
+                        itemId: modelData.id; collection: true
+                    }
                     chosen:rail.library.collection===modelData.id; onActivated:rail.shell.openGamesRootItem("collections",modelData.id) }
             }
             Link {title:"New collection"; glyph:"plus"; onActivated:rail.shell.openGamesRootItem("collections","_create")}

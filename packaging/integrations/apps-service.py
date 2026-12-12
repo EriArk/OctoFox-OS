@@ -58,6 +58,7 @@ def catalogue(Gio):
             icon.get_file().get_path() if isinstance(icon,Gio.FileIcon) else '')
         result[app_id] = (app, dict(id=app_id, name=app.get_display_name(),
             description=app.get_description() or '', icon=icon_name or '',
+            categories=[key for key in (app.get_categories() or '').split(';') if key],
             newWindow='new-window' in (app.list_actions() or []),
             startupClass=app.get_startup_wm_class() or '',gameId=steam_game_id(app)))
     # The Home button always resolves against the active, rollback-safe Software tree.

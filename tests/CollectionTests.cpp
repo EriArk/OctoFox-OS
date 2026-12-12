@@ -1,4 +1,5 @@
 #include "core/repository/CollectionRepository.h"
+#include "features/worlds/GameCollections.h"
 #include "core/storage/LocalStateStore.h"
 #include "core/storage/SqliteLibrary.h"
 #include "features/library/LibraryManagementController.h"
@@ -29,6 +30,28 @@ public:
 class CollectionTests final : public QObject {
     Q_OBJECT
 private slots:
+    void desktopDropsRequireConfirmationAndIgnoreSmartCollections() {
+        QTemporaryDir dir; CountedLibrary source;
+        for (const auto& name : QStringList{"First","Second","Third"}) {
+            Adventure game; game.id=name; game.title=name; source.games.append(game);
+        }
+        GameCollections groups(source);
+        groups.configure(dir.path(),"one");
+        groups.dropGame("First","First",false); QVERIFY(!groups.isOpen());
+        groups.dropGame("First","Second",false);
+        QCOMPARE(groups.route(),"membership-new"); QVERIFY(groups.definitions().isEmpty());
+        QVERIFY(groups.detail().contains("First") && groups.detail().contains("Second"));
+        groups.dispatch(Action::Back); QVERIFY(!groups.isOpen()); QVERIFY(groups.definitions().isEmpty());
+        groups.dropGame("First","Second",false);
+        groups.applyText("Weekend"); groups.activate(1);
+        const auto id=groups.definitions().first().toObject()["id"].toString();
+        groups.dropGame("Third",id,true); groups.dropGame("Third",id,true);
+        groups.dropGame("missing",id,true); groups.dropGame("Third","auto:recent",true);
+        groups.configure(dir.path(),"one");
+        QCOMPARE(groups.definitions().size(),1);
+        QCOMPARE(groups.definitions().first().toObject()["games"].toArray().size(),3);
+        QCOMPARE(source.games.size(),3);
+    }
     void committedProjectionAvoidsCatalogueWalksAndInvalidates() {
         CountedLibrary source;
         Adventure game; game.id="fixture"; game.worldId="fixture-world";

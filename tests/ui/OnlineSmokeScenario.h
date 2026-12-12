@@ -23,9 +23,10 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
     using trainer::Action;
     const bool collectionOnly=qEnvironmentVariableIsSet("TRAINEROS_PROFILE_COLLECTION_SMOKE");
     const bool pointerOnly=qEnvironmentVariableIsSet("TRAINEROS_POINTER_SMOKE");
-    const bool systemOnly=pointerOnly || qEnvironmentVariableIsSet("TRAINEROS_SYSTEM_PANELS_SMOKE");
+    const bool shortcuts=qEnvironmentVariableIsSet("TRAINEROS_SHORTCUT_SMOKE");
+    const bool systemOnly=shortcuts || pointerOnly || qEnvironmentVariableIsSet("TRAINEROS_SYSTEM_PANELS_SMOKE");
     const auto appState=systemOnly?std::make_shared<QTemporaryDir>():nullptr;
-    auto step=std::make_shared<int>(qEnvironmentVariableIsSet("TRAINEROS_DESKTOP_ONLINE_SMOKE")?350:pointerOnly?280:systemOnly?240:qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE")?100:collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(systemOnly?1250:700);
+    auto step=std::make_shared<int>(shortcuts?380:qEnvironmentVariableIsSet("TRAINEROS_DESKTOP_ONLINE_SMOKE")?350:pointerOnly?280:systemOnly?240:qEnvironmentVariableIsSet("TRAINEROS_JOURNAL_SMOKE")?100:collectionOnly?37:0);auto timer=new QTimer(window);timer->setInterval(systemOnly?1250:700);
     auto grantSupport=std::make_shared<std::function<void()>>();
     auto pauseInventory=std::make_shared<bool>(false);
     auto heldInventory=std::make_shared<trainer::BackendAccount::Reply>();
@@ -55,7 +56,77 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             if(card)check(QRectF(0,0,window->width(),window->height()).contains(card->mapRectToScene(card->boundingRect())),"Bounds "+name);
             capture("context-"+name);
         };
+        const auto drag=[&](QString from,QString to) {
+            auto* start=find(from);auto* end=find(to);
+            check(start && end,"Drag targets "+from+" / "+to);
+            if (!start || !end) return;
+            const auto a=start->mapToScene(start->boundingRect().center()).toPoint();
+            const auto b=end->mapToScene(end->boundingRect().center()).toPoint();
+            QTest::mousePress(window,Qt::LeftButton,{},a);
+            for(int i=1;i<=12;++i) QTest::mouseMove(window,a+(b-a)*i/12,15);
+            QTest::mouseRelease(window,Qt::LeftButton,{},b);
+        };
         switch((*step)++) {
+        case 380:
+            window->resize(1440,850);
+            shell.openAppsFace("apps");
+            shell.collectionManager()->configure(appState->path(),"shortcut-preview");
+            *step=245;break;
+        case 381:
+            capture("apps-categories");
+            drag("app-cell-0","app-cell-1");break;
+        case 382:
+            check(shell.keyboard()->isOpen(),"Grouping prompts without launch");
+            shell.keyboard()->insertText("Everyday");shell.keyboard()->pressKey(Qt::Key_Return);break;
+        case 383:
+            check(shell.apps()->rows().first().toMap()["name"]=="Everyday","Application folder saved");
+            capture("apps-folder");
+            click("desktop-app-search",Qt::LeftButton);break;
+        case 384:
+            shell.keyboard()->insertText("music");shell.keyboard()->pressKey(Qt::Key_Return);break;
+        case 385:
+            check(shell.apps()->rows().size()==1 && shell.apps()->rows().first().toMap()["name"]=="Music","Search by name");
+            capture("apps-search");shell.goToSection("games");break;
+        case 386:
+            shell.openGamesRootItem("library","_all");shell.multiverse()->setViewStyle("grid");break;
+        case 387:
+            capture("games-grid");drag("grid-game-0","grid-game-2");break;
+        case 388:
+            check(shell.keyboard()->isOpen(),"A pair of games prompts for a collection name");
+            shell.keyboard()->insertText("Weekend");shell.keyboard()->pressKey(Qt::Key_Return);break;
+        case 389:
+            check(shell.collectionManager()->definitions().isEmpty(),"Typing a name does not commit");
+            capture("games-confirm");shell.dispatch(Action::Confirm);break;
+        case 390: {
+            const auto groups=shell.collectionManager()->definitions();
+            check(groups.size()==1,"Confirmed one collection");
+            if(groups.isEmpty()) {*step=999;break;}
+            drag("grid-game-3","library-collection-"+groups.first().toObject()["id"].toString());break;
+        }
+        case 391:
+            check(shell.collectionManager()->definitions().first().toObject()["games"].toArray().size()==3,"Drop onto manual collection");
+            if (const auto* row=find("library-collection-"+shell.collectionManager()->definitions().first().toObject()["id"].toString()))
+                check(row->property("count").toInt()==3,"Rail reflects all three registered games");
+            else check(false,"Collection still visible after drop");
+            capture("games-collected");shell.multiverse()->setViewStyle("list");break;
+        case 392:
+            drag("library-list-row-0","library-list-row-1");break;
+        case 393:
+            check(shell.keyboard()->isOpen(),"List drag");
+            shell.keyboard()->cancel();shell.collectionManager()->close();
+            shell.multiverse()->setViewStyle("shelves");break;
+        case 394:
+            drag("shelf-game-0","shelf-game-1");break;
+        case 395:
+            check(shell.keyboard()->isOpen(),"Shelf drag");
+            shell.keyboard()->cancel();shell.collectionManager()->close();
+            shell.multiverse()->setViewStyle("wheel");break;
+        case 396:
+            drag("multiverse-game-0","multiverse-game-1");break;
+        case 397:
+            check(shell.keyboard()->isOpen(),"Wheel drag");
+            shell.keyboard()->cancel();shell.collectionManager()->close();
+            check(shell.collectionManager()->definitions().size()==1,"Cancelled gestures preserve collections");break;
         case 350: {
             window->resize(1440,900);
             auto* social=shell.social();
@@ -652,12 +723,13 @@ inline void startOnlineSmoke(QQuickWindow* window,trainer::ShellController& shel
             QJsonArray rows;
             const QStringList icons{"accessories-calculator","folder","audio-x-generic","internet-web-browser","utilities-terminal","accessories-text-editor"};
             const QStringList labels{"Calculator","Files","Music","Navigator","Terminal","Text Editor"};
+            const QStringList sections{"Utility","System","AudioVideo","Network","System","Utility"};
             for(int i=0;i<icons.size();++i)
-                rows.append(QJsonObject{{"id",icons[i]},{"name",labels[i]},{"icon",icons[i]}});
+                rows.append(QJsonObject{{"id",icons[i]},{"name",labels[i]},{"icon",icons[i]},{"categories",QJsonArray{sections[i]}}});
             apps->accept({{"event","catalogue"},{"rows",rows}});apps->accept({{"event","ready"}});
             for(int i=0;i<4;++i){apps->options(i);apps->menuAction(0);}
             apps->accept({{"event","state"},{"running",QJsonArray{"folder","accessories-text-editor","utilities-terminal"}}});
-            if(pointerOnly)*step=281;else shell.toggleQuickApps();break;
+            if(shortcuts)*step=381;else if(pointerOnly)*step=281;else shell.toggleQuickApps();break;
         }
         case 246: {
             auto dock=window->findChild<QQuickItem*>("quick-apps-drawer");

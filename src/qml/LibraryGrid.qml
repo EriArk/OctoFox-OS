@@ -2,6 +2,7 @@ import QtQuick
 
 Item {
     id: root
+    property var collectionManager: null
     objectName: "library-grid"
     required property var entries
     required property int selectionIndex
@@ -98,6 +99,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             }
             MouseArea { anchors.fill: parent; enabled: root.takesFocus; onClicked: root.activated(tile.index) }
+            DesktopShortcut { controller: root.collectionManager; itemId: tile.modelData.id || ""; title: tile.modelData.title || "" }
             TapHandler { acceptedButtons: Qt.RightButton; enabled: root.takesFocus; onTapped: root.contextRequested(tile.modelData.id) }
             FavoriteStar {
                 objectName: "grid-favorite-"+tile.index

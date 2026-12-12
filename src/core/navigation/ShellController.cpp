@@ -469,6 +469,12 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
         }
         if(quickAppsOpen_){quickAppsOpen_=false;apps_.leave(true);emit changed();}
     });
+    connect(&apps_, &AppsController::searchRequested,this,[this](const QString& query){
+        textTarget_=TextTarget::AppSearch; keyboard_.begin("Find an application",query,100);
+    });
+    connect(&apps_, &AppsController::folderRequested,this,[this](const QString& title){
+        textTarget_=TextTarget::AppFolder; keyboard_.begin(title,{},48);
+    });
     connect(&apps_, &AppsController::homeRequested, this, [this]{goToPage(0);});
     connect(&trainerSetup_, &TrainerSetupPresentation::changed, this, &ShellController::changed);
     connect(&trainerSetup_, &TrainerSetupPresentation::closeRequested, this, [this] {
@@ -621,6 +627,8 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
         const auto target = textTarget_;
         textTarget_ = TextTarget::None;
         if(target==TextTarget::InventorySearch){if(service_=="profile"&&profileRoute_=="inventory")inventory_.applySearch(text);}
+        else if(target==TextTarget::AppSearch)apps_.applySearch(text);
+        else if(target==TextTarget::AppFolder)apps_.acceptFolder(text);
         else if(target==TextTarget::BazaarSearch)bazaar_.applyText(text);
         else if(target==TextTarget::GameInput)settings_.gameInput()->applyText(text);
         else if (target == TextTarget::SetupName) trainerSetup_.applyName(text);

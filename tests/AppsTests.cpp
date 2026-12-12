@@ -17,6 +17,46 @@ class AppsTests:public QObject {
         apps.accept({{"event","ready"}});
     }
 private slots:
+    void desktopGroupingIsExplicitAndProfileScoped() {
+        QTemporaryDir state;
+        AppsController apps;
+        apps.configure(state.path(),"A"); seed(apps); apps.setDesktopNavigation(true);
+        QSignalSpy commands(&apps,&AppsController::commandRequested);
+        QSignalSpy prompt(&apps,&AppsController::folderRequested);
+        apps.groupApps("a.desktop","z.desktop");
+        QCOMPARE(prompt.count(),1); QCOMPARE(apps.rows().size(),2);
+        apps.acceptFolder("  "); QCOMPARE(apps.rows().size(),2);
+        apps.options(0); apps.menuAction(3); apps.open(1);
+        QCOMPARE(prompt.count(),2);
+        apps.acceptFolder("Office");
+        QCOMPARE(apps.rows().size(),3); QVERIFY(apps.rail().isEmpty());
+        const auto folder=apps.rows().first().toMap()["id"].toString();
+        apps.groupApps("a.desktop",folder);
+        apps.open(0); QCOMPARE(apps.rows().size(),3);
+        apps.options(1); apps.menuAction(4);
+        QCOMPARE(apps.rows().first().toMap()["members"].toStringList().size(),1);
+        apps.configure(state.path(),"B"); QCOMPARE(apps.rows().size(),2);
+        apps.configure(state.path(),"A"); QCOMPARE(apps.rows().first().toMap()["id"].toString(),folder);
+        apps.setDesktopNavigation(false); QCOMPARE(apps.rows().size(),2);
+        QVERIFY(commands.isEmpty());
+    }
+    void metadataScopesAndSearchRespectHiddenRows() {
+        AppsController apps; QTemporaryDir state; apps.configure(state.path(),"one");
+        apps.setDesktopNavigation(true);
+        apps.accept({{"event","catalogue"},{"rows",QJsonArray{
+            QJsonObject{{"id","calc"},{"name","Calculator"},{"categories",QJsonArray{"Utility","Office","Qt","Utility"}}},
+            QJsonObject{{"id","write"},{"name","Writer"},{"description","Text editor"}}
+        }}});
+        QCOMPARE(apps.categories().size(),3);
+        apps.setDesktopScope("category:Utility"); QCOMPARE(apps.rows().size(),1);
+        apps.applySearch("text"); QVERIFY(apps.rows().isEmpty());
+        apps.setDesktopScope("category:Other"); QCOMPARE(apps.rows().first().toMap()["id"].toString(),"write");
+        apps.setDesktopScope({}); apps.applySearch("  TEXT "); QCOMPARE(apps.rows().size(),1);
+        apps.options(0); apps.menuAction(1); QVERIFY(apps.rows().isEmpty());
+        QCOMPARE(apps.categories().size(),2);
+        apps.showHidden(); QCOMPARE(apps.rows().size(),1);
+        apps.showHidden(); apps.setDesktopNavigation(false); QVERIFY(apps.categories().isEmpty());
+    }
     void quickFolderUsesSavedIdsWithoutChangingTheGrid() {
         AppsController apps;seed(apps);
         const QVariantMap folder{{"id","folder:7"},{"name","Tools"},{"folder",true},

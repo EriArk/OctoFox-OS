@@ -109,6 +109,7 @@ Item {
             function onScrollRequested(direction) { if (root.takesFocus && browser.visible) browser.scrollDescription(direction) }
         }
         LibraryGrid {
+            collectionManager: Theme.desktopProfile && root.takesFocus ? root.shell.collectionManager : null
             onContextRequested: gameId => root.shell.pointerGameContext(gameId)
             emptyTitle: browser.emptyTitle; emptyDetail: browser.emptyDetail
             anchors.fill: parent
@@ -124,6 +125,7 @@ Item {
             onEmptyActivated: browser.emptyActivated()
         }
         LibraryShelves {
+            collectionManager: Theme.desktopProfile && root.takesFocus ? root.shell.collectionManager : null
             onContextRequested: gameId => root.shell.pointerGameContext(gameId)
             emptyTitle: browser.emptyTitle; emptyDetail: browser.emptyDetail
             anchors.fill: parent
@@ -141,6 +143,7 @@ Item {
             onEmptyActivated: browser.emptyActivated()
         }
         LibraryWheel {
+            collectionManager: Theme.desktopProfile && root.takesFocus ? root.shell.collectionManager : null
             onContextRequested: gameId => root.shell.pointerGameContext(gameId)
             id: browser
             favoritesAvailable: true

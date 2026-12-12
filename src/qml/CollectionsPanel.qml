@@ -153,7 +153,7 @@ Item {
                             width: parent.width; spacing: 12
                             CapButton {
                                 objectName: "collection-create"; width: parent.width - 116; height: 38
-                                label: creating ? "Create & add game" : "Create collection"; tint: Theme.yellow; centered: true
+                                label: creating ? root.model.rows[1].label : "Create collection"; tint: Theme.yellow; centered: true
                                 selected: root.takesFocus && root.model.focusIndex === (creating ? 1 : collectionCount)
                                 onActivated: root.shell.activate(creating ? 1 : collectionCount)
                             }
