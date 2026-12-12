@@ -351,7 +351,7 @@ private slots:
             if(!destination.isEmpty()){QFile descriptor(QFileInfo(destination).absolutePath()+"/wear-"+hair+"-"+hat+".json");QVERIFY(descriptor.open(QIODevice::WriteOnly));descriptor.write(QJsonDocument(r).toJson());}
             ++variant;
         }
-        QCOMPARE(variant,8);
+        QCOMPARE(variant,14);
         // Unequip regenerates from the original source, never from fitted hair.
         QCOMPARE(AvatarAssets::resolve(legacy,{},cache)["sha256"],original["sha256"]);
         auto bad=AvatarAssets::defaults();bad["headwear"]="../../hat";QVERIFY(!AvatarAssets::valid(bad));
@@ -371,14 +371,14 @@ private slots:
         if(!AvatarAssets::available())QSKIP("External avatar pack not installed");
         QTemporaryDir cache;QSet<QString> hashes;int index=0;
         QFile manifest(AvatarAssets::packRoot()+"/manifest.json");QVERIFY(manifest.open(QIODevice::ReadOnly));
-        const auto pack=QJsonDocument::fromJson(manifest.readAll()).object();QCOMPARE(pack["revision"].toInt(),19);
+        const auto pack=QJsonDocument::fromJson(manifest.readAll()).object();QCOMPARE(pack["revision"].toInt(),20);
         const auto templateBytes=AvatarResource::read(AvatarAssets::packRoot()+"/template.glb");QVERIFY(!templateBytes.isEmpty());
         const auto templateJson=QJsonDocument::fromJson(templateBytes.mid(20,qFromLittleEndian<quint32>(templateBytes.constData()+12))).object();
         const auto face=templateJson["extras"].toObject()["trainerFace"].toObject();
         QCOMPARE(face["schema"].toInt(),1);
         QCOMPARE(face["mouths"].toArray().size(),9);
-        QCOMPARE(face["expressions"].toObject().size(),14);
-        for(const auto& name:{"cat_smug","content","squeezed","love","shocked"})
+        QCOMPARE(face["expressions"].toObject().size(),20);
+        for(const auto& name:{"cat_smug","content","squeezed","love","shocked","curious","focused","proud","relieved","delighted","skeptical"})
             QVERIFY(face["expressions"].toObject().contains(name));
         QCOMPARE(pack["eyeBodyMeshes"].toObject()["round"],pack["preparedBodyMesh"]);
         QCOMPARE(pack["eyeBodyMeshes"].toObject()["almond"],pack["preparedBodyMesh"]);
@@ -403,7 +403,7 @@ private slots:
         const auto destination=qEnvironmentVariable("TRAINER_AVATAR_TEST_OUTPUT");
         const auto cachePath=destination.isEmpty()?cache.path():QFileInfo(destination).absolutePath()+"/variants";
         for(const auto& eyes:AvatarAssets::choices("eyes")){
-            auto a=AvatarAssets::defaults();a["eyes"]=eyes;a["hair"]=AvatarAssets::choices("hair")[index%4];
+            auto a=AvatarAssets::defaults();a["eyes"]=eyes;a["hair"]=AvatarAssets::choices("hair")[index%AvatarAssets::choices("hair").size()];
             a["skinColor"]=index%2?"#614132":"#f7d8bf";a["eyeColor"]="#547d9a";
             const auto r=AvatarAssets::resolve(a,AvatarAssets::packRoot(),cachePath);
             QVERIFY2(!r.contains("error"),qPrintable(eyes+": "+r["error"].toString()));

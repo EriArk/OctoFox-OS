@@ -59,7 +59,8 @@ View3D {
         attention:root.attention
         source: root.modelSource
         running: root.animate
-        expression: idle.expression || (root.pet ? root.pet.expression : "neutral")
+        expression: root.celebrating && ready && supportsExpression("delighted") ? "delighted"
+                    : idle.expression || (root.pet ? root.pet.expression : "neutral")
         face:root.pet && root.pet.activity==="feed"?({"mouth_smile":.3,"mouth_open":root.bite*.6}):({})
         eulerRotation.y:-12+idle.yaw
         Behavior on eulerRotation { Vector3dAnimation { duration:220 } }

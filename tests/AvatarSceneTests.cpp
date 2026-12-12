@@ -201,6 +201,27 @@ private slots:
         QTest::qWait(180);
         QCOMPARE(frames.count(),0);
     }
+    void braidReactsToRotationThenSleeps(){
+        QTemporaryDir cache;
+        auto look=AvatarAssets::defaults();look["hair"]="braid";
+        const auto avatar=AvatarAssets::resolve(look,{},cache.path());
+        QVERIFY(!avatar.contains("error"));
+        AvatarScene scene;scene.setGpuSkinning(true);
+        scene.setSource(QUrl::fromLocalFile(avatar["glb"].toString()));
+        QTRY_VERIFY_WITH_TIMEOUT(scene.ready(),10000);
+        QVERIFY(scene.supportsExpression("curious"));
+        const auto uploads=scene.geometryUploads();
+        const auto rest=scene.nodePoses();
+        scene.setDisplayYaw(36);
+        QTRY_VERIFY(scene.geometryUploads()>uploads);
+        QCOMPARE(scene.nodePoses(),rest);
+        QTest::qWait(1450);
+        const auto settled=scene.geometryUploads();
+        QTest::qWait(175);
+        QCOMPARE(scene.geometryUploads(),settled);
+        scene.setDisplayYaw(-28);
+        QTRY_VERIFY(scene.geometryUploads()>settled);
+    }
     void rejectInvalidSource(){AvatarScene scene;scene.setSource(QUrl("https://example.com/avatar.glb"));QVERIFY(!scene.ready());QTRY_VERIFY(!scene.error().isEmpty());}
     void revokeWhileLoading(){
         QTemporaryDir cache;const auto avatar=AvatarAssets::resolve(AvatarAssets::defaults(),{},cache.path());
