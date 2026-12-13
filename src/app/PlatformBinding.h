@@ -34,6 +34,15 @@ public:
             qEnvironmentVariable("TRAINEROS_RECORD_HELPER",root+"/secure-channel.py"));
         host_.setNetwork(network_.get());
         host_.setBackend(shell_.backendAccount());
+        host_.worldFriends=[this] {
+            QJsonArray ids;
+            if(shell_.backendAccount()->verifiedSocialPlayer().isEmpty())return ids;
+            for(const auto& row:shell_.social()->runtimeFriends()) {
+                const auto subject=row.toMap()["id"].toString();
+                if(!subject.isEmpty() && ids.size()<512)ids.append(subject);
+            }
+            return ids;
+        };
         if(store)host_.saveShipPhoto=[this,store](QString owner,QString capture,QByteArray jpeg,std::function<void(QString)> done){
             store->saveShipPhoto(owner,capture,jpeg,this,std::move(done));
         };
