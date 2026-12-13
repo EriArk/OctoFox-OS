@@ -1,5 +1,12 @@
 # OctoFox OS — Changelog
 
+## 13 декабря 2026 — наблюдение за животными в Эгрегоре
+
+На островах и восстановленных ярусах появились Duskbrush, Goldwing,
+Glass ribbon, Dew weaver и Veilfin. Подойдите шагом и наведите сканер.
+После записи в атлас в прицеле видно, чем занято существо. Резкое
+приближение может его спугнуть. [Где искать и как выглядит](docs/evidence/2026-12-13-fauna/README.md).
+
 ## 13 декабря 2026 — орбитальный сад и коралловый собор
 
 В Cinder Drift найдите Vesper Conservatory, а в Stillwater Fold — Brine Cathedral.
