@@ -1,6 +1,6 @@
 # Роадмап OctoFox OS
 
-[Исследование Elite Dangerous и разбор рейса в Эгрегоре](ELITE_DANGEROUS_RESEARCH_RU.md) · [Очередь отложенных проверок Эгрегора](EGREGORE_DEFERRED_CHECKS_RU.md)
+[Исследование Elite Dangerous и разбор рейса в Эгрегоре](ELITE_DANGEROUS_RESEARCH_RU.md) · [Исходники четырёх космических игр и план интеграции](EGREGORE_DONOR_AUDIT_RU.md) · [Очередь отложенных проверок Эгрегора](EGREGORE_DEFERRED_CHECKS_RU.md)
 
 Срез на 28 ноября 2026 года. В GitHub 274 issue. После содержательной сверки открыты 234, закрыты как выполненные 15, закрыты с решением `not planned` 25. Пять pull request исключены из подсчёта. Основа первого среза — [дерево main на дату разбора](https://github.com/EriArk/OctoFox-OS/tree/8c0cfdf37a415cd7f09b81546c591ff3c7bfeb69). Публичная сборка — [Alpha 9](https://github.com/EriArk/OctoFox-OS/releases/tag/v0.1.0-alpha.9) от 22 ноября. Очередь ниже задаёт порядок разработки без обещания даты следующего релиза.
 
