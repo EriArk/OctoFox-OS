@@ -82,6 +82,13 @@ Panel {
                                     (height*.31-pos.y)/Math.max(1,height*.35))
                 }
                 profile:root.profile;appearance:root.shell.backendAccount.profileAppearance;showAvatar:root.browsing
+                ProfileAction {
+                    objectName: "profile-appearance"
+                    x: 10; y: 48; width: 116; height: 34
+                    actionIndex: 14; label: "Appearance  ›"; textSize: 12
+                    ink: "#fff0cd"; background: "#e6122229"
+                    available: root.profile.exists && root.profile.avatarAvailable
+                }
                 Rectangle { x:10;y:10;width:116;height:30;radius:15;color:"#c5122229" }
                 ProfileAction { x:16;y:10;width:108;actionIndex:9;label:"Change scenery  ›";textSize:11;ink:"#fff0cd" }
                 ProfileAction {

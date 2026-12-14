@@ -357,6 +357,21 @@ private slots:
         QVERIFY(shell.trainer()->editing());const auto origin=shell.navigationState();shell.dispatch(Action::Home);
         QVERIFY(shell.trainer()->editing());QCOMPARE(shell.navigationState(),origin);QVERIFY(!shell.homeMenuOpen());
     }
+    void profileAppearanceStaysSeparateFromWardrobe() {
+        TrainerProfile profile;profile.id="pilot";profile.name="Mika";
+        MockLibraryRepository library;MockTrainerRepository profiles(profile);MockAdventureAdapter adapter;
+        DevelopmentPlatformService platform;MockPokedexRepository dex;MockHallOfFameRepository archive;MockAchievementProvider achievements;
+        ShellController shell(library,profiles,adapter,platform,builtinExperiences(dex,dex),archive,achievements);
+        QVERIFY(shell.trainer()->avatarAvailable());
+        shell.openProfile();shell.activate(14,"profile");
+        QVERIFY(shell.trainer()->avatarEditing());
+        shell.dispatch(Action::Back);QVERIFY(!shell.trainer()->editing());
+        QCOMPARE(shell.profileFocus(),14);
+        shell.dispatch(Action::Left);QCOMPARE(shell.profileFocus(),12);
+        shell.dispatch(Action::Left);shell.dispatch(Action::Confirm);
+        QCOMPARE(shell.profileRoute(),"outfits");
+        QVERIFY(!shell.trainer()->avatarEditing());
+    }
     void quickLooksDuringLiveGamePreserveSessionAndReturn() {
         TrainerProfile profile;profile.id="looks-owner";profile.name="Alice";profile.createdAt=QDateTime::currentDateTimeUtc();
         MockLibraryRepository library;MockTrainerRepository profiles(profile);MockAdventureAdapter adapter;

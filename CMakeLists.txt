@@ -28,7 +28,7 @@ add_library(trainer_core STATIC
     src/features/trainer/AvatarAssets.cpp src/features/trainer/AvatarWearables.cpp src/features/trainer/OutfitController.cpp src/features/trainer/VisitorProfile.cpp src/features/trainer/ProfileInventory.cpp
     src/platform/sdk/PlatformHost.cpp
     src/platform/sdk/FestivalCup.cpp
-    src/platform/sdk/SdkNetwork.cpp
+    src/platform/sdk/SdkNetwork.cpp src/platform/sdk/SdkNetworkPort.h
     src/features/browser/BrowserController.cpp
     src/features/adventure/LaunchPresentation.cpp
     src/features/adventure/RuntimeIdentity.cpp
