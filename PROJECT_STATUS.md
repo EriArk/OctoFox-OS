@@ -1,5 +1,9 @@
 # OctoFox OS — Project status
 
+## 16 декабря 2026 — Egregore на Armada
+
+[Отдельная ARM64-сборка](experiences/egregore-linux/armada/README.md) Daily 43 на Odin 2 открылась из Apps с сохранённым профилем. Godot 4.7.2, Vulkan Mobile, Adreno 740. Сборщик отсекает исполняемый файл x86-64. Обновления ARM64 устанавливаются вручную. Проверка совместного боя с живым экипажем остаётся в плане.
+
 ## 15 декабря 2026 — Эгрегор, Daily 43
 
 - [Перехваты, истребитель и управление](docs/evidence/egregore-daily-43/README.md). Ship Home обновлён на ПК, Odin 2 и Flip 2. На Odin прошли Start, навигация по меню, управление в полёте и перехват.
