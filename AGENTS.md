@@ -1,3 +1,13 @@
+**Owner decision, 15 December 2026, standalone Egregore only.** Until the
+owner declares the first stable version, ship every completed Windows/Linux
+game update automatically in one Daily feed. Bump the common build, include
+a current gameplay screenshot and short player notes, commit and push the
+tested source to main, then finish the paired build with
+`experiences/egregore-linux/updates/package-daily.sh`. Verify the public
+signed index and fast-forward to its commit. See
+[Daily delivery](experiences/egregore-linux/windows/README.md#signed-daily-channel).
+Keep legacy launcher identifiers. OS releases, OS OTA and Crates are separate.
+
 **Alpha 8 delivery, 15 November 2026:** public `v0.1.0-alpha.8`, Software
 **49**, source `2da283bd`, is installed through public OTA on Odin and Flip.
 Reserve **50+** next. All source branches are merged into `main`; `updates`
