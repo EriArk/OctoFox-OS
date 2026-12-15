@@ -17,6 +17,22 @@ using namespace trainer;
 class AvatarTests:public QObject {
     Q_OBJECT
 private slots:
+    void firstPilotHasEverydayClothesWithoutChangingOldLooks() {
+        const auto starter=AvatarAssets::starter();
+        QVERIFY(AvatarAssets::valid(starter));
+        QCOMPARE(starter["top"].toString(),QString("everyday-tee"));
+        QCOMPARE(starter["bottom"].toString(),QString("denim-breeches"));
+        QCOMPARE(starter["socks"].toString(),QString("ankle-socks"));
+        QCOMPARE(starter["shoes"].toString(),QString("canvas-shoes"));
+        QCOMPARE(AvatarAssets::normalized(starter),starter);
+        const auto old=AvatarAssets::normalized(AvatarAssets::defaults());
+        QCOMPARE(old["top"].toString(),QString("tank"));
+        QCOMPARE(old["bottom"].toString(),QString("base-shorts"));
+        if(!AvatarAssets::available())QSKIP("Avatar pack unavailable");
+        QTemporaryDir cache;
+        const auto built=AvatarAssets::resolve(starter,{},cache.path());
+        QVERIFY(!built["glb"].toString().isEmpty());
+    }
     void boundedDefaultCacheKeepsCurrentPair() {
         if(!AvatarAssets::available())QSKIP("Avatar pack unavailable");
         QTemporaryDir temporary;
