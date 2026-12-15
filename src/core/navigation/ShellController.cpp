@@ -112,7 +112,8 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
         bazaar_.setWalkthroughAvailable(managed || (apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-preview.desktop")));
         bazaar_.setPersonalWalkthroughs(
             apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-island.desktop"),
-            apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-station.desktop"));
+            apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-station.desktop"),
+            apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-clan.desktop"));
     };
     connect(&apps_,&AppsController::changed,this,refreshBazaarEntries);
     connect(crates_.installer(),&CratesInstaller::inventoryChanged,this,refreshBazaarEntries);
@@ -124,7 +125,8 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
             launchPreparation_.launch("crates:bazaar");
     });
     connect(&bazaar_,&BazaarCatalogue::personalWalkthroughRequested,this,[this](const QString& world){
-        if(world=="island")apps_.openDesktopId("org.traineros.bazaar-island.desktop");
+        if(world=="clan")apps_.openDesktopId("org.traineros.bazaar-clan.desktop");
+        else if(world=="island")apps_.openDesktopId("org.traineros.bazaar-island.desktop");
         else if(world=="station")apps_.openDesktopId("org.traineros.bazaar-station.desktop");
     });
     connect(&bazaar_,&BazaarCatalogue::changed,this,&ShellController::changed);
