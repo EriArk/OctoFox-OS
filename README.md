@@ -245,6 +245,12 @@ OctoFox is built around a C++20 / Qt Quick shell, Linux runtime and session inte
 
 If you encounter a bug, please include your device, OctoFox version, relevant game or application, and steps to reproduce it. Logs and screenshots are welcome when they do not contain private information.
 
+### Source archives for Alpha 10
+
+The [Alpha 10 release](https://github.com/EriArk/OctoFox-OS/releases/tag/v0.1.0-alpha.10) includes the [OctoFox OS source](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/OctoFox-OS-source.tar.gz) and the five dependency archives listed in `RELEASE-SOURCES.txt`. Use these links in place of the old Alpha 7 address. The original filenames and SHA-256 hashes are unchanged.
+
+[Emulator cores](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/TrainerOS-Core-Sources.tar) · [Dependencies](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/TrainerOS-Dependency-Sources.tar) · [Native components](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/TrainerOS-Native-Sources.tar) · [Remote Play](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/TrainerOS-Remote-Play-Sources.tar) · [Software dependencies](https://github.com/EriArk/OctoFox-OS/releases/download/v0.1.0-alpha.10/TrainerOS-Software-Dependency-Sources.tar)
+
 ## License and project history
 
 OctoFox OS was formerly called **TrainerOS**. The project was renamed on 13 November 2026; older downloads, internal package identifiers and compatible data may retain the former name. See [branding compatibility](docs/BRANDING.md).
