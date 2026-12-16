@@ -1,8 +1,9 @@
-**Owner decision, 15 December 2026, standalone Egregore only.** Until the
-owner declares the first stable version, ship every completed Windows/Linux
-game update automatically in one Daily feed. Bump the common build, include
-a current gameplay screenshot and short player notes, commit and push the
-tested source to main, then finish the paired build with
+**Owner decision, 16 December 2026, standalone Egregore.** Accumulate
+tested changes on main. Only publish a Daily when the owner explicitly
+requests a release. Do not bump the shared build, enqueue packages, update
+the signed feed or deploy devices during routine development. On release,
+include a current gameplay screenshot and short player notes covering the
+batch, push the tested source and use the explicit --publish option of
 `experiences/egregore-linux/updates/package-daily.sh`. Verify the public
 signed index and fast-forward to its commit. See
 [Daily delivery](experiences/egregore-linux/windows/README.md#signed-daily-channel).
