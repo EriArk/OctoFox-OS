@@ -14,7 +14,7 @@ support = importlib.util.module_from_spec(spec); spec.loader.exec_module(support
 
 class EmulatorSupportInstallTests(unittest.TestCase):
     def test_fresh_install_contains_pc_and_voice_imports(self):
-        self.assertTrue({'game_input.py', 'fluxer-voice.py', 'voice_presence.py', 'fluxer_streams.py',
+        self.assertTrue({'game_input.py', 'fluxer-voice.py', 'voice_presence.py', 'voice_audio.py', 'fluxer_streams.py',
                          'game_capture.py', 'overlay_support.py'} <= set(support.HELPERS))
         for name in support.HELPERS:
             compile((source.parent / name).read_bytes(), name, 'exec')

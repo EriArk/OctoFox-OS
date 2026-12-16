@@ -15,6 +15,7 @@ python3 -m venv "$voice_dir"
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 sudo install -d -m 0755 /var/opt/traineros/integrations
 sudo install -m 0755 "$script_dir/fluxer-voice.py" /var/opt/traineros/integrations/fluxer-voice.py
+sudo install -m 0644 "$script_dir/voice_audio.py" /var/opt/traineros/integrations/voice_audio.py
 sudo install -m 0644 "$script_dir/voice_presence.py" /var/opt/traineros/integrations/voice_presence.py
 sudo install -m 0644 "$script_dir/fluxer_streams.py" "$script_dir/game_capture.py" "$script_dir/overlay_support.py" /var/opt/traineros/integrations/
 # Optional compiled Gamescope consumer. Voice remains usable on other desktops.
