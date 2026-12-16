@@ -1,12 +1,12 @@
 # OctoFox OS — Project status
 
-## 16 декабря 2026 — Эгрегор, управление на ПК в main
+## 16 декабря 2026 — Эгрегор, Daily 48
 
-- [Управление на ПК, снимок и результаты](docs/evidence/egregore-pc-controls/README.md). Пройдены 12 сценариев Linux и проверка клавиатуры и мыши в Windows Godot через Wine. Отдельные приложения Crates не изменялись. На устройства не устанавливалось. Публичная версия остаётся Daily 47.
+- [Daily 48](https://github.com/EriArk/OctoFox-OS/releases/tag/egregore-test-48) опубликована для Windows x64, Linux x86-64 и Armada AArch64. На отдельных копиях Daily 47 проверено [обновление до входа в аккаунт](docs/evidence/egregore-pc-controls/README.md#daily-48) на Linux и в Windows под Wine.
 
-## 16 декабря 2026 — Эгрегор, редактор пилота в main
+- [Управление на ПК, снимок и результаты](docs/evidence/egregore-pc-controls/README.md). Пройдены 12 сценариев Linux и проверка клавиатуры и мыши в Windows Godot через Wine. Отдельные приложения Crates не изменялись. На портативках сборку не устанавливали.
 
-- [Сравнение причёсок и замеры](docs/evidence/egregore-pilot-preview/README.md). Проверены редактор Godot и сборка модели в Qt на Linux и под Wine. Сбой на ПК игрока не воспроизведён. В Daily 47 этих изменений нет.
+- [Сравнение причёсок и замеры](docs/evidence/egregore-pilot-preview/README.md). Проверены редактор Godot и сборка модели в Qt на Linux и под Wine. Сбой на ПК игрока не воспроизведён.
 
 ## 16 декабря 2026 — Эгрегор, Daily 47
 
