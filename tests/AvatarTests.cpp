@@ -387,7 +387,7 @@ private slots:
         if(!AvatarAssets::available())QSKIP("External avatar pack not installed");
         QTemporaryDir cache;QSet<QString> hashes;int index=0;
         QFile manifest(AvatarAssets::packRoot()+"/manifest.json");QVERIFY(manifest.open(QIODevice::ReadOnly));
-        const auto pack=QJsonDocument::fromJson(manifest.readAll()).object();QCOMPARE(pack["revision"].toInt(),20);
+        const auto pack=QJsonDocument::fromJson(manifest.readAll()).object();QCOMPARE(pack["revision"].toInt(),21);
         const auto templateBytes=AvatarResource::read(AvatarAssets::packRoot()+"/template.glb");QVERIFY(!templateBytes.isEmpty());
         const auto templateJson=QJsonDocument::fromJson(templateBytes.mid(20,qFromLittleEndian<quint32>(templateBytes.constData()+12))).object();
         const auto face=templateJson["extras"].toObject()["trainerFace"].toObject();
@@ -462,6 +462,32 @@ private slots:
             ++index;
         }
         QCOMPARE(index,14);
+    }
+    void standalonePilotPreview(){
+        if(!AvatarAssets::available())QSKIP("External avatar pack not installed");
+        TrainerProfile p;p.id="sample";p.name="Pilot";p.createdAt=QDateTime::currentDateTimeUtc();p.avatar=AvatarAssets::starter();
+        MockTrainerRepository repo(p);TrainerController c(repo);c.useNeutralDrafts();
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarDescriptor().isEmpty(),30000);
+        const auto original=c.avatarDescriptor();
+        c.beginAvatarEdit();c.chooseAvatar(0,"braid");c.chooseAvatar(1,"rogue-base");c.chooseAvatar(0,"ponytail");
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarBusy(),30000);
+        const auto view=c.previewDescriptor();
+        QVERIFY(!view.contains("recipe"));
+        const auto file=view["glb"].toString();
+        const auto bytes=AvatarResource::read(file);
+        QVERIFY(bytes.size()>28);
+        const auto header=QJsonDocument::fromJson(bytes.mid(20,qFromLittleEndian<quint32>(bytes.constData()+12))).object();
+        QVERIFY(!header.contains("animations"));
+        QVERIFY(!header["skins"].toArray().isEmpty());
+        QCOMPARE(c.avatarDescriptor(),original);
+        QVERIFY(QFile::remove(file));c.retryPreview();
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarBusy(),30000);
+        QCOMPARE(AvatarResource::read(file),bytes);
+        c.finishAvatar(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarEditing() && !c.avatarBusy(),30000);
+        QCOMPARE(c.avatarDescriptor()["appearance"].toObject()["hair"].toString(),"ponytail");
+        QCOMPARE(c.avatarDescriptor()["appearance"].toObject()["eyes"].toString(),"rogue-base");
+        QVERIFY(!c.avatarDescriptor()["actions"].toObject().isEmpty());
     }
     void editingIsolation(){
         if(!AvatarAssets::available())QSKIP("External avatar pack not installed");
