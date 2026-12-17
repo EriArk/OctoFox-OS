@@ -1,5 +1,7 @@
 # Документация TrainerOS
 
+[Дорожная карта Эгрегора](EGREGORE_ROADMAP_RU.md) · [Очередь проверок](EGREGORE_DEFERRED_CHECKS_RU.md)
+
 [English](README.md) · Русский
 
 [Начать внешнюю игру/программу/виджет](../sdk/README.md) — SDK v1 preview,

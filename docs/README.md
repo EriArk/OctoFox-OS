@@ -1,5 +1,7 @@
 # OctoFox OS documentation
 
+[Egregore roadmap and acceptance criteria](EGREGORE_ROADMAP_RU.md) · [Deferred Egregore checks](EGREGORE_DEFERRED_CHECKS_RU.md)
+
 English · [Russian technical index](README_RU.md)
 
 ## Install and use OctoFox OS

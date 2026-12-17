@@ -1,5 +1,9 @@
 # Роадмап OctoFox OS
 
+**17 декабря 2026 · [Действующая дорожная карта Эгрегора](EGREGORE_ROADMAP_RU.md).** В ней собраны 16 задач игры, состояние в main, отличия от Daily 52 и ближайшие условия приёмки. Для игры она заменяет очередность из ноябрьского среза. На 17 декабря в OctoFox-OS открыто 245 issue без учёта PR. [Текущий список GitHub](https://github.com/EriArk/OctoFox-OS/issues?q=is%3Aissue+is%3Aopen).
+
+## Исторический срез от 28 ноября
+
 [Конфедерация островов и очередь ручной проработки десяти основных центров](EGREGORE_SETTLEMENTS_INFRASTRUCTURE_RU.md#конфедерация-островов)
 
 [Исследование Elite Dangerous и разбор рейса в Эгрегоре](ELITE_DANGEROUS_RESEARCH_RU.md) · [Исходники четырёх космических игр и план интеграции](EGREGORE_DONOR_AUDIT_RU.md) · [Очередь отложенных проверок Эгрегора](EGREGORE_DEFERRED_CHECKS_RU.md)
