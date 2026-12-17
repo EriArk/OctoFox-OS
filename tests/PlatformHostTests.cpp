@@ -84,6 +84,7 @@ private slots:
         other.send("workshop.service");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("workshop.flight");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("workshop.manifest");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
+        other.send("workshop.voyage");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("ship.photo");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("permission_denied"));
         other.send("workshop.print");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("ship.looks",{{"profile","alice"},{"offset",0}});QVERIFY(other.receive().contains("error"));
@@ -96,6 +97,7 @@ private slots:
         QCOMPARE(granted["ship.workshop"].toInt(),1);QCOMPARE(granted["ship.photo"].toInt(),1);
         QCOMPARE(granted["ship.dispatch"].toInt(),1);QCOMPARE(granted["ship.flight"].toInt(),1);QCOMPARE(granted["ship.service"].toInt(),1);
         ship.send("workshop.manifest");QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),QString("sign_in_required"));
+        ship.send("workshop.voyage");QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),QString("sign_in_required"));
         QJsonObject photo{{"profile","other"},{"capture",QString(32,'a')},{"jpeg","/9j/"}};
         ship.send("ship.photo",photo);QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),QString("profile_changed"));
         photo["profile"]="alice";ship.send("ship.photo",photo);QVERIFY(ship.receive()["result"].toObject()["saved"].toBool());
