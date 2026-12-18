@@ -1,7 +1,14 @@
-**Owner decision, 16 December 2026, standalone Egregore.** Accumulate
-tested changes on main. Only publish a Daily when the owner explicitly
-requests a release. Do not bump the shared build, enqueue packages, update
-the signed feed or deploy devices during routine development. On release,
+**Owner decision, 18 December 2026, standalone Egregore.** After each
+tested batch of Egregore changes on main, install the updated standalone
+Armada build on the owner's Odin 2 for hands-on testing. Use the existing
+Egregore shortcut and launcher, preserve sign-in and saves, keep a rollback
+copy and verify the installed files. Leave the player in control of launch.
+If the device is unreachable or a session is active, stage what you can
+and report the pending switch. This ongoing request applies to Odin 2 only.
+
+Only publish a Daily when the owner explicitly requests a release. Keep
+the shared build number and signed feed unchanged for local Odin tests.
+Do not enqueue public packages during routine development. On release,
 include a current gameplay screenshot and short player notes covering the
 batch, push the tested source and use the explicit --publish option of
 `experiences/egregore-linux/updates/package-daily.sh`. Verify the public
