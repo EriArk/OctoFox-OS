@@ -56,6 +56,11 @@ Allow time to integrate, build, verify the affected paths and report.
 Finish early at a release-ready point if the next useful change cannot
 fit. Release readiness alone does not authorize publishing.
 
+For [Egregore development reports](docs/EGREGORE_PERSISTENT_RU.md#что-показать-владельцу),
+provide a short change list and selected in-game screenshots. Even if an
+issue asks for video, use clips only for animations or effects that are
+better judged in motion. Keep technical notes in the roadmap.
+
 Use creative judgment for small additions that serve the assigned task
 and preserve approved decisions. Report discretionary gameplay choices.
 The lead should experience the changed sequence as a player would. Keep
