@@ -1,5 +1,9 @@
 # OctoFox OS — Project status
 
+## 20 декабря 2026 — локализация запуска Egregore
+
+На ПК проверен путь от выбора языка до каюты с тестовым пилотом. Подготовлены Linux, Windows x64 и Armada ARM64. Публичная версия остаётся Daily 57. [Снимки, объём перевода и проверки](docs/evidence/2026-12-20-languages/README.md).
+
 ## 19 декабря 2026 — Egregore Daily 56
 
 [Выпуск, проверка обновления и снимки игры](docs/evidence/2026-12-19-daily56/README.md) · [Текущие задачи и временные решения](docs/EGREGORE_ROADMAP_RU.md).
