@@ -42,7 +42,9 @@ has that agreement, including for Start. Do not ask again for that change.
 For additional effects on approved work, isolate them or explain them and
 wait for explicit agreement. Follow the [Persistent guide](docs/EGREGORE_PERSISTENT_RU.md)
 when planning long tasks, before changing shared components, at each major
-milestone and after context compaction.
+milestone and after context compaction. Keep checks focused on the changes
+and the paths they can affect. Stop once the question is answered. Resume
+from recorded results after compaction and continue useful work.
 
 **Owner decision, 18 December 2026, standalone Egregore.** After each
 tested batch of Egregore changes on main, install the updated standalone
