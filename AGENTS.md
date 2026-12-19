@@ -1,3 +1,16 @@
+**Owner decision, 19 December 2026 — playable features.** Deliver each
+gameplay change as a complete path from discovery through a real result
+and a safe return. Before enabling a new dependency, check a new profile
+and an existing save, missing equipment, no fuel or money, interrupted
+sessions, save failure, cancellation and retry where applicable. Keep
+previously earned progress and never duplicate a payment. Provide a
+reachable alternative without the missing prerequisite. If a path cannot
+be completed yet, keep that entry point disabled and preserve the existing
+working route. Record every temporary solution, its location, linked issue,
+replacement condition and removal test in the
+[temporary solutions register](docs/EGREGORE_ROADMAP_RU.md#временные-решения).
+Update it when replacing or removing the workaround.
+
 **Owner decision, 19 December 2026 — living roadmap.** Before each batch,
 check [the project queue](docs/ROADMAP.md), [issue decisions](docs/ISSUES_RU.md)
 and [branch audit](docs/BRANCHES_RU.md). For Egregore start with
