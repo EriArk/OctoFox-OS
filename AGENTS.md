@@ -1,3 +1,17 @@
+**Owner decision, 19 December 2026 — living roadmap.** Before each batch,
+check [the project queue](docs/ROADMAP.md), [issue decisions](docs/ISSUES_RU.md)
+and [branch audit](docs/BRANCHES_RU.md). For Egregore start with
+[the game tasks](docs/EGREGORE_ROADMAP_RU.md). Use
+`python3 tools/check-roadmap.py` when checking for tracker changes. Read
+changed issues and comments before resolving overlaps. Keep the relevant
+task current as work progresses. Record the date, decision, evidence,
+remaining work and next acceptance step in the same batch. Distinguish code
+in main, delivery, live service and device verification. Keep hands-on
+checks in [the separate queue](docs/EGREGORE_DEFERRED_CHECKS_RU.md).
+Preserve a rollback point before edits. Get explicit owner agreement before
+changing approved work, including indirectly through shared components and
+any part of Start. Keep existing UI and navigation outside that agreement.
+
 **Owner decision, 18 December 2026, standalone Egregore.** After each
 tested batch of Egregore changes on main, install the updated standalone
 Armada build on the owner's Odin 2 for hands-on testing. Use the existing
