@@ -1,5 +1,15 @@
 # Ветки OctoFox OS и Crates · 19 декабря 2026
 
+## После уборки
+
+19 декабря 2026. Удалены 11 веток GitHub OctoFox OS и 7 веток GitHub Crates. Все вершины проверены по полному SHA перед удалением и сохранены локально в каждом репозитории под `refs/rollback/branches-20261219/<имя>`. Для восстановления одной ветки после согласования использовать `git push origin refs/rollback/branches-20261219/<имя>:refs/heads/<имя>`. Локальные рабочие ветки, каталоги, медиа, теги и каналы обновления сохранены. Список оставшихся имён и коммиты сверены с сервером после уборки.
+
+- **OctoFox OS · 7** — main, updates, preview/286-home-games, feature/284-desktop-dashboard ([PR №285](https://github.com/EriArk/OctoFox-OS/pull/285)), codex/project-review-20261204, media/alpha-9-discord-reddit, media/desktop-screenshots-2026-12-03.
+- **Crates · 2** — main и codex/mini-games-20261204 ([PR №7](https://github.com/EriArk/crates/pull/7)).
+- В таблицах ниже приведён исходный срез. Удалены все удалённые ветки с пометкой «Входит в main» или «Входит в preview/286». Обе ветки открытых PR сохранены.
+
+## Снимок перед уборкой
+
 Проверка перед Daily 55 по [origin/main на начало работы](https://github.com/EriArk/OctoFox-OS/tree/0dd6aea9). У OctoFox OS 18 веток GitHub и 35 локальных. Две ветки с одинаковым именем могут указывать на разные коммиты. У Crates девять на GitHub и десять локальных. Теги и служебные ссылки в число веток не входят. Ниже зафиксирован срез до публикации.
 
 ## Где есть работа вне main
