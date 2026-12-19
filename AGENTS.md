@@ -36,6 +36,14 @@ Preserve a rollback point before edits. Get explicit owner agreement before
 changing approved work, including indirectly through shared components and
 any part of Start. Keep existing UI and navigation outside that agreement.
 
+**Owner decision, 20 December 2026 — Egregore.** A change to approved
+gameplay or UI explicitly specified by the owner in a new issue already
+has that agreement, including for Start. Do not ask again for that change.
+For additional effects on approved work, isolate them or explain them and
+wait for explicit agreement. Follow the [Persistent guide](docs/EGREGORE_PERSISTENT_RU.md)
+when planning long tasks, before changing shared components, at each major
+milestone and after context compaction.
+
 **Owner decision, 18 December 2026, standalone Egregore.** After each
 tested batch of Egregore changes on main, install the updated standalone
 Armada build on the owner's Odin 2 for hands-on testing. Use the existing
