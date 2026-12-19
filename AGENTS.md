@@ -3,6 +3,9 @@ Use a team of agents for Egregore development. Adapt roles to the task.
 Assign independent areas in parallel and have one lead integrate and
 verify the playable path. Even complex features should look cohesive
 in game from the first playable version. Scale extra detail to the task.
+Plan Egregore work in order of first use. Walk through a new player's
+choices and prioritize basic game feel and the working backend paths
+needed for each step before later activities.
 
 **Owner decision, 19 December 2026 — playable features.** Deliver each
 gameplay change as a complete path from discovery through a real result
