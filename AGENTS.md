@@ -51,6 +51,14 @@ milestone and after context compaction. Keep checks focused on the changes
 and the paths they can affect. Stop once the question is answered. Resume
 from recorded results after compaction and continue useful work.
 
+Use creative judgment for small additions that serve the assigned task
+and preserve approved decisions. Report discretionary gameplay choices.
+The lead should experience the changed sequence as a player would. Keep
+controls, terminology, visuals, audio and game state consistent across
+transitions. Make the next action, its outcome and the way back clear.
+When blocked, explain the next feasible step at the point of interaction.
+See [initiative and scope](docs/EGREGORE_PERSISTENT_RU.md#инициатива-и-целостность-игры).
+
 **Owner decision, 18 December 2026, standalone Egregore.** After each
 tested batch of Egregore changes on main, install the updated standalone
 Armada build on the owner's Odin 2 for hands-on testing. Use the existing
