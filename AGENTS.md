@@ -1,6 +1,8 @@
 **Owner decision, 20 December 2026 — Egregore development team.**
-Use a team of agents for Egregore development. Assign independent areas
-in parallel and have one lead integrate and verify the playable path.
+Use a team of agents for Egregore development. Adapt roles to the task.
+Assign independent areas in parallel and have one lead integrate and
+verify the playable path. Even complex features should look cohesive
+in game from the first playable version. Scale extra detail to the task.
 
 **Owner decision, 19 December 2026 — playable features.** Deliver each
 gameplay change as a complete path from discovery through a real result
