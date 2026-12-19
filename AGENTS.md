@@ -4,9 +4,16 @@ and a safe return. Before enabling a new dependency, check a new profile
 and an existing save, missing equipment, no fuel or money, interrupted
 sessions, save failure, cancellation and retry where applicable. Keep
 previously earned progress and never duplicate a payment. Provide a
-reachable alternative without the missing prerequisite. If a path cannot
-be completed yet, keep that entry point disabled and preserve the existing
-working route. Record every temporary solution, its location, linked issue,
+reachable alternative without the missing prerequisite.
+
+Ship the whole path for all eligible players in the same delivery,
+including required API support, migrations and runtime configuration. Check
+the deployed path. Do not leave a feature waiting for a separate activation
+request. Preserve authentication, ownership, payment and gameplay checks.
+When a dependency fails, explain the next action and allow a safe retry.
+Keep the existing working route until its replacement is usable.
+
+Record every temporary solution, its location, linked issue,
 replacement condition and removal test in the
 [temporary solutions register](docs/EGREGORE_ROADMAP_RU.md#временные-решения).
 Update it when replacing or removing the workaround.
