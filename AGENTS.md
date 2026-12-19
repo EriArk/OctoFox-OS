@@ -51,6 +51,11 @@ milestone and after context compaction. Keep checks focused on the changes
 and the paths they can affect. Stop once the question is answered. Resume
 from recorded results after compaction and continue useful work.
 
+For time-limited Egregore sessions, [plan backwards from the deadline](docs/EGREGORE_PERSISTENT_RU.md#как-закончить-к-сроку).
+Allow time to integrate, build, verify the affected paths and report.
+Finish early at a release-ready point if the next useful change cannot
+fit. Release readiness alone does not authorize publishing.
+
 Use creative judgment for small additions that serve the assigned task
 and preserve approved decisions. Report discretionary gameplay choices.
 The lead should experience the changed sequence as a player would. Keep
