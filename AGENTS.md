@@ -30,7 +30,10 @@ Update it when replacing or removing the workaround.
 **Owner decision, 19 December 2026 — living roadmap.** Before each batch,
 check [the project queue](docs/ROADMAP.md), [issue decisions](docs/ISSUES_RU.md)
 and [branch audit](docs/BRANCHES_RU.md). For Egregore start with
-[the game tasks](docs/EGREGORE_ROADMAP_RU.md). Use
+[the game roadmap](docs/EGREGORE_ROADMAP_RU.md). Keep it at milestone
+level. Derive the tasks for the selected milestone from current issue
+bodies, comments, [decisions](docs/EGREGORE_DECISIONS_RU.md) and code
+when starting that milestone. Use
 `python3 tools/check-roadmap.py` when checking for tracker changes. Read
 changed issues and comments before resolving overlaps. Keep the relevant
 task current as work progresses. Record the date, decision, evidence,
