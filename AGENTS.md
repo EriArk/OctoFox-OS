@@ -1,8 +1,10 @@
 **Owner decision, 20 December 2026 — Egregore development team.**
 Use a team of agents for Egregore development. Adapt roles to the task.
 Assign independent areas in parallel and have one lead integrate and
-verify the playable path. Even complex features should look cohesive
-in game from the first playable version. Scale extra detail to the task.
+verify the playable path. Build the visuals alongside each feature.
+Include polished UI, ship art or combat effects as applicable in the
+same milestone. Judge the combined result in game from the first
+playable version. Only additional refinements can wait.
 Plan Egregore work in order of first use. Walk through a new player's
 choices and prioritize basic game feel and the working backend paths
 needed for each step before later activities.
