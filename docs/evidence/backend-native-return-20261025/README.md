@@ -47,7 +47,7 @@ Checkout `codex/backend-foundation`, исходная база `9ee6e98`. Изм
 ## Как повторить ограниченные проверки
 
 Linux builder: Debian 13 / Qt 6.8.2 / GCC 14.2, зависимости из
-[`Dockerfile.native-check`](../../../services/backend/deploy/Dockerfile.native-check).
+`deploy/Dockerfile.native-check` серверного проекта.
 Сборка больших встроенных изображений требует одного compile job и лимита памяти
 5 GiB; параллельная первоначальная попытка превысила контейнерный лимит и не
 считается успешной сборкой. Это проверочная x86_64-сборка, не ARM64 package.
