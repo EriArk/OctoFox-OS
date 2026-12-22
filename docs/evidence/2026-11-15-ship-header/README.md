@@ -13,7 +13,7 @@ No public release or OTA feed changed. Reserve **49+** for another private build
 
 ## Real-device checks
 
-- Both live shell executables match the [package hash](package.json).
+- Both live shell executables match the package hash.
 - On Flip, clicking the upper saucer launched the installed warm ship with Mika.
 - On Odin, Up → Up from the main play selection focused the saucer and displayed
   **Enter ship**; Confirm launched the ship with Ren. Down returns from the
@@ -50,10 +50,10 @@ ARM production and native builds passed. Native suites: **10 Bazaar, 20 Apps
 and 62 interaction tests passed**, zero failures. The optional live-Godot avatar
 fixture was skipped because its test-only engine paths were not supplied; real
 avatars were observed on both devices instead. The ship navigation/launch/modal
-interaction test passed. [Test summary](native-checks.txt).
+interaction test passed. Test summary.
 
-[Odin verification](odin-verification.json) and
-[Flip verification](flip-verification.json) record live hashes, profile-table
+Odin verification and
+Flip verification record live hashes, profile-table
 preservation, rollback and cleanup. Flip staging was removed. Odin's RAM install
 copy was removed, but deletion of its microSD staging directory was still blocked
 in `inode_wait_for_writeback` at the final check. The scoped cleanup process was
