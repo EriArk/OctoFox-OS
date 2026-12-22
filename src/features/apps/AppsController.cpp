@@ -325,8 +325,19 @@ void AppsController::stopContent() {
     content_=nullptr;
     contentStage_.clear();
     disconnect(job,nullptr,this,nullptr);
-    if(job->state()!=QProcess::NotRunning)job->kill();
-    job->deleteLater();
+    if(job->state()==QProcess::NotRunning) {
+        job->deleteLater();
+        return;
+    }
+    // Cancellation releases the launch slot immediately. The old job owns its cleanup.
+    connect(job,&QProcess::stateChanged,job,[job](QProcess::ProcessState state){
+        if(state==QProcess::NotRunning)job->deleteLater();
+    });
+    // Shutdown can destroy the controller before the event loop reports the exit.
+    connect(this,&QObject::destroyed,job,[job]{
+        if(job->state()!=QProcess::NotRunning)job->waitForFinished(500);
+    });
+    job->kill();
 }
 void AppsController::cancelContent() {
     if(!content_)return;

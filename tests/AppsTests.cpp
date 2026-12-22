@@ -3,6 +3,7 @@
 #include <QTemporaryDir>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QFile>
 #include <QStandardPaths>
@@ -89,11 +90,15 @@ private slots:
     }
     void optionalContentPrecedesLaunchAndCanBeCancelled_data() {
         QTest::addColumn<bool>("fromFolder");
-        QTest::newRow("direct") << false;
-        QTest::newRow("desktop-folder") << true;
+        QTest::addColumn<bool>("closeAfterCancel");
+        QTest::newRow("direct") << false << false;
+        QTest::newRow("desktop-folder") << true << false;
+        QTest::newRow("cancel-and-quit") << false << true;
     }
     void optionalContentPrecedesLaunchAndCanBeCancelled() {
         QFETCH(bool, fromFolder);
+        QFETCH(bool, closeAfterCancel);
+        QTest::failOnWarning(QRegularExpression("^QProcess: Destroyed while process"));
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const auto python=QStandardPaths::findExecutable("python3");
@@ -149,12 +154,20 @@ for line in sys.stdin:
         QCOMPARE(apps.openingTitle(),QStringLiteral("Ship Home"));
         openShip();
         QVERIFY(commands.isEmpty());
+        QPointer<QProcess> download = apps.findChild<QProcess*>();
+        QVERIFY(download);
+        QSignalSpy finished(download, &QProcess::finished);
         apps.cancelContent();
         QVERIFY(apps.openingTitle().isEmpty());
         QVERIFY(!apps.preparingContent());
+        if (closeAfterCancel) return; // No further event loop turn before controller destruction.
+        // Exercise deferred deletion before Qt delivers the process exit notification.
+        QCoreApplication::sendPostedEvents(download, QEvent::DeferredDelete);
         QVERIFY(script("optional_app.py",progress+"time.sleep(.15)\n"));
         openShip();
         player="second";
+        QTRY_COMPARE(finished.count(),1);
+        QTRY_VERIFY(download.isNull());
         QTRY_COMPARE(errors.count(),1);
         QVERIFY(commands.isEmpty());
         QVERIFY(apps.openingTitle().isEmpty());

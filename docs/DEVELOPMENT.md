@@ -86,7 +86,7 @@ The signed index binds the application, OS architecture, build and hashes. The d
 
 The initial repository split was tested locally for Linux x86-64 and AArch64. The new public download channel is pending. A fresh online installation still requires that channel to be provisioned and validated before the next OS release. The Alpha releases retain their original behavior.
 
-Run `python3 -B tests/OptionalContentTests.py` for isolated download checks. Run the `apps` and `release_delivery` tests to check launch authorization and archive boundaries. Never place the application package or signing material in the OS tree.
+Run `python3 -B tests/OptionalContentTests.py` for isolated download checks. The `apps` test covers launch authorization, immediate retry after cancellation, and closing the shell while the downloader exits. Run `release_delivery` to check archive boundaries. Never place the application package or signing material in the OS tree.
 
 ## Verification
 
