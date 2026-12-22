@@ -30,7 +30,7 @@
 
 Установленный runtime image:
 `sha256:12894dad527bef5e9224ab53697e2269b5958d0bf4f4a3aa1de29f2262d3bb8f`.
-Digest базовых образов — [images.env](../../../services/backend/deploy/images.env).
+Контрольные суммы базовых образов записаны в `deploy/images.env` серверного проекта.
 Секреты/DSN, содержимое backup и приватные серверные пути в свидетельство не входят.
 
 ## Ограничения

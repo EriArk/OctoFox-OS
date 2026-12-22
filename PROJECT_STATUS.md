@@ -1,4 +1,5 @@
 # OctoFox OS — Project status
+**22 декабря 2026 · рабочие ветки начала декабря.** Оболочка собирается без исходников игры и сервера. В этих снимках для запуска Ship Home нужна установленная игра. [Докачка в основной ветке](https://github.com/EriArk/OctoFox-OS/blob/main/docs/DEVELOPMENT.md#optional-ship-home-integration) описана отдельно.
 
 ## 12 декабря 2026 — проверка Online и галерея наград на ПК, №286
 
@@ -142,18 +143,6 @@
 
 Канал Alpha раздаёт Software 77 по адресам OctoFox-OS и TrainerOS. На Flip 2 пройден переход с Software 76 в отдельной установке с проверкой первого кадра оболочки и сохранности данных. [Проверка релиза](docs/evidence/2026-12-02-alpha10/README.md).
 
-## 29 ноября 2026 — подсказки о регионе добычи
-
-Ship Home `46f1e7ec07793fee` установлен на обе портативки. На Odin с тестовым инвентарём проверены появление подписи при нехватке алюминия и её исчезновение у обеспеченной детали. Название зоны берётся из атласа по месторождениям руды. [Блюпринт с подписью региона на Odin](docs/evidence/ship-metal-recipes-20261129/ore-region-odin.png).
-
-## 29 ноября 2026 — от металла к блюпринту
-
-Ship Home `45c42e784193e5d5` установлен на Odin 2 и Flip 2. На Odin два сценария с тестовым инвентарём и программным вводом геймпада прошли в Vulkan. Проверены получение алюминия, выбор доступной детали, отмена подтверждения, исчезновение блюпринта после обновления инвентаря и переход к рецептам стали из Cargo с возвратом к картриджу. Два теста с изолированной PostgreSQL прошли для боксита и магнетита, включая переработку и печать. [Экран фабрикатора на Odin 2](docs/evidence/ship-metal-recipes-20261129/odin.png).
-
-## 29 ноября 2026 — переход из переработчика в примерочную
-
-Частная сборка Ship Home `cd7c2e034b552aa3` установлена на Odin 2 и Flip 2. На Odin в Vulkan прошли три сценария с программным вводом геймпада и тестовым инвентарём. Проверены сбор растения, получение пигмента, переход из переработчика и грузового терминала, примерка, вставка картриджа и окраска выбранного канала вещи. Серверные правила времени, владения и расхода отдельно проверены на изолированной PostgreSQL. [Примерка Aurora violet на тестовом манекене, Odin 2](docs/evidence/ship-pigment-preview-20261129/odin.png).
-
 ## 22 ноября 2026 — публичная Alpha 9
 
 Установщик для Armada ARM64 и подписанное обновление Software 63 собраны из `dcdb2cba`. На Flip 2 прошли установка в пустой каталог через графический Setup, проверка эмуляторов и отдельный цикл OTA с откатом и сохранением тестовых данных. Odin 2 и Flip 2 показали уведомление и обновились с Software 62 до 63 через Settings → System. На обоих подтверждён запуск нового процесса, сохранены профиль, история игр и версия 62 для отката. После повторных прогонов прошли 126 из 132 наборов CTest. Шесть оставшихся сценариев также не прошли на контрольной Alpha 8. Публичный канал Alpha раздаёт Software 63. [Проверки и границы прогона](docs/evidence/2026-11-22-alpha9/README.md).
@@ -168,120 +157,11 @@ Odin 2 и Flip 2 загрузили частную Software 62 (`53287061`). Gam
 
 Проверка на устройствах подавала события через виртуальный геймпад InputPlumber. В обеих установленных версиях Базара проверены Start, возврат, подтверждение, прицеливание крестовиной без смены фокуса, бросок и выстрел. Ответы сервиса билетов воспроизводились локально. На обоих устройствах проверены переход в раунд Pocket Golf, его меню и старт гонки Micro Rally. На Odin проверены также восемь аркад, Pocket Artillery, 2048, Hextris и Breakout. Сетевой матч и оплату реального билета этот прогон не проверял.
 
-## 21 ноября 2026 — персонажи, корабль и эгрегор
-
-На Odin 2 и Flip 2 установлены частная сборка 58 (`c73de009`) и корабль `2195e269d99dcb29`. На каждой портативке проверены открытие корабля из верхней панели, появление персонажа текущего профиля и возврат в Home через Save and exit. Постоянный кэш аватаров Odin после первого запуска сократился с 2,51 ГиБ до 382 МиБ.
-
-Одинаковая сборка Godot Mobile, разрешение 1280×720 и один персонаж SDK. Для сравнения использованы прежний и новый корабль. При висении записаны 240 кадров после прогрева. В круизе записаны пять секунд разгона со стартовой точки в 60 метрах над уровнем причала. Меньшее время кадра лучше.
-
-| Устройство | Сценарий | Медиана, мс, до → после | 95-й процентиль, мс, до → после |
-|---|---|---:|---:|
-| Odin 2 | Кокпит, висение | 16,6 → 16,7 | 18,6 → 17,2 |
-| Odin 2 | Кокпит, круиз | 16,7 → 16,6 | 18,7 → 19,0 |
-| Flip 2 | Кокпит, висение | 29,8 → 25,1 | 37,8 → 30,1 |
-| Flip 2 | Кокпит, круиз | 30,8 → 26,6 | 39,1 → 35,3 |
-
-На обоих устройствах прошли проверки кокпита, подсказок, авионики, полёта и посадки, географии регионов, трафика, лифта и реакции персонажа на станцию. 15 тестов аватара прошли с полным пакетом ресурсов. Длительный тепловой прогон и маршрут через все регионы отдельно не измерялись.
-
-## 21 ноября 2026 — управление кораблём с портативки
-
-Правая A отвечает за взаимодействие, нижняя B возвращает назад или поднимает пилота из кресла. Меню корабля открывает Start. Левый стик управляет направлением, правый — взглядом. RT даёт тягу, LT тормозит. Вблизи островной площадки A запускает посадку с автоматическим выравниванием. Корабль завершает посадку, даже если пилот уже встал. [Раскладка и посадка](experiences/ship-home/README.md#flying-the-egregore).
-
-На Odin 2 и Flip 2 установлен корабль `b85d07baf8f59fc1`. В графической сессии каждого устройства проверены посадка в кресло, взлёт, выход в полёте, повторный вход, посадка на остров и Start/назад. Нажатия воспроизведены через виртуальный геймпад ядра. Полётный тест охватывает все десять открытых островов.
-
 ## 21 ноября 2026 — объединение корабля и фестиваля
 
 Сведены ветки оболочки, SDK, фестиваля Bazaar и корабля. На Odin и Flip прошли 16 сценариев Ship Home. Переход с обеих прежних историй миграций проверяется по контрольным суммам. Серверный набор прошёл 233 проверки. Каталог Crates v2 имеет отдельный ключ, v1 продолжает обслуживать прежние сборки.
 
 На Odin 2 и Flip 2 применена Software 54. В Crates доступны Bazaar 0.0.27, Pocket Golf 0.1.25 и Micro Rally 0.1.4. [Проверка на устройствах и снимки](docs/evidence/2026-11-21-main-integration/README.md).
-
-## 21 ноября 2026 — портовые жители и региональные рейсы
-
-На Odin 2 и Flip 2 выбран Ship Home `f7343d4bf4f50070`. На каждом прошли 16 сценариев Godot. Проверены передача позывного от трёх портовых жителей, сближение с кораблём, радиосвязь и перенос принятого пункта назначения в навигацию. Отдельно проверены приём голоса ската, предупреждение пирата, захват цели, попадание и перехват ответной ракеты. [Маршруты и снимки](docs/evidence/2026-11-21-regional-traffic/README.md).
-
-## 21 ноября 2026 — региональные порты и островные маршруты
-
-На Odin 2 и Flip 2 установлена версия корабля `04dc577f639caf7e`. На каждом прошли 15 сценариев, включая прокладку курса со станционного стола, выход через шлюз, перелёт к острову и возвращение с разрешением на стыковку. Открыты все десять островов. Старые сохранения по-прежнему указывают на прежний причал. [Маршруты и снимки](docs/evidence/2026-11-21-regional-ports/README.md).
-
-## 21 ноября 2026 — экспедиция Lantern Reach
-
-На Odin 2 выбран корабль `3dba77f65416bc94`. Прошли 14 сценариев Godot. Проверены межблокировка шлюзов, проход в дальние комнаты четырёх станций и смена препаратов в микроскопе. В тестовом профиле капитан получил задание на биостанции, слетал на Echo Orchard, поймал стеклопёра, вернулся через док и зарегистрировал экземпляр у биолога. Запись вида, табличка и живая рыба сохранились при повторной загрузке. [Управление, маршрут и кадры](docs/evidence/2026-11-21-lantern-survey/README.md).
-
-## 21 ноября 2026 — оборудование нижней палубы и кормовые двигатели
-
-На Odin 2 установлена версия корабля `21442dbb3c953db1`. Прошли 13 сценариев Godot. На устройстве проверены проход от лифта к грузовым полкам и гнёздам модулей, обновление отсека при разгрузке и смене профиля, выхлоп в полёте и его отключение. Flip разряжен. [Три кадра с Odin и условия проверки](docs/evidence/2026-11-21-service-deck/README.md).
-
-## 21 ноября 2026 — бортовой ПК, переработчик и магазин
-
-На Odin 2 установлен корабль `0c60371650fdf2d5`. Прошли 12 сценариев Godot, включая выбор рабочих станций, просмотр груза и состояния корабля. На тестовом сервере прошли 227 тестов, в том числе покупка блюпринта, печать пустого картриджа, параллельный заказ и установка комплекта модернизации. Действующая оболочка и публичная мастерская ещё требуют обновления для покупок и заказов с живого аккаунта. [Скриншоты и условия проверки](docs/evidence/2026-11-21-ship-computer/README.md).
-
-## 21 ноября 2026 — добыча руды и переработка металла
-
-На Odin 2 установлена версия корабля `14d541a616f569a1`. На устройстве прошли одиннадцать сценариев, включая добычу с сохранением в груз корабля. Все 226 тестов серверной части прошли в отдельном окружении. Проверены продажа обеих руд и печать одежды с полученным металлом. На действующем сервере переработка пока недоступна. [Проверки и кадры](docs/evidence/2026-11-21-island-mining/README.md).
-
-## 21 ноября 2026 — островные растения и экстракция пигмента
-
-На Odin 2 установлена версия корабля `32ed25fa1736a7f9`. Десять сценариев прошли на устройстве. Сбор цветов работает с локальным сохранением. На тестовом сервере прошли 224 теста, в том числе передача образца в инвентарь, торговля, часовой заказ и активация цвета покупателем. На действующем сервере ещё нет мастерской для обработки собранных образцов. [Скриншоты и границы проверки](docs/evidence/2026-11-21-island-botany/README.md).
-
-## 21 ноября 2026 — рыбалка на Echo Orchard и Table Isle
-
-На Odin 2 установлена версия корабля `3c7bb97e036302e3`. Девять сценариев Godot прошли на устройстве, в том числе ловля двух видов, сохранение живого улова и заселение аквариума. На тестовом сервере проверены передача в инвентарь, продажа рыбы и аквариум покупателя. Для публичного использования торговли понадобятся соответствующие версии оболочки и сервера. [Проверки и скриншоты](docs/evidence/2026-11-21-shore-fishing/README.md).
-
-## 21 ноября 2026 — атлас кластеров и перелёты между островами
-
-На Odin 2 установлен Ship Home `cb7e53363b826caf`. Прошли восемь проверок. От разгона над Echo Orchard до захода на Table Isle полётная модель прошла 174,5 секунды игрового времени. Прямой прыжок Lantern Reach → Cinder Drift отклонён. Два последовательных перехода через Prism Shoal обошлись в 44 единицы топлива и привели к выбранному острову. [Атлас из кресла капитана](docs/evidence/2026-11-21-egregore-atlas/README.md).
-
-## 21 ноября 2026 — выбор места назначения на карте секторов
-
-На Odin 2 установлен Ship Home `a439dfbc2e348d9a`. Прошли восемь проверок и рейс в мобильном рендерере с программным вводом геймпада и касаний. На карте выбран местный остров, проложен и отменён курс к маяку Prism relay. После повторной прокладки и прыжка маяк появился на приборе NAV. На обратном пути выбранный Echo Orchard стал местом посадки. Flip 2 разряжен. [Карта двух секторов и прибытие на Odin](docs/evidence/2026-11-21-sector-charts/README.md).
-
-## 21 ноября 2026 — оружейная проекция в кокпите
-
-На Odin 2 установлен Ship Home `51bbc8f39b8f138b`. Прошли восемь проверок и отдельный рейс в мобильном рендерере с программным вводом. По движущемуся Prism Warden неподвижная пушка промахнулась при наведении на корпус и попала при наведении на марку упреждения. Проверены попадание на подвесе, мгновенный луч, захват и расход ракеты, перехват ответной ракеты, сохранение боезапаса и пополнение на стоянке. Flip 2 разряжен. [Шесть кадров с Odin](docs/evidence/2026-11-21-fire-control/README.md).
-
-## 21 ноября 2026 — проекция полётных приборов и питание
-
-На Odin 2 установлен Ship Home `fdc793a49f3a2cad`. Прошли восемь проверок. В мобильном рендерере пройден рейс с крейсерским ходом, креном, прыжками и посадкой. Проверены проекция в полёте, её выключение при обращении к терминалу, перераспределение шести единиц на правом экране и сохранение распределения после посадки. Ввод подавался программно. Проверка на Flip 2 отложена до зарядки. [Стекло и распределитель на Odin](docs/evidence/2026-11-21-canopy/README.md).
-
-## 21 ноября 2026 — выдвижные панели мостика
-
-На Odin 2 установлен Ship Home `319eb26c1a091c22`. Прошли восемь проверок. В мобильном рендерере повторён рейс туда и обратно с запросом площадки и посадкой. Программно проверены касание клавиш NAV и SYS при убранных экранах, переключение сторон, работа с модулем и возврат вперёд коротким нажатием Y из вложенного меню. Flip 2 разряжен. [Обзор и выдвижение панели на Odin](docs/evidence/2026-11-21-helm-drawers/README.md).
-
-## 21 ноября 2026 — свет и отделка жилой палубы
-
-На Odin 2 установлен Ship Home `6be2a86e868111ee`. На устройстве прошли восемь проверок, включая управление приборами, полёт, лифты и мастерскую. Рассеянный свет жилой палубы дополнен направленными светильниками у кресла, постели и рабочих поверхностей. Для пола у аквариума использован локальный анимированный рисунок света. Flip 2 оказался недоступен по SSH через сервер. [Кадры с Odin и сравнение отделки](docs/evidence/2026-11-21-cabin-veneer/README.md).
-
-## 21 ноября 2026 — рейс между секторами
-
-На Odin 2 установлен Ship Home `ca59180edb907737`. Прошли восемь проверок, включая управление терминалами с программной подачей ввода, перераспределение энергии, крейсерский ход, захват патрульного контакта, выдачу площадки, посадку в Prism Shoal, повторный вход в профиль и обратный прыжок. Полный рейс прошёл также в мобильном рендерере с программным касанием стекла правой консоли. Проверки старого маршрута, лифтов, гардероба и мастерской также прошли. Flip 2 не ответил через SSH-сервер. [Виды с капитанского кресла](docs/evidence/2026-11-21-captains-bridge/README.md).
-
-## 21 ноября 2026 — островные моря и граница атмосферы
-
-На Odin 2 установлен Ship Home `3cd2eeff5f3391d2`. Семь проверок прошли на устройстве с программной подачей ввода. Полёт между станцией и островом проверен в обоих направлениях. Отдельно проверены порядок появления облаков и дневного неба при боковом и вертикальном входе, посадка, выход на палубном лифте и возврат. Flip 2 на SSH через сервер не ответил. [Кадры моря и перехода из кокпита](docs/evidence/2026-11-21-island-seas/README.md).
-
-## 21 ноября 2026 — атмосфера открытых островов
-
-На Odin 2 установлен Ship Home `140d9672b24dad7f`. На устройстве прошли семь проверок, включая оба направления маршрута между станцией и «Садом эха», смену неба при подлёте, паузу, спуск через лифт и возвращение на борт. Ввод подавался программно. Панорама, берег и каскады сняты на Adreno 740. Flip 2 оказался недоступен по SSH через сервер, установка этой сборки и проверка на нём остаются открытыми. [Кадры и анимация](docs/evidence/2026-11-21-open-islands/README.md).
-
-## 21 ноября 2026 — интерьер на двух портативках
-
-На Odin 2 и Flip 2 установлен Ship Home `539ac4879d90e807`. На каждой портативке прошли проверки расстановки мебели, кокпита, полёта, обоих лифтов, примерочной, мастерской и контекстных подсказок. Ввод подавался программно. Кадры каюты, спальной ниши, аквариума и палубы выхода сняты мобильным рендерером. Сравнительный кадр сделан на рабочей станции при одинаковой камере до и после. [Вид от персонажа](docs/evidence/2026-11-21-ship-cabin/odin-walk.jpg) · [Спальная ниша](docs/evidence/2026-11-21-ship-cabin/odin-berth.jpg) · [Аквариум](docs/evidence/2026-11-21-ship-cabin/flip-water.jpg) · [Лифт](docs/evidence/2026-11-21-ship-cabin/flip-service.jpg) · [Вид пилота](docs/evidence/2026-11-21-ship-cabin/flip-helm.jpg).
-
-## 21 ноября 2026 — тарелка на гравитационной подвеске
-
-На Odin 2 и Flip 2 установлен Ship Home `8e01be4b676b980f`. На обеих портативках программной подачей ввода проверены взлёт, тяга, торможение, посадка, пауза, спуск на площадку и возврат в каюту. Мобильный рендерер снял движение колец на стоянке и выхлоп при разгоне. Между соседними излучателями 7,84–7,96 м. Шахта лифта остаётся свободной. [Стоянка](docs/evidence/2026-11-21-ship-gravity/flip-hover.jpg) · [Полёт](docs/evidence/2026-11-21-ship-gravity/odin-flying.jpg).
-
-## 21 ноября 2026 — тарелка снаружи и изнутри
-
-На Odin 2 и Flip 2 установлен Ship Home `4835781ceab4d976`. На обеих портативках проверены маршруты через лифт на станции и острове, смена профиля в пути и независимость камер хозяина и наблюдателя. Мобильный рендерер снял каюту, вид с острова и внешний корпус после взлёта на Adreno 740 и 650. Внешнюю сцену можно создать отдельно от каюты и профиля. Совместная сетевая сессия Ship Home пока отсутствует. Управление в проверках подавалось программно. [Лифт на Flip](docs/evidence/2026-11-21-ship-exterior/flip-aboard.jpg) · [На острове](docs/evidence/2026-11-21-ship-exterior/flip-island.jpg) · [Корма в полёте на Odin](docs/evidence/2026-11-21-ship-exterior/odin-stern.jpg).
-
-## 21 ноября 2026 — выход на обеих стоянках
-
-На Odin 2 и Flip 2 установлен Ship Home `f57771e3466a2942`. На каждой портативке Godot с программной подачей ввода провёл персонажа с жилой палубы на техническую, через отдельный выходной лифт на станцию и обратно. Тот же маршрут прошёл на острове. Проверены пауза в пути, блокировка выхода во время полёта и возврат в жилую каюту при смене профиля. Снимки сделаны на рабочей станции. Ручной проход с геймпадом остаётся открытым. [Лифт](docs/evidence/2026-11-21-ship-boarding/service-lift.jpg) · [Станция](docs/evidence/2026-11-21-ship-boarding/station.jpg) · [Остров](docs/evidence/2026-11-21-ship-boarding/orchard.jpg).
-
-## 21 ноября 2026 — кокпит и первый маршрут в эгрегоре
-
-На Odin 2 и Flip 2 установлен Ship Home `acc1bfffdb5b84ae`. На обеих портативках Godot прошёл маршрут «станция → остров → станция» с программной подачей управления. Проверены отказ при слишком быстром заходе, торможение, посадка, сохранение стоянки, возврат на палубу, пауза и столкновение с площадкой. На общем риге тест проверяет контакт обеих ладоней с рукоятками при нейтральном и крайних отклонениях с допуском 1,6 см. На рабочей станции проверены виды вперёд, вбок и вниз, смена аватара в кресле и захваченная мышь. Снимки сделаны на рабочей станции. Ручная оценка стиков и обзора на экране портативки остаётся открытой. [Посадка сбоку](docs/evidence/2026-11-21-ship-flight/seat.jpg) · [Управление](experiences/ship-home/README.md#flying-the-first-egregore-route).
 
 ## 21 November 2026 — Island counter and festival collectibles
 
@@ -305,46 +185,11 @@ Game-save custody and production checkout delivery remain open. [Acceptance](doc
 
 На Odin 2 и Flip 2 во временном автономном проекте прошли проверки расчёта урона, расхода ресурсов, смены предметов и крепления к кисти. Проверены слайд, слайд с переходом в буллетджамп, тяга джетпака, возврат к обычному движению и воспроизведение всех трёх клипов на скелете SDK. На каждом устройстве также прошли 20 прежних проверок мотора. Ввод и воспроизведение проверены без вывода на дисплей. На рабочей станции дополнительно прошёл полный тест семи прежних анимаций. Модули подключаются в коде игры. [Руководство](sdk/GAMEPLAY.md) · [Кадры с рабочей станции](docs/evidence/2026-11-20-sdk-gameplay/mobility.jpg).
 
-## 20 ноября 2026 — контекстные подсказки корабля
-
-На Odin 2 и Flip 2 установлена версия Ship Home `923658ae95ba5a37`. На обеих портативках Godot прошёл проверки подхода к станции, входа и выхода, смены устройства ввода, обоих направлений лифта и подсказки в кресле пилота. События ввода подавались программно, без вывода на дисплей. На рабочей станции отдельно проверены печать, получение детали и окраска с тестовым инвентарём. Снимки сделаны из игровой сцены на рабочей станции.
-
-[Подход к станции](docs/evidence/2026-11-20-ship-prompts/interaction.jpg) · [Фабрикатор](docs/evidence/2026-11-20-ship-prompts/fabricator-actions.jpg) · [Образы](docs/evidence/2026-11-20-ship-prompts/looks.jpg) · [Палитра](docs/evidence/2026-11-20-ship-prompts/colour.jpg)
-
-## 20 ноября 2026 — интерьер Ship Home на Odin 2 и Flip 2
-
-Ярлык корабля на обеих портативках указывает на отдельную сборку Ship Home `ba42574543d2418b`. На каждой проверены допустимость всей стартовой расстановки, проходы, перенос старой стандартной обстановки, сохранение личной расстановки, посадка, обзор и возврат на свободное место. Проверки запускались в отдельном профиле Godot без вывода на дисплей. Скриншоты сделаны на рабочей станции из игровой сцены.
-
-[Вид из кресла](docs/evidence/2026-11-20-ship-cockpit/pilot.jpg) · [Интерьер](docs/evidence/2026-11-20-ship-cockpit/salon.jpg)
-
 ## 20 ноября 2026 — гардероб SDK, ревизия 16
 
 Пакет содержит 23 модульные вещи. Проверены выбор обоих вариантов бриджей в гардеробе, сохранение в профиле и четыре причёски под двумя гоночными шлемами. На Odin 2 и Flip 2 во временном каталоге Godot загрузил оба варианта бриджей и розовый шлем и проиграл шаг, присед и посадку. Рендеры для сравнения сняты на рабочей станции. Проверка корабельной примерочной `tests/workshop.gd` прошла.
 
 [Бриджи в движении](docs/evidence/wardrobe-20261120/breeches.jpg) · [Шлемы и отделка](docs/evidence/wardrobe-20261120/wardrobe.jpg)
-
-## 20 ноября 2026 — примерочная на корабле
-
-Корабельная примерочная открывает образы профиля. На площадке можно повернуть персонажа, надеть сохранённый комплект или заменить в нём отдельную вещь. Для напечатанных деталей доступна сетка цветов с предпросмотром по зонам. Проверки интерфейса на Odin и Flip выполнены во временных копиях с тестовым инвентарём. Запись образа проверена отдельно через хранилище профиля в тестах Qt. [Экраны примерочной](docs/evidence/2026-11-20-ship-workshop/README.md#примерочная).
-
-## 20 ноября 2026 — время печати деталей
-
-Фабрикатор показывает длительность до списания материалов, оставшееся время и готовые детали. Заказы действуют для профиля на всех устройствах, включая время вне игры. Длительность рецептов — от часа до суток.
-
-## 20 ноября 2026 — награды, печать и окраска
-
-Игровые сессии и подтверждённые достижения пополняют профильный инвентарь.
-Фабрикатор печатает отдельные детали из картриджей по многоразовому блюпринту.
-В примерочной цвет открывается для аккаунта, а отделка сохраняется на экземпляре вещи при продаже.
-[Правила, проверка обмена и снимок примерочной](docs/evidence/2026-11-20-ship-workshop/README.md).
-
-## 20 ноября 2026 — каталог фабрикатора
-
-На Odin 2 и Flip 2 обновлено приложение Ship Home до `14bdc4a97d024fd7`. На обеих установленных копиях в Godot без вывода окна прошли проверки входа в каталог, 12 деталей, карточек материалов, управления с джоя и указателем, возврата в игру, а также регрессии студии, кокпита и внимания аватара. [Экраны фабрикатора](docs/evidence/2026-11-20-ship-fabricator/README.md).
-
-## 20 ноября 2026 — жилая студия на корабле
-
-Приложение Ship Home обновлено на Odin 2 и Flip 2 до `ed187fee1105e161`. В установленной версии автоматическим игровым вводом проверены примерка на текущем SDK-аватаре, лифт в обе стороны, мебель, кокпит и реакции на фабрикатор. Кадры получены из настольного Vulkan-клиента. Блюпринты и выдача результата крафта предстоят. [Снимки студии](docs/evidence/2026-11-20-ship-studio/README.md).
 
 ## 20 ноября 2026 — щёки и виски аватара
 
@@ -411,101 +256,6 @@ assets and personal state were retained; Software 47 is the rollback. Physical
 controls, Home/minimize/Quick Apps and sustained performance remain separate.
 [Device screenshots and delivery evidence](docs/evidence/2026-11-15-ship-header/README.md).
 
-## 14 November 2026 — warm ship applied to Odin and Flip
-
-Installed standalone preview `34aa5da8b7518ad3` on both handhelds after the owner
-resumed access. The ship now defaults to Godot's Vulkan Mobile renderer: it
-removed the camera-dependent black patches observed on Odin's Compatibility
-path while retaining the lighting and shadows. No shell/Bazaar, kernel or system
-package changes. Apps launch, own avatar, walking, pilot seat/look/stand and
-Save and exit passed with remote keyboard/pointer. Physical controls, sustained
-performance and Home/minimize/return acceptance remain separate.
-[Native captures, installation and cleanup evidence](docs/evidence/2026-11-14-ship-warm-devices/README.md).
-
-## 14 November 2026 — warmer ship interior and integrated lighting
-
-Reworked the standalone ship with smoother hull/ceiling geometry, oval portholes,
-rounded console shells, warm ivory surfaces, sage/terracotta upholstery and
-restrained wood inserts. Replaced radial floor triangles with a matte deck and
-fine inlays. Added ceiling halos, frosted bulkhead lamps, task lights and pilot
-optics, retaining the existing room-light/shadow count. Static ceiling geometry
-batches separately, preserving the roof cutaway.
-
-This is a **host-only visual revision**, on the isolated ship branch. Neither
-handheld was accessed or changed: the owner explicitly paused device work.
-Geometry/storage/collision and pilot checks passed on Godot 4.7.2. These checks
-are not a handheld performance claim; flight and room-provider integrations
-remain outside this visual pass. No Bazaar changes, release or OTA.
-[Captures and verification](docs/evidence/2026-11-14-ship-warm/README.md).
-
-## 14 November 2026 — pilot view and shared SDK locomotion
-
-Opened the bow into a panoramic canopy, removed cockpit-side partitions and
-moved the technical-space concept below deck. Angular consoles now surround a
-single pilot chair. Sitting switches to first person; standing restores the chase
-camera at a checked free position. Idle/walk/run consume the common Godot SDK
-locomotion from `c45675a5`, replacing Ship Home's procedural walking code.
-
-Standalone preview `c941fe3279ae760e` is installed on both Odin and Flip. Apps
-launch, shared avatar, walking, seat/look/stand and Save and exit passed using
-remote keyboard/pointer; both Godot test suites passed on ARM64. Existing shell
-and Bazaar builds were retained. Home/minimize/return, physical pad/touch and
-sustained performance acceptance remain open. No release/OTA.
-[Evidence, screenshots and limitations](docs/evidence/2026-11-14-ship-pilot/README.md).
-
-## 14 November 2026 — compact saucer layout and cockpit
-
-Replaced the rectangular room plan with a single oval pressure hull, a shallow
-curved ceiling and rooms that narrow toward the rim. The original 372 m² deck
-becomes an approximately 102 m² polygonal footprint, before partitions and
-fittings. Small chamfered, tapered windows replace full-height glazing. A pilot
-seat enclosed by side consoles and an overhead instrument pod replaces the broad
-control desk. The home keeps a galley/dinette, workshop, archive, cabin and wardrobe.
-
-Shortened the chase camera and hide the avatar only when wall retraction would
-put the camera inside it. Placement now checks the curved hull and all compact
-door routes. Earlier preview layouts are preserved in their original directory;
-this development deck uses independent per-profile `saucer-v2` arrangements.
-
-Godot checks cover all starter furniture, four walk-through hatches, curved hull
-and cockpit collisions, camera retraction, and persistence. Engine architecture,
-cutaway and shared-avatar camera captures are recorded separately from handheld
-acceptance. No Odin/Flip access, Bazaar changes, release or deployment.
-[Evidence and screenshots](docs/evidence/2026-11-14-ship-compact/README.md).
-
-## 14 November 2026 — Ship Home interior redesign
-
-Reworked the first layout into a spacecraft with curved pressure-hull ribs,
-framed hatches and metal deck plates. The panoramic window now has a curved
-helm and pilot chair. Ivory panels, brass bands, blue inset lights and a ringed
-planet borrow ideas from the existing Orbit profile background. Built-in lounge
-seating and cabin furniture preserve the home functions. Fixed mixed-mesh
-batching that could hide sections of the interior.
-
-Godot physics/storage and geometry regression checks passed; seven actual
-engine views were captured on the development server. No handheld access,
-Bazaar changes, deployment or release. Flight controls and the previously
-unfinished room functions remain unimplemented; final art and handheld
-performance acceptance are still open.
-[Evidence and screenshots](docs/evidence/2026-11-14-ship-redesign/README.md).
-
-## 14 November 2026 — Ship Home development preview
-
-Added a separate Godot third-person home with a panoramic lounge, workshop,
-gallery, cabin and wardrobe. Original geometry and a procedural space view keep
-room assets independent of the shell. Furniture placement, rotation, moving,
-removal and undo persist per local profile. The shared SDK supplies the character;
-disconnection clears its identity. The upper notification bell becomes a ship
-entry; the lower inbox remains. Launches reuse the existing Apps path.
-
-Native build, 63 interaction checks, Home/Settings UI traversals, Godot
-physics/storage checks and installed-process open/duplicate/close checks passed.
-This is a source/development preview, not installed Software or a public release.
-Crafting, wardrobe actions inside the room and owned reward displays remain
-unfinished, as do final art, handheld performance and compositor acceptance.
-**Neither handheld was accessed**, at the owner's request; Bazaar is untouched.
-[Evidence](docs/evidence/2026-11-14-ship-home/README.md) ·
-[Run and controls](experiences/ship-home/README.md).
 ## 14 November 2026 — playable personal Bazaar frames
 
 Private **Software 47 / Bazaar 0.0.10** is installed on Flip 2 and Odin 2.
@@ -3890,4 +3640,4 @@ SteamOS/Bazzite, Pack Studio, Help и полный product backlog не стан
 
 ## 2 декабря 2026 · Пульт и поле Эгрегора
 
-Для #282 и #283 обновлены кокпит, свет, эффекты и региональные течения. Полётный сценарий прошёл на Linux и Flip 2 с программным вводом. Ручная оценка управления, продолжительный замер у причала и проверка на Odin остаются открытыми. [Видео, скриншоты и замеры](docs/evidence/2026-12-02-flight-deck-field/README.md)
+Для #282 и #283 обновлены кокпит, свет, эффекты и региональные течения. Полётный сценарий прошёл на Linux и Flip 2 с программным вводом. Ручная оценка управления, продолжительный замер у причала и проверка на Odin остаются открытыми. Видео, скриншоты и замеры
