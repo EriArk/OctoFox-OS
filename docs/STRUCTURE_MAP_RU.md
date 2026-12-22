@@ -362,7 +362,7 @@ identity/кошелёк после восстановления; S14 не пол
 [проверки и границы](evidence/2026-11-02-session-recovery/README.md).
 
 **Accounts, позднее 25 октября:** S01 получил серверную реализацию identity и
-сессий в [`services/backend/trainer_backend/accounts`](../services/backend/trainer_backend/accounts).
+сессий в [службе учётных записей](../services/backend/accounts.md).
 Вход опирается на S05/Fluxer OAuth и выдаёт собственную сессию оболочке; внешний
 subject уникально связан с внутренним Player UUID. Revocation пишет общий outbox.
 Сборка установлена, отдельное приложение владельца и HTTPS origin созданы.

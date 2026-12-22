@@ -1,4 +1,5 @@
 # OctoFox OS — Changelog
+**22 декабря 2026 · рабочие ветки начала декабря.** Из четырёх ранних веток ОС убраны исходники Ship Home, симулятора и сервера. Сборщик архива проверяет разделение проектов. Код оболочки и [запуск установленной игры](docs/DEVELOPMENT.md#optional-ship-home-integration) сохранены.
 
 ## 2 декабря 2026 — портативные системы на ПК
 
@@ -15,14 +16,6 @@
 ## 2 декабря 2026 — Alpha 10
 
 Опубликованы полный установщик и обновление по Wi-Fi до Software 77. В полном установщике обновлена ссылка на ARM64-сборку DuckStation. [Проверка релиза](docs/evidence/2026-12-02-alpha10/README.md).
-
-## 29 ноября 2026 — рецепты для металлических картриджей
-
-Из переработчика и из грузового терминала можно открыть блюпринты, использующие выбранный алюминий или сталь. Фабрикатор показывает подходящие детали и комплекты игрока, выделяет доступный по материалам рецепт и запрашивает подтверждение перед печатью. Под недостающим металлом указаны руда и регион добычи.
-
-## 29 ноября 2026 — примерка пигментов в Ship Home
-
-После получения пигмента в переработчике можно сразу перейти в примерочную с выбранным цветом. Та же команда есть у цветных картриджей в грузовом терминале. Предпросмотр бесплатный. Игрок выбирает вещь и канал окраски, затем вставляет картридж и применяет цвет.
 
 ## 22 ноября 2026 — вышла Alpha 9
 
@@ -44,107 +37,11 @@
 
 Лаунчер передаёт встроенным играм Crates назначение кнопок подтверждения и возврата из профиля оболочки. Базар использует ту же раскладку при запуске из библиотеки и через старый ярлык Armada. Настройки остальных контроллеров в SDL сохраняются.
 
-## 21 ноября 2026 — персонажи и полёт
-
-Оболочка ограничивает постоянный кэш персонажей 384 МиБ и удаляет старые пары модели и предпросмотра. Портрет занимает меньше места. В кокпите показания обновляются десять раз в секунду, а неподвижный корабль пропускает пересчёт преобразований мира. Небо считает эффекты прыжка и атмосферы только когда они видны.
-
-## 21 ноября 2026 — управление кораблём с портативки
-
-Правая A отвечает за взаимодействие, нижняя B возвращает назад или поднимает пилота из кресла. Меню корабля открывает Start. Левый стик управляет направлением, правый — взглядом. RT даёт тягу, LT тормозит. Вблизи островной площадки A запускает посадку с автоматическим выравниванием. Корабль завершает посадку, даже если пилот уже встал. [Раскладка и посадка](experiences/ship-home/README.md#flying-the-egregore).
-
 ## 21 ноября 2026 — объединение корабля и фестиваля
 
 При входе в корабль можно управлять тарелкой во время загрузки каюты. Оболочка использует каталог Crates v2 и открывает установленный Bazaar из Online. Ветка фестиваля и верфь используют общий SDK, в том числе гардероб и проверку фестивальных билетов.
 
 На Odin 2 и Flip 2 применена Software 54. В Crates доступны Bazaar 0.0.27, Pocket Golf 0.1.25 и Micro Rally 0.1.4. [Проверка на устройствах и снимки](docs/evidence/2026-11-21-main-integration/README.md).
-
-## 21 ноября 2026 — жители портов и корабли на маршрутах
-
-Сотрудники трёх станций могут отметить в кабине проходящий корабль. Грузовоз, разведчик и посольское судно сообщают пункт назначения по радио. У Cinder Exchange появился пират, а у Prism Anchorage и Lantern Biostation можно услышать голоса эгрегоральных скатов. [Позывные, управление и снимки](docs/evidence/2026-11-21-regional-traffic/README.md).
-
-## 21 ноября 2026 — два порта и три новых острова
-
-На станциях Wayfarer House и Cinder Exchange можно проложить курс до Glass Atoll и Kiln Caldera прямо из рабочих комнат. В трёх регионах теперь десять островов для посадки. Среди них приливная дельта с цветами для пигмента, разлом с бокситом и затопленная кальдера с магнетитом. [Карта регионов и снимки портов](docs/evidence/2026-11-21-regional-ports/README.md).
-
-## 21 ноября 2026 — первая полевая экспедиция
-
-У четырёх портов появились закрытые помещения и автоматические шлюзы. В препараторской биостанции можно сравнить два эталонных препарата под микроскопом. На Lantern Biostation доктор Нери приглашает обследовать рыб Echo Orchard. После возвращения каждый впервые описанный вид получает запись в бортовом атласе и табличку для домашнего аквариума. Пойманный экземпляр остаётся на корабле. [Маршрут и кадры с Odin](docs/evidence/2026-11-21-lantern-survey/README.md).
-
-## 21 ноября 2026 — грузовые полки, сменные модули и тяга
-
-На нижней палубе появились полки для собранного груза и два гнезда для модулей двигателя. Кнопка **A** у полки открывает грузовую ведомость, у гнезда — выбранное улучшение. В полёте из двух кормовых двигателей бьют пульсирующие струи. [Виды отсека и кормы](docs/evidence/2026-11-21-service-deck/README.md).
-
-## 21 ноября 2026 — корабельный ПК и переработчик
-
-У фабрикатора появились два отдельных прибора. Переработчик превращает образцы в картриджи. На корабельном компьютере видны состояние систем, груз и установленные улучшения. Магазин продаёт базовые блюпринты, пустые картриджи, одежду и комплекты модернизации за Sparks. [Станции и экраны ПК](docs/evidence/2026-11-21-ship-computer/README.md).
-
-## 21 ноября 2026 — островная руда для печати одежды
-
-На Table Isle можно вырезать боксит из жилы, на Cinder Garden — магнетит. Из них фабрикатор за два часа делает алюминиевый или стальной картридж. Сырьё и готовые картриджи можно продавать. [Управление, рецепты и кадры с Odin](docs/evidence/2026-11-21-island-mining/README.md).
-
-## 21 ноября 2026 — растения и пигменты для примерочной
-
-На трёх островах можно собирать цветы и получать из них шафрановый, морской и переливчатый фиолетовый красители. У каждого растения нужно выбрать две зрелые головки с пыльцой. Образец и готовый картридж можно продать. Экстракция в корабельном фабрикаторе занимает час. [Управление и кадры с Odin](docs/evidence/2026-11-21-island-botany/README.md).
-
-## 21 ноября 2026 — рыбалка и живой улов
-
-На Echo Orchard и Table Isle появились рыбацкие причалы. Удочка реагирует на глубину нажатия курка, рыба устаёт и может сорваться. В корабельный аквариум можно выпустить собственный улов. Его размер и окраска сохраняются при повторном входе. [Кадры с Odin и управление](docs/evidence/2026-11-21-shore-fishing/README.md).
-
-## 21 ноября 2026 — объёмный атлас эгрегора и дальний круиз
-
-Из кресла открывается полноэкранная карта. Можно облететь кольцо вокруг Источника, приблизить скопление энергии и рассмотреть рельеф отдельного острова. Между Lantern Reach и Cinder Drift нужен промежуточный прыжок через Prism Shoal. Внутри скоплений карта показывает дальность и время в круизе. Перелёт между Echo Orchard и Table Isle занимает около трёх минут. [Атлас и маршрут](docs/evidence/2026-11-21-egregore-atlas/README.md).
-
-## 21 ноября 2026 — выбор места назначения на карте эгрегора
-
-С левого терминала можно направить корабль к местному контакту или заранее выбрать остров, станцию либо маяк для полёта в соседний сектор. Карта показывает дальность от корабля или точки выхода из прыжка, орбиты местного трафика и наличие посадочной площадки. После перехода выбранное место появляется на стекле. [Карта и прибытие](docs/evidence/2026-11-21-sector-charts/README.md).
-
-## 21 ноября 2026 — оружейные прицелы на стекле
-
-У импульсной пушки появилась отдельная марка упреждения. Неподвижную пушку пилот наводит на неё сам, а подвес с захватом доводит ствол автоматически. Лазер показывает точку луча, ракетная установка показывает ход захвата. При подлёте ответной ракеты на стекле появляется отсчёт до попадания. [Виды из кресла пилота](docs/evidence/2026-11-21-fire-control/README.md).
-
-## 21 ноября 2026 — проекция на стекле кокпита
-
-На стекле во время полёта видны курс, шкала тангажа с креном, направление скорости и цель. На последних метрах захода добавляются высота относительно площадки и вертикальная скорость. Клавиша SYS открывает распределитель на правом экране. Шесть единиц мощности можно перемещать крестовиной и касанием. [Кадры полёта и правой панели](docs/evidence/2026-11-21-canopy/README.md).
-
-## 21 ноября 2026 — выдвижные приборы капитана
-
-Навигация и системы корабля убираются в боковые кассеты. На низкой приборной доске остались локатор, цель, дальность и скорость. При заходе на посадку там же появляется условие посадки. Любую страницу можно убрать коротким нажатием Y. [Мостик и движение панели](docs/evidence/2026-11-21-helm-drawers/README.md).
-
-## 21 ноября 2026 — свет, орех и латунь в каюте
-
-У откидных терминалов теперь скруглённые ореховые корпуса, тонкий латунный кант и тканые решётки под стеклом. Орех повторяется на полках спальной ниши и на кухонной столешнице. Бра освещает плетение сбоку, под козырьком видна прохладная подсветка, а по палубе у аквариума медленно движутся блики. [Кокпит и каюта](docs/evidence/2026-11-21-cabin-veneer/README.md).
-
-## 21 ноября 2026 — капитанский мостик и прыжки в эгрегоре
-
-У пилота появились два поднимающихся бортовых терминала и объёмный локатор с отметками контактов. Навигационный экран светится янтарным, системный — мятным. У символов, колец локатора и рисок контактов появился мягкий ореол. С левой консоли можно вызвать станцию, выбрать цель или проложить прыжок. Правая управляет распределением энергии, оборудованием и выдвижными орудиями. В секторе Prism Shoal есть своя стоянка, патруль и другой вид на кольцо Источника. [Мостик и маршрут](docs/evidence/2026-11-21-captains-bridge/README.md).
-
-## 21 ноября 2026 — пролёт через облака к островным морям
-
-У «Сада эха» появились хребет, защищённые бухты, заводь с устьем и скалы в открытой воде. Море занимает примерно в семь раз больше площади, чем суша. На пути от станции корабль входит в облачную полосу, ненадолго теряет дальнюю видимость и выходит к острову уже под дневным небом. [Полёт из кокпита](docs/evidence/2026-11-21-island-seas/entry.webp) · [География острова](docs/evidence/2026-11-21-island-seas/sea-overview.jpg).
-
-## 21 ноября 2026 — открытые острова эгрегора
-
-У «Сада эха» и трёх малых островов появилась прибрежная вода. За краем скалы она падает каскадами, распадается на брызги и поднимается туманом. При подлёте звёздное поле уступает место облакам. С посадочной площадки можно дойти до цветов на берегу и увидеть соседние острова. Панорама неба и растения взяты из Базара. [Остров на Odin 2](docs/evidence/2026-11-21-open-islands/odin-island.jpg) · [Водопад в движении](docs/evidence/2026-11-21-open-islands/odin-waterfall.webp).
-
-## 21 ноября 2026 — жилой интерьер тарелки
-
-На главной палубе появились купольные панели с контурной подсветкой, орбитальный светильник и деревянный настил со встроенной тканой дорожкой. У дивана открыты боковые иллюминаторы. В нишу кровати встроена панорама «Сада эха», а в технической комнате видны четыре смотровых окна гравитационной системы. [Каюта на Odin 2](docs/evidence/2026-11-21-ship-cabin/odin-cabin.jpg) · [Прежний и новый интерьер с одного ракурса](docs/evidence/2026-11-21-ship-cabin/studio-comparison.jpg).
-
-## 21 ноября 2026 — гравитационные опоры и кормовые двигатели
-
-Тарелка держится над площадкой на четырёх потоках светящихся колец. Излучатели разнесены к краям днища. В полёте потоки укорачиваются. Два двигателя подняты над кормой на общей стреловидной раме. С увеличением прямой тяги их выхлоп становится длиннее и ярче. [Кольца в движении на Flip 2](docs/evidence/2026-11-21-ship-gravity/flip-rings.webp) · [Корма под тягой на Odin 2](docs/evidence/2026-11-21-ship-gravity/odin-stern.jpg).
-
-## 21 ноября 2026 — внешний корпус тарелки
-
-С площадки видны панорамное остекление, эмалированный корпус, кормовые сопла и три выдвижные опоры. Хозяин видит тарелку снаружи при спуске на нижнем лифте. При подъёме возвращается обставленная каюта. [В полёте, Odin 2](docs/evidence/2026-11-21-ship-exterior/odin-flying.jpg) · [На стоянке, Flip 2](docs/evidence/2026-11-21-ship-exterior/flip-saucer.jpg).
-
-## 21 ноября 2026 — выход из корабля
-
-В нижней технической комнате появился второй лифт. После посадки он спускает персонажа на станцию «Фонарь» или остров «Сад эха». На площадке можно сойти, прогуляться и вернуться на борт тем же путём. [Выходной лифт](docs/evidence/2026-11-21-ship-boarding/service-lift.jpg) · [На острове](docs/evidence/2026-11-21-ship-boarding/orchard.jpg).
-
-## 21 ноября 2026 — за штурвалом в эгрегоре
-
-Кресло сдвинуто к приборам на 37 см и поднято на 10 см. Пилот держит левой рукой тягу, правой — стик, обе ноги стоят на педалях. Станцию «Фонарь» и остров «Сад эха» связывает первый маршрут. Корабль разгоняется, кренится, тормозит и садится на выбранную площадку. Последняя стоянка сохраняется в профиле. [Вид из кресла](docs/evidence/2026-11-21-ship-flight/forward.jpg) · [Руки](docs/evidence/2026-11-21-ship-flight/controls.jpg) · [Подход к острову](docs/evidence/2026-11-21-ship-flight/approach.jpg).
 
 ## 21 November 2026 — Island counter and festival collectibles
 
@@ -166,46 +63,11 @@ persisted checkout can recover the original receipt after a lost response.
 
 Игры на Godot могут подключать здоровье, броню, щит, энергию и ману отдельно для каждого персонажа. SDK умеет прикреплять предмет к кисти и передавать игре действие выбранного оружия, устройства или удочки. Для джетпака, слайда и буллетджампа добавлены физическое движение и скелетные анимации. [Примеры подключения](sdk/GAMEPLAY.md) · [Движения на аватаре](docs/evidence/2026-11-20-sdk-gameplay/mobility.gif).
 
-## 20 ноября 2026 — подсказки на корабле
-
-При подходе к станции над ней появляется кнопка с действием. Внутри фабрикатора и примерочной подсказки внизу справа меняются вместе с выбранной деталью или цветом. Когда печать закончена, фабрикатор предлагает забрать деталь. В кресле пилота остаётся только команда «Встать».
-
-[У станции](docs/evidence/2026-11-20-ship-prompts/interaction.jpg) · [Фабрикатор](docs/evidence/2026-11-20-ship-prompts/fabricator-actions.jpg) · [Примерочная](docs/evidence/2026-11-20-ship-prompts/looks.jpg)
-
-## 20 ноября 2026 — гостиная и место пилота
-
-Кресло и диван у аквариума делят один стол. На кухне появился край столешницы для завтрака, вдоль центрального прохода удобно дойти до мостика и лифта. Персональные перестановки мебели сохраняются. У пилота теперь кресло с боковой поддержкой и ремнями, раздельная рукоятка тяги слева и ручка управления справа. Низкая приборная панель оставляет планету в поле зрения.
-
-[Гостиная](docs/evidence/2026-11-20-ship-cockpit/salon.jpg) · [Кресло](docs/evidence/2026-11-20-ship-cockpit/seat.jpg) · [Вид пилота](docs/evidence/2026-11-20-ship-cockpit/pilot.jpg)
-
 ## 20 ноября 2026 — одежда и головные уборы
 
 В гардеробе появились два кроя джинсовых бриджей. У мужских прямые штанины и задние карманы с отстрочкой, у женских укороченные штанины с хлястиками на пуговицах. Обновлены отделка повседневной и спортивной одежды, шнуровка обуви и миниатюры вещей. Оба гоночных шлема сохраняют выбранную причёску под визором. На корабельных костюмах мягче выглядят изгибы ткани и кожи.
 
 [Сравнение бриджей](docs/evidence/wardrobe-20261120/breeches.jpg) · [Детали гардероба](docs/evidence/wardrobe-20261120/wardrobe.jpg)
-
-## 20 ноября 2026 — примерочная на корабле
-
-Корабельная примерочная открывает образы профиля. На площадке можно повернуть персонажа, надеть сохранённый комплект или заменить в нём отдельную вещь. Для напечатанных деталей доступна сетка цветов с предпросмотром по зонам. [Экраны примерочной](docs/evidence/2026-11-20-ship-workshop/README.md#примерочная).
-
-## 20 ноября 2026 — время печати деталей
-
-Фабрикатор показывает длительность до списания материалов, оставшееся время и готовые детали. Заказы действуют для профиля на всех устройствах, включая время вне игры. Длительность рецептов — от часа до суток.
-
-## 20 ноября 2026 — награды, печать и окраска
-
-Игровые сессии и подтверждённые достижения пополняют профильный инвентарь.
-Фабрикатор печатает отдельные детали из картриджей по многоразовому блюпринту.
-В примерочной цвет открывается для аккаунта, а отделка сохраняется на экземпляре вещи при продаже.
-[Правила, проверка обмена и снимок примерочной](docs/evidence/2026-11-20-ship-workshop/README.md).
-
-## 20 ноября 2026 — каталог фабрикатора
-
-У корабельного стола появился каталог блюпринтов и картриджей. Комплект выбирается целиком, а материалы и превью показываются для каждой детали отдельно.
-
-## 20 ноября 2026 — студия в Ship Home
-
-Кормовые каюты объединены в жилую студию. У аквариума и спальной ниши появились кухня, стол-фабрикатор и круглая примерочная с закрывающейся ширмой. В примерочной доступны три комплекта THREAD. Палубный подъёмник ведёт в круглое техническое помещение.
 
 ## 20 ноября 2026 — форма лица при повороте
 
@@ -262,99 +124,6 @@ assets and personal state were retained; Software 47 is the rollback. Physical
 controls, Home/minimize/Quick Apps and sustained performance remain separate.
 [Device screenshots and delivery evidence](docs/evidence/2026-11-15-ship-header/README.md).
 
-## 14 November 2026 — warm ship applied to Odin and Flip
-
-Installed standalone preview `34aa5da8b7518ad3` on both handhelds after the owner
-resumed access. The ship now defaults to Godot's Vulkan Mobile renderer: it
-removed the camera-dependent black patches observed on Odin's Compatibility
-path while retaining the lighting and shadows. No shell/Bazaar, kernel or system
-package changes. Apps launch, own avatar, walking, pilot seat/look/stand and
-Save and exit passed with remote keyboard/pointer. Physical controls, sustained
-performance and Home/minimize/return acceptance remain separate.
-[Native captures, installation and cleanup evidence](docs/evidence/2026-11-14-ship-warm-devices/README.md).
-
-## 14 November 2026 — warmer ship interior and integrated lighting
-
-Reworked the standalone ship with smoother hull/ceiling geometry, oval portholes,
-rounded console shells, warm ivory surfaces, sage/terracotta upholstery and
-restrained wood inserts. Replaced radial floor triangles with a matte deck and
-fine inlays. Added ceiling halos, frosted bulkhead lamps, task lights and pilot
-optics, retaining the existing room-light/shadow count. Static ceiling geometry
-batches separately, preserving the roof cutaway.
-
-This is a **host-only visual revision**, on the isolated ship branch. Neither
-handheld was accessed or changed: the owner explicitly paused device work.
-Geometry/storage/collision and pilot checks passed on Godot 4.7.2. These checks
-are not a handheld performance claim; flight and room-provider integrations
-remain outside this visual pass. No Bazaar changes, release or OTA.
-[Captures and verification](docs/evidence/2026-11-14-ship-warm/README.md).
-
-## 14 November 2026 — pilot view and shared SDK locomotion
-
-Opened the bow into a panoramic canopy, removed cockpit-side partitions and
-moved the technical-space concept below deck. Angular consoles now surround a
-single pilot chair. Sitting switches to first person; standing restores the chase
-camera at a checked free position. Idle/walk/run consume the common Godot SDK
-locomotion from `c45675a5`, replacing Ship Home's procedural walking code.
-
-Standalone preview `c941fe3279ae760e` is installed on both Odin and Flip. Apps
-launch, shared avatar, walking, seat/look/stand and Save and exit passed using
-remote keyboard/pointer; both Godot test suites passed on ARM64. Existing shell
-and Bazaar builds were retained. Home/minimize/return, physical pad/touch and
-sustained performance acceptance remain open. No release/OTA.
-[Evidence, screenshots and limitations](docs/evidence/2026-11-14-ship-pilot/README.md).
-
-## 14 November 2026 — compact saucer layout and cockpit
-
-Replaced the rectangular room plan with a single oval pressure hull, a shallow
-curved ceiling and rooms that narrow toward the rim. The original 372 m² deck
-becomes an approximately 102 m² polygonal footprint, before partitions and
-fittings. Small chamfered, tapered windows replace full-height glazing. A pilot
-seat enclosed by side consoles and an overhead instrument pod replaces the broad
-control desk. The home keeps a galley/dinette, workshop, archive, cabin and wardrobe.
-
-Shortened the chase camera and hide the avatar only when wall retraction would
-put the camera inside it. Placement now checks the curved hull and all compact
-door routes. Earlier preview layouts are preserved in their original directory;
-this development deck uses independent per-profile `saucer-v2` arrangements.
-
-Godot checks cover all starter furniture, four walk-through hatches, curved hull
-and cockpit collisions, camera retraction, and persistence. Engine architecture,
-cutaway and shared-avatar camera captures are recorded separately from handheld
-acceptance. No Odin/Flip access, Bazaar changes, release or deployment.
-[Evidence and screenshots](docs/evidence/2026-11-14-ship-compact/README.md).
-
-## 14 November 2026 — Ship Home interior redesign
-
-Reworked the first layout into a spacecraft with curved pressure-hull ribs,
-framed hatches and metal deck plates. The panoramic window now has a curved
-helm and pilot chair. Ivory panels, brass bands, blue inset lights and a ringed
-planet borrow ideas from the existing Orbit profile background. Built-in lounge
-seating and cabin furniture preserve the home functions. Fixed mixed-mesh
-batching that could hide sections of the interior.
-
-Godot physics/storage and geometry regression checks passed; seven actual
-engine views were captured on the development server. No handheld access,
-Bazaar changes, deployment or release. Flight controls and the previously
-unfinished room functions remain unimplemented; final art and handheld
-performance acceptance are still open.
-[Evidence and screenshots](docs/evidence/2026-11-14-ship-redesign/README.md).
-
-## 14 November 2026 — Ship Home development preview
-
-Added a separate Godot third-person home with a panoramic lounge, workshop,
-gallery, cabin and wardrobe. Original geometry and a procedural space view keep
-room assets independent of the shell. Furniture placement, rotation, moving,
-removal and undo persist per local profile. The shared SDK supplies the character;
-disconnection clears its identity. The upper notification bell becomes a ship
-entry; the lower inbox remains. Launches reuse the existing Apps path.
-
-This is a source/development preview, not installed Software or a public release.
-Crafting, wardrobe actions inside the room and owned reward displays remain
-unfinished, as do final art, handheld performance and compositor acceptance.
-**Neither handheld was accessed**, at the owner's request; Bazaar is untouched.
-[Evidence](docs/evidence/2026-11-14-ship-home/README.md) ·
-[Run and controls](experiences/ship-home/README.md).
 ## 14 November 2026 — playable personal Bazaar frames
 
 Private **Software 47 / Bazaar 0.0.10** is installed on Flip 2 and Odin 2.
@@ -6495,4 +6264,4 @@ Screens/возврат и сохранность истории. Визуаль�
 
 ### Ship Home flight instruments and Egregore rendering · 2 December 2026
 
-The pilot bridge now has two round instruments, two physical multifunction displays and a suspended locator. Contacts, drive, fire control and power open directly on the bridge. The field uses continuous direction-space currents, a regional shell and spatial fibres. Flight display settings include brightness, local fibres, effect intensity and bindings. Fixed selection of numeric catalogue contacts on the bridge. [Flight evidence](docs/evidence/2026-12-02-flight-deck-field/README.md)
+The pilot bridge now has two round instruments, two physical multifunction displays and a suspended locator. Contacts, drive, fire control and power open directly on the bridge. The field uses continuous direction-space currents, a regional shell and spatial fibres. Flight display settings include brightness, local fibres, effect intensity and bindings. Fixed selection of numeric catalogue contacts on the bridge. Flight evidence

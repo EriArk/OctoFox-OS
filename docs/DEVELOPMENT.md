@@ -66,10 +66,9 @@ the development fixture instead of persistent personal data; it is not evidence
 of a live account, supported save or working multiplayer connection.
 
 On Linux with X11 or Xwayland, install the build with `cmake --install` and add
-`--desktop-apps` to run Ship Home and desktop applications from the shell.
+`--desktop-apps` to run installed desktop applications from the shell.
 The desktop compositor handles window switching and the controller stays
-available to the game. Install the Ship Home desktop entry with
-`experiences/ship-home/install-dev.py --godot /absolute/path/to/godot`.
+available to the game.
 Crates uses native packages for the host architecture and the current Trainer.
 
 Omit `--windowed` to request fullscreen in the existing graphical session.
@@ -121,6 +120,14 @@ Home owns current-game options; Start owns system widgets/actions. Minimize keep
 the same process; explicit Exit owns fresh capture and applicable save confirmation.
 Game-specific capabilities require exact adapters; ordinary launch does not.
 See [product contract](PRODUCT_SPEC.md) and [architecture](ARCHITECTURE.md).
+
+### Optional Ship Home integration
+
+The early December 2026 desktop snapshots use an installed application with
+the ID `art.abysstail.octofox.ship-home.desktop`. Building the OS requires
+no game sources. Leave `OCTOFOX_SHIP_HOME_PACKAGE` empty for an OS-only build.
+See [the current launch and download instructions](https://github.com/EriArk/OctoFox-OS/blob/main/docs/DEVELOPMENT.md#optional-ship-home-integration)
+for builds with on-demand installation.
 
 ## Handheld deployment
 
