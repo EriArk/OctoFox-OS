@@ -1,5 +1,5 @@
 #pragma once
-#include "features/social/LobbyRuntime.h"
+#include "SdkNetworkPort.h"
 #include <QProcess>
 #include <QJsonArray>
 #include <memory>
@@ -7,19 +7,19 @@
 namespace trainer {
 // Optional native activity adapter to the existing Lobby and secure record helper.
 // The application owns its rules; this class owns admission and channel lifetime.
-class SdkNetwork final : public LobbyRuntimeService {
+class SdkNetwork final : public SdkNetworkPort {
     Q_OBJECT
 public:
     static constexpr int MaxPlayers=16;
     SdkNetwork(LobbyCoordinator&, LobbyRuntime&, QString python, QString helper,
                QString nearbyAddress={}, QObject* parent=nullptr);
     ~SdkNetwork() override;
-    bool available() const;
-    QString request(const QString& app,const QString& method,const QJsonObject&,QJsonObject& result);
-    void clearCup();
-    QString cupTicket() const {return cupTicket_==ticket_ && !ticket_.isEmpty() && matches()?ticket_:QString();}
-    void observeCupScore(const QString&,const QString&,const QString&,const QJsonObject&);
-    void disconnected(const QString& app);
+    bool available() const override;
+    QString request(const QString& app,const QString& method,const QJsonObject&,QJsonObject& result) override;
+    void clearCup() override;
+    QString cupTicket() const override {return cupTicket_==ticket_ && !ticket_.isEmpty() && matches()?ticket_:QString();}
+    void observeCupScore(const QString&,const QString&,const QString&,const QJsonObject&) override;
+    void disconnected(const QString& app) override;
     QVariantList activities() const;
     void setInstalledActivities(const QVariantList&);
     std::function<bool(QString)> launchInstalled;
@@ -28,7 +28,6 @@ public:
     void cancel(QString) override;
 signals:
     void activitiesChanged();
-    void event(QString app,QJsonObject packet);
     void openLobbyRequested();
 private:
     LobbyCoordinator& lobby_;

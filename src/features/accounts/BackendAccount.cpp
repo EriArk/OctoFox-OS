@@ -472,7 +472,9 @@ void BackendAccount::tokens(const QJsonObject& result) {
     const auto expires=QDateTime::fromString(result["expires_at"].toString(),Qt::ISODateWithMs);
     if(!uuid(result["player_id"].toString())||!uuid(result["session_id"].toString())||!token(result["access_token"].toString())||!token(result["refresh_token"].toString())
         ||!QRegularExpression("^[0-9]{1,32}$").match(subject).hasMatch()||!expires.isValid()||expires<=QDateTime::currentDateTimeUtc()
-        ||(!socialSubject_.isEmpty()&&subject!=socialSubject_)){autoPaused_=true;fail("Account verification failed. Sign in again with your Social account.");return;}
+        ||(!socialSubject_.isEmpty()&&subject!=socialSubject_)){
+        autoPaused_=true;fail("Account verification failed. Sign in again with your Social account.");return;
+    }
     const auto player=result["player_id"].toString();const auto epoch=epoch_;
     const QJsonObject identity{{"player_id",player},{"fluxer_subject",subject}};
     const auto replacement=QJsonDocument(QJsonObject{{"refresh_token",result["refresh_token"]},{"identity",identity}}).toJson(QJsonDocument::Compact);
@@ -496,6 +498,7 @@ void BackendAccount::tokens(const QJsonObject& result) {
         if(logoutPending_){logoutPending_=false;logout();return;}
         state("connected","Connected through Fluxer");
         loadOnlineProfile();
+        if(epoch!=epoch_)return;
         if(!supportClaim_.isEmpty()) {
             const auto body=std::exchange(supportClaim_,QJsonObject{});supportBusy_=false;
             supportRequest("POST","/v1/me/support/patreon/claim",body);
@@ -517,8 +520,14 @@ void BackendAccount::refresh() {
         if(epoch!=epoch_)return;
         if(!ok){retryRefresh("Could not update secure storage. Retrying automatically…");return;}
         request("POST","/v1/auth/refresh",{{"refresh_token",QString::fromLatin1(credential)},{"recovery_proof",QString::fromLatin1(proof)}},[this](int status,QJsonObject result){
-            if(status==0||status==408||status==429||status>=500){retryRefresh("Connection interrupted. Reconnecting automatically…");return;}
-            if(status!=200){fail(socialCredential&&!socialSubject_.isEmpty()?"Reconnect to Fluxer to restore your OctoFox OS profile.":"Session could not be restored. Sign in again.");return;}tokens(result);
+            if(status==0||status==408||status==429||status>=500){
+                retryRefresh("Connection interrupted. Reconnecting automatically…");return;
+            }
+            if(status!=200){
+                fail(socialCredential&&!socialSubject_.isEmpty()?"Reconnect to Fluxer to restore your OctoFox OS profile.":"Session could not be restored. Sign in again.");
+                return;
+            }
+            tokens(result);
         });
     });
 }
@@ -571,6 +580,11 @@ void BackendAccount::setPublicAvatar(const QString& owner,const QJsonObject& rec
     publicAvatar_=recipe;
     syncPublicAvatar();
 }
+void BackendAccount::retrySelectedAvatar() {
+    if(state_!="connected" || !profileReady_ || !avatarRetryWaiting() || avatarBusy_)return;
+    avatarRetry_.stop();
+    syncPublicAvatar();
+}
 void BackendAccount::syncPublicAvatar() {
     // Missing/uninstalled assets are not a request to erase the online appearance.
     if(state_!="connected"||!profileReady_||!avatarIntent_||avatarBusy_||avatarRetry_.isActive()||publicAvatar_.isEmpty()||(publicAvatar_==publishedAvatar_&&!needsAvatar_))return;
@@ -578,8 +592,9 @@ void BackendAccount::syncPublicAvatar() {
     request("PUT","/v1/me/profile/avatar",{{"avatar",recipe}},[this,recipe](int status,QJsonObject profile){
         avatarBusy_=false;
         if(status==200){publishedAvatar_=recipe;needsAvatar_=false;profileRevision_=profile["revision"].toString();profileSnapshot_["avatar"]=recipe;saveCommerce();emit changed();syncPublicAvatar();}
-        else avatarRetry_.start(60000);
+        else {avatarRetry_.start(60000);emit changed();}
     },access_);
+    if(avatarBusy_)emit changed();
 }
 void BackendAccount::readTrophies(const QString& game,const QJsonObject& args,Reply done) {
     if(state_!="connected" || access_.isEmpty()) {done(401,{{"code","sign_in_required"}});return;}

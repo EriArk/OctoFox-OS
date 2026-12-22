@@ -87,12 +87,103 @@ private slots:
         apps.openDesktopId(id);
         QCOMPARE(commands.last()[0].toJsonObject()["id"].toString(),id);
     }
+    void optionalContentPrecedesLaunchAndCanBeCancelled_data() {
+        QTest::addColumn<bool>("fromFolder");
+        QTest::newRow("direct") << false;
+        QTest::newRow("desktop-folder") << true;
+    }
+    void optionalContentPrecedesLaunchAndCanBeCancelled() {
+        QFETCH(bool, fromFolder);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto python=QStandardPaths::findExecutable("python3");
+        if(python.isEmpty())QSKIP("Python 3 not installed");
+        auto script=[&dir](const QString& name,const QByteArray& code){
+            QFile file(dir.filePath(name));
+            return file.open(QIODevice::WriteOnly|QIODevice::Truncate) && file.write(code)==code.size();
+        };
+        QVERIFY(script("apps-service.py",R"PY(
+import json,sys
+row=dict(id='art.abysstail.octofox.ship-home.desktop',name='Ship Home',downloadable=True)
+def send(event, **kw):
+    print(json.dumps(dict(event=event,**kw)), flush=True)
+send('catalogue',rows=[row])
+send('ready')
+for line in sys.stdin:
+    msg=json.loads(line)
+    if msg['command']=='launch':
+        assert msg['prepared'] and msg['ship_key']
+        send('foreground',id=msg['id'],pid='910')
+)PY"));
+        const auto progress=QByteArray("import time,os\nassert not os.getenv('OCTOFOX_SHIP_LAUNCH')\nprint('Testing 30%',flush=True)\n");
+        QVERIFY(script("optional_app.py",progress+"time.sleep(30)\n"));
+        AppsController apps;
+        auto player=QStringLiteral("first");
+        apps.shipPlayer=[&player]{return player;};
+        apps.start(python,dir.filePath("apps-service.py"),false);
+        QTRY_VERIFY(apps.ready());
+        const auto id=AppsController::shipDesktopId;
+        QSignalSpy commands(&apps,&AppsController::commandRequested), errors(&apps,&AppsController::launchFailed);
+        if (fromFolder) {
+            apps.setDesktopFolders({QVariantMap{{"id","folder:games"},{"name","Games"},{"folder",true},
+                                                {"members",QStringList{id}}}});
+            apps.open(0);
+            QCOMPARE(apps.rows().size(),2);
+            QCOMPARE(apps.rows().at(1).toMap()["id"].toString(),id);
+        }
+        const auto openShip = [&] {
+            if (fromFolder) apps.open(1);
+            else apps.openDesktopId(id);
+        };
+        QSignalSpy prompts(&apps,&AppsController::shipSignInRequired);
+        player.clear();
+        openShip();
+        QCOMPARE(prompts.count(),1);
+        QVERIFY(!apps.preparingContent());
+        QVERIFY(commands.isEmpty());
+        player="first";
+        openShip();
+        QTRY_COMPARE(apps.contentStage(),QStringLiteral("Testing 30%"));
+        QVERIFY(apps.preparingContent());
+        apps.accept({{"event","state"},{"launching",""}});
+        QCOMPARE(apps.openingTitle(),QStringLiteral("Ship Home"));
+        openShip();
+        QVERIFY(commands.isEmpty());
+        apps.cancelContent();
+        QVERIFY(apps.openingTitle().isEmpty());
+        QVERIFY(!apps.preparingContent());
+        QVERIFY(script("optional_app.py",progress+"time.sleep(.15)\n"));
+        openShip();
+        player="second";
+        QTRY_COMPARE(errors.count(),1);
+        QVERIFY(commands.isEmpty());
+        QVERIFY(apps.openingTitle().isEmpty());
+        QVERIFY(script("optional_app.py",progress+"raise SystemExit('Check storage and retry.')\n"));
+        openShip();
+        QTRY_COMPARE(errors.count(),2);
+        QCOMPARE(apps.status(),QStringLiteral("Check storage and retry."));
+        QVERIFY(commands.isEmpty());
+        QVERIFY(script("optional_app.py",progress));
+        openShip();
+        QTRY_COMPARE(apps.current(),id);
+        QCOMPARE(commands.count(),1);
+        QVERIFY(commands.first()[0].toJsonObject()["prepared"].toBool());
+        QVERIFY(!apps.preparingContent());
+    }
     void bazaarUsesDedicatedEntryButRetainsManagedLifecycle() {
-        for(const QString id: {"org.traineros.bazaar-preview.desktop","org.traineros.bazaar-island.desktop","org.traineros.bazaar-station.desktop"}) {
+        for(const QString id: {"org.traineros.bazaar-preview.desktop","org.traineros.bazaar-island.desktop",
+                               "org.traineros.bazaar-station.desktop","org.traineros.bazaar-clan.desktop"}) {
         AppsController apps;QSignalSpy commands(&apps,&AppsController::commandRequested);
         QVERIFY(!apps.hasDesktopId(id));
         apps.accept({{"event","catalogue"},{"rows",QJsonArray{QJsonObject{{"id",id},{"name","Bazaar"}}}}});
         apps.accept({{"event","ready"}});QVERIFY(apps.hasDesktopId(id));QVERIFY(apps.rows().isEmpty());
+        apps.setDesktopFolders({QVariantMap{{"id","folder:links"},{"name","Links"},{"folder",true},
+                                            {"members",QStringList{id}}}});
+        apps.open(0);
+        QCOMPARE(apps.rows().size(),1);
+        QCOMPARE(apps.rows().first().toMap()["id"].toString(),QStringLiteral("folder:back"));
+        QVERIFY(commands.isEmpty());
+        apps.dispatch(Action::Back);
         apps.openDesktopId(id);QCOMPARE(commands.last()[0].toJsonObject()["id"].toString(),id);
         apps.accept({{"event","foreground"},{"id",id},{"pid","123"}});
         QCOMPARE(apps.current(),id);QCOMPARE(apps.rail().size(),1);

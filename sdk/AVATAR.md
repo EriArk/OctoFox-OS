@@ -12,10 +12,10 @@
 New integration? Start with the [step-by-step guide and runnable Godot demo](AVATAR_QUICKSTART.md).
 This page is the protocol/reference companion.
 
-The current source pack is **revision 10**: the owner-approved original face, 14 eye
-styles and 22 separate garments, including golf, two starter looks and two
-racing looks. All four hairstyles retain reversible cap/visor fits; racing
-helmets hide hair until removed. See [collection integration](../docs/AVATAR_COLLECTION_DELIVERY_20261028.md),
+The current source pack is [**revision 22**](../assets/avatar/README.md#sundress-revision-22). It provides 14 eye styles, seven
+hairstyles, 20 expressions, ten reactions and 58 garments. The resolver fits hair under golf
+caps, visors, both racing helmets and all six Workshop hats. Removing a hat
+restores the original hair mesh. See [collection integration](../docs/AVATAR_COLLECTION_DELIVERY_20261028.md),
 [wardrobe integration](../docs/AVATAR_WARDROBE_20261028.md) and
 [facial API](AVATAR_EXPRESSIONS.md). Historical revision descriptions below
 remain evidence of earlier deliveries.
@@ -28,6 +28,159 @@ the selected hair/iris colours. Recipes and the appearance schema are unchanged.
 TrainerOS owns appearance and the installed asset pack. A game distributes only
 its SDK adapter, never a copy of the character. The interface is engine-neutral:
 ordinary glTF 2.0 / GLB, metres, +Y up, +Z forward, floor at Y=0.
+
+## Skin v1
+
+The Qt host applies the shared skin to the compacted avatar before writing the
+game and profile resources. Both use the same 54 joints and 46 corrective
+shapes. This is a cache change only. Saved appearances, profile recipes, the
+pack and client protocol remain compatible. An old cached descriptor keeps its
+old model until the host resolves the recipe again.
+
+A native target compiling `AvatarAssets.cpp` directly needs both Qt resources
+`:/avatar-sdk/humanoid-v1.bin` and `:/avatar-sdk/shoulders-v1.bin`. The root CMake project and the standalone
+companion preview register it. Consumers of resolved descriptors need no extra
+assets. There is no solver in the render loop.
+
+Each SKN1 entry contains SHA-256 of the original tightly packed POSITION,
+JOINTS_0 and WEIGHTS_0 bytes, a little-endian row count, and the replacements.
+One row is a uint32 vertex index, four uint8 joint indices and four UNORM16
+weights summing to 65535. Unrecognised streams pass through. All hashes are
+matched before updating shared buffer views. Both table digests participate in
+the cache key.
+
+The AXL1 table adjusts existing RaiseMid, RaiseHigh and Reach vectors on
+each side. Entries match the exact sparse index bytes or the tag DENSE,
+followed by the original vector bytes, using SHA-256. Each entry stores
+its quantisation scale and row count as little-endian uint32, then a uint16
+row and three signed int16 offsets per edit. The offline fit solves for
+deformation in the raised pose, maps the displacement back to bind space
+and transfers it to compatible garments. The number of runtime channels
+does not increase. Workshop meshes without morphs still follow the skeleton.
+
+### Hairline and fitting preview in revision 21
+
+Run `tools/avatar/fit_hairline.py` with the r20 pack and a separate writable copy of that pack. It adjusts six uncovered fringes and updates the input hashes for the absolute headwear fits. Crop, face and skeleton are unchanged.
+
+The standalone pilot editor opts into neutral fitting drafts for the duration of an edit. Drafts have no recipe and use reduced palette textures. Saving builds the normal animated model for the game and network.
+
+### Hair and reactions in revision 20
+
+Choose `buns`, `waves` or `braid` through the existing `appearance.hair` field.
+Deploy the updated profile validator before enabling these options on clients.
+The profile stores the cut and colour. Each view computes movement locally.
+
+The selected hair mesh carries signed `HairSide` and `HairBack` targets. Qt and
+Godot sample a point behind the head and integrate a damped spring in local
+coordinates. Roots stay attached, while the tips of a braid can move farther
+than a fringe. Teleports clear inertia. The resolver drops both targets under
+a racing helmet. No extra bones or animation clips are required. Compatibility
+mode limits CPU hair updates to 20 Hz during motion and applies rest immediately.
+
+To rebuild, copy the revision 19 pack from `53790d16` to two separate
+directories. Keep the first unchanged. Use Python with NumPy, SciPy and Pillow.
+
+```sh
+python3 tools/avatar/hair_collection.py "$source19" "$pack"
+python3 tools/avatar/check_face_reference.py "$pack"
+python3 tools/avatar/check_eye_layers.py "$pack"
+python3 tools/avatar/check_pack_collection.py "$pack" collection.json
+python3 tools/avatar/check_expressions.py "$pack"
+godot --path sdk/godot -s res://tests/hair_motion.gd -- /absolute/path/to/braid.json
+```
+
+Pass a resolved descriptor for a visible hairstyle to the Godot test. Additional
+descriptor paths can include closed helmets. [Linux captures and results](../docs/evidence/2026-12-13-hairstyles-20/README.md)
+
+### Portrait revision 19
+
+The new smile, painted iris sampling and baked shading between locks belong to
+the shared pack. The head, eye placement, pupil travel and skeleton are unchanged.
+Workshop hats share one reversible fit per hairstyle. The ponytail drops below
+the brim as a group of complete locks. The [facial API](AVATAR_EXPRESSIONS.md)
+describes blink timing and the switch between ordinary and symbolic eyes.
+[Before and after on Linux](../docs/evidence/2026-12-13-portraits-19/README.md)
+
+To reproduce, start with two directories containing the same revision 18 pack
+from commit `29e82df1`. Keep the first as the unmodified source. NumPy, SciPy
+and Pillow are required.
+
+```sh
+python3 tools/avatar/finish_portraits.py "$source18" "$pack"
+python3 tools/avatar/check_face_reference.py "$pack"
+python3 tools/avatar/check_eye_layers.py "$pack"
+python3 tools/avatar/check_expressions.py "$pack"
+python3 tools/avatar/check_pack_collection.py "$pack" "$report"
+```
+
+### Wardrobe revision 18
+
+The pack contains 34 base pieces and 24 Workshop pieces. The profile and the ship use the same body and catalogue for every character. Existing looks retain their original IDs. The two racing suits and sundress now have independent upper and lower pieces. Selecting a bottom while a suit is active keeps the corresponding jacket or dress top. An optional `gloves` field on schema 3 and 4 looks overrides the racing companion. Omitting it retains the original automatic behaviour. Explicit `none` removes both gloves.
+
+All four beach looks are offered under Outfits. The `reef-set` shortcut resolves to `reef-top` and `reef-shorts` in the saved recipe. The one-piece `reef-suit` and both Hawaiian styles `aloha-shorts` and `sunset-shorts` use the complete outfit slot (`top` with `covers: ["bottom"]`). This removes the default shirt mesh while retaining the previous bottom for when the set comes off. Neither Hawaiian mesh contains a top.
+
+Captain, Botanist and Polar each use the existing four Workshop slots. A blueprint covers all four parts. Each printed item has its own inventory ID and colours. Publish the updated profile validators and Workshop catalogue alongside clients that know the new SKUs. Peer recipes still require a matching pack digest.
+
+Nine loose garments append six masked blend shapes for drag and knee movement. Existing skeleton and facial channels are unchanged. Bind the behaviour once. Call `behavior.correctives.apply(delta)` after pose and IK each frame. Zero delta snaps the garment to the pose for a static preview. Rebinding, resetting, teleporting or a gap over 150 ms clears momentum. Compatibility rendering uses quantised proxy weights. The layer is a damped spring and two knee responses, without a collision solver. Run `tests/garment_motion.gd` with a resolved skirt or coat descriptor and optionally `--cpu`.
+
+The OS includes the finished wardrobe. Verify the shared pack from the
+repository root with NumPy, SciPy and Pillow installed.
+
+```sh
+work=$(mktemp -d)
+pack=assets/avatar/packs/trainer-avatar-1
+python3 tools/avatar/check_face_reference.py "$pack"
+python3 tools/avatar/check_eye_layers.py "$pack"
+python3 tools/avatar/check_pack_collection.py "$pack" "$work/report.json"
+```
+
+[Beach outfits, new Workshop sets and movement](../docs/evidence/2026-12-13-wardrobe-18/README.md)
+
+### Wardrobe revision 17
+
+The same 35 identifiers, slots, companion gloves, saved looks and Workshop
+dye channels remain in use. The manifest digest changes. Peers exchanging
+recipes need matching packs. Existing local appearance choices can be resolved
+again without migrating inventory. Folded edges and fitted panels reuse the
+donor surface’s four joint weights and corrective channels. The Workshop bake
+groups connected pattern pieces before assigning sleeve, torso and leg weights.
+This keeps cuffs on forearms and belts on the pelvis without a runtime cloth solver.
+
+[Rendered looks and pose comparisons](../docs/evidence/2026-12-13-avatar-wardrobe/README.md).
+
+### Reproduce the fit
+
+Run from the repository root with an already configured desktop build. Set
+`GODOT` to the Godot executable. The recorded toolchain was Godot 4.7.2 on
+Linux x86-64, NumPy 2.5.5, SciPy 1.18.1 and Pillow 13.0.0. The numerical solver
+can produce different rounding on other platforms. The normal client build
+uses the committed result.
+
+```sh
+cmake --build build --target trainer_avatar_resolve
+work=$(mktemp -d)
+build/trainer_avatar_resolve "$PWD/assets/avatar/packs/trainer-avatar-1" \
+    "$work/cache" "$work/default.json"
+"$GODOT" --headless --path sdk/godot --import
+"$GODOT" --headless --path sdk/godot -s res://tests/skin_poses.gd -- \
+    "$work/default.json" "$work/poses.json" --check-sandals
+OPENBLAS_NUM_THREADS=2 python3 tools/avatar/fit_joint_weights.py \
+    --poses "$work/poses.json" --check
+OPENBLAS_NUM_THREADS=2 python3 tools/avatar/fit_shoulders.py --poses "$work/poses.json" --check
+"$GODOT" --headless --path sdk/godot -s res://tests/skin_poses.gd -- \
+    "$work/default.json" "$work/live.json" --live
+```
+
+The first snapshot holds shoulder behavior at its original calibration for
+both offline fits. Use the live snapshot for movement comparisons. Regenerate
+the joint table first when changing the base weights, then fit shoulders.
+[Shoulder comparisons](../docs/evidence/2026-12-12-avatar-shoulders/README.md).
+
+Omit `--check` to write a new table after validation. Rebuild the host and
+resolve fresh descriptors before visual review. For authoring against a new
+pack without a matching table yet, omit `--check-sandals` on the first capture.
+Review extended arms, running, deep crouches and the tightest garments.
+[Recorded comparisons](../docs/evidence/2026-12-12-avatar-skin/README.md).
 
 ## Minimal path
 

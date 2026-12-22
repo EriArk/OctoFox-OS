@@ -13,7 +13,7 @@ class QTcpSocket;
 class QTemporaryDir;
 namespace trainer {
 class ControlsDashboard;
-class SdkNetwork;
+class SdkNetworkPort;
 class BackendAccount;
 struct LegacyAvatarCache;
 
@@ -29,7 +29,7 @@ public:
     void stop();
     void setContext(const QJsonObject& context);
     void notifyLifecycle(const QString& event);
-    void setNetwork(SdkNetwork*);
+    void setNetwork(SdkNetworkPort*);
     void setBackend(BackendAccount*);
     void setAvatar(const QJsonObject& descriptor, bool available);
     QJsonObject context() const { return context_; }
@@ -38,6 +38,7 @@ public:
     std::function<bool(const QString&)> takeShipLaunchKey;
     std::function<void(QString,QString,QByteArray,std::function<void(QString)>)> saveShipPhoto;
     std::function<bool(const QString& app)> permitsStartWidgets;
+    std::function<QJsonArray()> worldFriends;
     std::function<QJsonArray()> shipLooks;
     std::function<void(std::function<void()>)> refreshShipGarments;
     std::function<QJsonArray(const QJsonObject&,const QString&)> shipParts;
@@ -55,6 +56,9 @@ private:
         bool photoPending = false;
         bool shipWorkshop = false;
         bool playBusy = false;
+        bool storeBusy = false;
+        bool inventoryBusy = false;
+        bool voyageBusy = false;
         bool dispatchBusy = false;
         bool trophyBusy = false;
         QString playChannel;
@@ -70,7 +74,7 @@ private:
     QJsonObject context_;
     QJsonObject avatar_;
     bool avatarAvailable_ = false;
-    QPointer<SdkNetwork> network_;
+    QPointer<SdkNetworkPort> network_;
     QPointer<BackendAccount> backend_;
     quint64 revision_ = 0;
     int avatarJobs_ = 0;

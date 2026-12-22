@@ -104,7 +104,7 @@ And if you can't contribute financially, testing, reporting bugs, sharing the pr
 
 **GitHub:** https://github.com/EriArk/OctoFox-OS
 
-**Discord:** https://discord.gg/xBN9DXt8Q
+**Discord:** https://abysstail.art/discord
 
 **Patreon:** [Patreon link]
 

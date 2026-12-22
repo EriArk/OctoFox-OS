@@ -104,7 +104,7 @@ Pocket Golf — уютный трёхмерный гольф с физикой, 
 
 **Альфа:** https://github.com/EriArk/TrainerOS/releases/tag/v0.1.0-alpha.7  
 **GitHub:** https://github.com/EriArk/TrainerOS  
-**Discord:** https://discord.gg/xBN9DXt8Q  
+**Discord:** https://abysstail.art/discord  
 **Patreon:** https://www.patreon.com/AbyssTail/membership
 
 Ломайте на здоровье. Только, пожалуйста, рассказывайте, как вам это удалось! 😁

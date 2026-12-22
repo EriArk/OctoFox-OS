@@ -1,6 +1,7 @@
 #include "AvatarAssets.h"
 #include "AvatarWearables.h"
 #include "../../../sdk/qt/AvatarResource.h"
+#include "../../../sdk/qt/AvatarSkin.h"
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QColor>
@@ -27,14 +28,24 @@ QJsonObject AvatarAssets::defaults() {
         {"socksColor","#f4f0df"},{"shoesColor","#699598"},{"headwearColor","#234f43"},
         {"hairColor","#62402c"},{"eyeColor","#98602d"},{"skinColor","#f0c4a5"},{"shirtColor","#ec9e8d"},{"shortsColor","#577c87"},{"top","tank"},{"bottom","base-shorts"},{"socks","none"},{"shoes","sandals"},{"headwear","none"}};
 }
+// A new pilot gets ordinary, freely re-equippable pieces. Keep defaults()
+// as the base layer for old recipes, unequipping and returned workshop goods.
+QJsonObject AvatarAssets::starter() {
+    auto look=defaults();
+    look["top"]="everyday-tee";look["shirtColor"]="#a8c9bc";
+    look["bottom"]="denim-breeches";look["shortsColor"]="#536274";
+    look["socks"]="ankle-socks";look["shoes"]="canvas-shoes";look["shoesColor"]="#f4eee6";
+    return look;
+}
 QStringList AvatarAssets::keys(){return {"hair","eyes","top","bottom","socks","shoes","headwear","hairColor","eyeColor","skinColor","shirtColor","shortsColor","socksColor","shoesColor","headwearColor"};}
 QStringList AvatarAssets::choices(const QString& key) {
-    if(key=="top")return {"tank","polo-short-sleeve","polo-sleeveless","everyday-tee","sundress","racing-suit","rose-racing-suit"};
-    if(key=="bottom")return {"base-shorts","golf-shorts","pleated-skirt","denim-breeches","denim-breeches-womens"};
+    if(key=="top")return {"tank","polo-short-sleeve","polo-sleeveless","everyday-tee","sundress","racing-suit","rose-racing-suit","racing-jacket","rose-racing-jacket","sundress-top","reef-top","reef-suit","aloha-shorts","sunset-shorts"};
+    if(key=="bottom")return {"base-shorts","golf-shorts","pleated-skirt","denim-breeches","denim-breeches-womens","racing-trousers","rose-racing-trousers","sundress-skirt","reef-shorts"};
+    if(key=="gloves")return {"none","racing-gloves","rose-racing-gloves"};
     if(key=="socks")return {"none","ankle-socks","crew-socks"};
     if(key=="shoes")return {"sandals","golf-shoes-classic","golf-shoes-sport","canvas-shoes","racing-boots","rose-racing-boots"};
     if(key=="headwear")return {"none","golf-cap","golf-visor","racing-helmet","rose-racing-helmet"};
-    if(key=="hair")return {"swept","ponytail","crop","bob"};
+    if(key=="hair")return {"swept","ponytail","crop","bob","buns","waves","braid"};
     if(key=="eyes")return {"round","almond","rogue-base","rogue-feminine",
         "innocent-base","innocent-feminine","sly-base","sly-feminine",
         "calm-base","calm-feminine","sleepy-base","sleepy-feminine",
@@ -50,7 +61,7 @@ QStringList AvatarAssets::choices(const QString& key) {
 }
 QString AvatarAssets::workshopSlot(const QString& sku) {
     const auto pieces=sku.split('.');
-    if(pieces.size()!=2 || !QStringList{"traveller","mage","merchant"}.contains(pieces[0]))return {};
+    if(pieces.size()!=2 || !QStringList{"traveller","mage","merchant","captain","botanist","polar"}.contains(pieces[0]))return {};
     static const QMap<QString,QString> slotsByPart{{"top","top"},{"bottom","bottom"},{"hat","headwear"},{"boots","shoes"}};
     return slotsByPart.value(pieces[1]);
 }
@@ -60,20 +71,39 @@ QJsonObject AvatarAssets::withClothes(const QJsonObject& saved,const QJsonObject
     for(const auto key:{"hair","eyes","hairColor","eyeColor","skinColor"})result[key]=person[key];
     return result;
 }
+QString AvatarAssets::gloves(const QJsonObject& a) {
+    if(a.contains("gloves"))return a["gloves"].toString();
+    if(a["top"]=="racing-suit")return "racing-gloves";
+    if(a["top"]=="rose-racing-suit")return "rose-racing-gloves";
+    return "none";
+}
+static void splitSuit(QJsonObject& a) {
+    const auto top=a["top"].toString();
+    if(!AvatarAssets::onePiece(top))return;
+    if(top=="sundress")a["top"]="sundress-top";
+    else if(top=="reef-suit")a["top"]="reef-top";
+    else if(top=="aloha-shorts"||top=="sunset-shorts")a["top"]="tank";
+    else {
+        a["gloves"]=AvatarAssets::gloves(a);
+        a["top"]=QString(top).replace("-suit","-jacket");
+    }
+}
 QJsonObject AvatarAssets::withGarment(const QJsonObject& input,const QJsonObject& item) {
     auto a=normalized(input);
     const auto sku=item["sku"].toString(), slot=workshopSlot(sku);
     if(a.isEmpty() || slot.isEmpty())return {};
     auto equipment=a["equipment"].toObject();
     equipment[slot]=QJsonObject{{"id",item["id"]},{"colors",item["colors"].toObject()}};
-    if(slot=="bottom" && onePiece(a["top"].toString()))a["top"]="tank";
+    if(slot=="bottom")splitSuit(a);
     a["schema"]=4;a[slot]=sku;a["equipment"]=equipment;
     return valid(a)?a:QJsonObject{};
 }
 bool AvatarAssets::onePiece(const QString& id) {
-    return id=="sundress"||id=="racing-suit"||id=="rose-racing-suit";
+    return id=="aloha-shorts"||id=="sunset-shorts"||id=="reef-suit"||id=="sundress"||id=="racing-suit"||id=="rose-racing-suit";
 }
 QJsonObject AvatarAssets::equipped(const QJsonObject& input,const QString& key,const QString& value) {
+    if(key=="top" && value=="reef-set")
+        return equipped(equipped(input,"top","reef-top"),"bottom","reef-shorts");
     auto a=normalized(input);if(a.isEmpty()||!choices(key).contains(value))return {};
     auto equipment=a["equipment"].toObject();
     equipment.remove(key);
@@ -81,7 +111,7 @@ QJsonObject AvatarAssets::equipped(const QJsonObject& input,const QString& key,c
     else a["equipment"]=equipment;
     a[key]=value;
     // A full garment covers the stored bottom; selecting a bottom replaces it.
-    if(key=="bottom"&&onePiece(a["top"].toString()))a["top"]="tank";
+    if(key=="bottom")splitSuit(a);
     const QMap<QString,QString> roles{{"top","shirtColor"},{"bottom","shortsColor"},{"shoes","shoesColor"},{"headwear","headwearColor"}};
     const auto role=roles.value(key);
     if(!role.isEmpty()) {
@@ -112,7 +142,9 @@ bool AvatarAssets::valid(const QJsonObject& a) {
                    !QStringList{"sea-glass","rose-gold","aurora","oxide","saffron","moonstone"}.contains(c.value().toString()))return false;
         }
     }
-    if((!legacy && a["schema"]!=2 && !current) || a["pack"]!="trainer-avatar-1" || a.size()!=(legacy?9:inventory?18:current?17:14))return false;
+    const bool glovesOverride=a.contains("gloves");
+    if(glovesOverride && (!current || !choices("gloves").contains(a["gloves"].toString())))return false;
+    if((!legacy && a["schema"]!=2 && !current) || a["pack"]!="trainer-avatar-1" || a.size()-int(glovesOverride)!=(legacy?9:inventory?18:current?17:14))return false;
     static const QRegularExpression color("^#[0-9a-fA-F]{6}$");
     for(const auto& key:keys()) {
         if(!current && QStringList{"socksColor","shoesColor","headwearColor"}.contains(key))continue;
@@ -185,7 +217,7 @@ void trimAvatarCache(const QDir& cache,const QString& current) {
 }
 
 }
-QJsonObject AvatarAssets::resolve(const QJsonObject& input,const QString& explicitRoot,const QString& explicitCache) {
+QJsonObject AvatarAssets::resolve(const QJsonObject& input,const QString& explicitRoot,const QString& explicitCache, AvatarDraft* draft) {
     auto fail=[](const QString& s){return QJsonObject{{"error",s}};};
     const auto a=normalized(input);
     if(a.isEmpty())return fail("invalid_appearance");
@@ -193,7 +225,16 @@ QJsonObject AvatarAssets::resolve(const QJsonObject& input,const QString& explic
     const auto manifestBytes=read(root+"/manifest.json",65536);
     auto m=QJsonDocument::fromJson(manifestBytes).object();
     if(m["schema"]!=1 || m["pack"]!=a["pack"])return fail("avatar_pack_unavailable");
-    auto revision=QString::fromLatin1(QCryptographicHash::hash(manifestBytes+"wardrobe-compact-preview-v6"+QJsonDocument(a).toJson(QJsonDocument::Compact),QCryptographicHash::Sha256).toHex());
+    if(draft) {
+        if(explicitCache.isEmpty())return fail("avatar_cache_unavailable");
+        const auto identity=QCryptographicHash::hash(manifestBytes,QCryptographicHash::Sha256);
+        if(draft->manifestHash!=identity) {
+            *draft={};
+            draft->manifestHash=identity;
+        }
+    }
+    const auto variant=draft?"pilot-fitting-v1":"wardrobe-compact-preview-v7";
+    auto revision=QString::fromLatin1(QCryptographicHash::hash(manifestBytes+variant+AvatarSkin::revision()+QJsonDocument(a).toJson(QJsonDocument::Compact),QCryptographicHash::Sha256).toHex());
     const auto cache=explicitCache.isEmpty()?QStandardPaths::writableLocation(QStandardPaths::CacheLocation)+"/avatars":explicitCache;
     if(!QDir().mkpath(cache))return fail("avatar_cache_unavailable");
     const auto path=QDir(cache).absoluteFilePath(revision+".tav"),preview=QDir(cache).absoluteFilePath(revision+"-preview.tav");
@@ -204,11 +245,12 @@ QJsonObject AvatarAssets::resolve(const QJsonObject& input,const QString& explic
         const auto model=read(path);
         if(!model.isEmpty())digest=QCryptographicHash::hash(model,QCryptographicHash::Sha256);
     }
-    if(digest.isEmpty()||read(preview).isEmpty()) {
-        const auto data=read(root+"/template.glb");
+    if(digest.isEmpty()||(!draft && read(preview).isEmpty())) {
+        const auto data=draft && !draft->source.isEmpty()?draft->source:read(root+"/template.glb");
         if(data.size()<28||qFromLittleEndian<quint32>(data.constData())!=0x46546c67)return fail("invalid_avatar_pack");
         const auto size=qFromLittleEndian<quint32>(data.constData()+12);
         if(size>quint32(data.size()-28))return fail("invalid_avatar_pack");
+        if(draft)draft->source=data;
         auto g=QJsonDocument::fromJson(data.mid(20,size)).object();auto binary=data.mid(28+size);
         if(a["eyes"]=="almond")for(const auto& entry:m["almondPatches"].toArray()) {
             const auto p=entry.toObject();const auto bytes=read(root+"/"+p["file"].toString());
@@ -222,26 +264,41 @@ QJsonObject AvatarAssets::resolve(const QJsonObject& input,const QString& explic
         if(eyeStyle!="round" && eyeStyle!="almond" && !modularEyes)return fail("avatar_pack_mismatch");
         const auto textureStyle=modularEyes?QStringLiteral("round"):eyeStyle;
         auto paintImage=[&](const QString& file,const QString& maskFile,int imageIndex)->bool {
-        QImage face(root+"/"+file),mask(root+"/"+maskFile);
-        if(face.isNull()||mask.size()!=face.size()||face.width()>4096||face.height()>4096)return false;
-        face=face.convertToFormat(QImage::Format_RGB32);mask=mask.convertToFormat(QImage::Format_RGB32);
-        const QColor skin(a["skinColor"].toString()),shorts(a["shortsColor"].toString()),eye(a["eyeColor"].toString());
-        const float skinBase[]={.87137f,.55201f,.37626f};float tones[3][3];
-        int k=0;for(const auto& c:{skin,shorts,eye}){tones[k][0]=linear(c.redF());tones[k][1]=linear(c.greenF());tones[k++][2]=linear(c.blueF());}
-        float lut[256];for(int i=0;i<256;++i)lut[i]=linear(i/255.f);
-        for(int y=0;y<face.height();++y){auto* pixels=reinterpret_cast<QRgb*>(face.scanLine(y));const auto* masks=reinterpret_cast<const QRgb*>(mask.constScanLine(y));
-            for(int x=0;x<face.width();++x){float c[]={lut[qRed(pixels[x])],lut[qGreen(pixels[x])],lut[qBlue(pixels[x])]};const float weight[]={qRed(masks[x])/255.f,qGreen(masks[x])/255.f,qBlue(masks[x])/255.f};
-                const float lum=c[0]*.2126f+c[1]*.7152f+c[2]*.0722f;int result[3];
-                for(int ch=0;ch<3;++ch){float v=c[ch]*(1-weight[0])+c[ch]*tones[0][ch]/skinBase[ch]*weight[0];v=v*(1-weight[1])+tones[1][ch]*std::clamp(lum/.20f,.35f,1.30f)*weight[1];v=v*(1-weight[2])+tones[2][ch]*std::clamp(lum/.10f,.18f,1.65f)*weight[2];result[ch]=srgb(v);}
-                pixels[x]=qRgb(result[0],result[1],result[2]);
+            // A haircut or garment change preserves both palette layers.
+            // Cache only the latest palette of each image.
+            const auto key=file+"/"+maskFile;
+            const auto colors=a["skinColor"].toString()+a["shortsColor"].toString()+a["eyeColor"].toString();
+            const auto cached=draft?draft->textures.value(key):AvatarDraft::Texture{};
+            QByteArray image=cached.colors==colors?cached.bytes:QByteArray{};
+            if(image.isEmpty()) {
+                QImage face(root+"/"+file),mask(root+"/"+maskFile);
+                if(face.isNull()||mask.size()!=face.size()||face.width()>4096||face.height()>4096)return false;
+                // The fitting viewport is 526 x 504. The live game always gets
+                // the full textures, animations, corrective shapes and expressions.
+                if(draft && face.width()>1024) {
+                    face=face.scaledToWidth(1024,Qt::SmoothTransformation);
+                    mask=mask.scaledToWidth(1024,Qt::SmoothTransformation);
+                }
+                face=face.convertToFormat(QImage::Format_RGB32);mask=mask.convertToFormat(QImage::Format_RGB32);
+                const QColor skin(a["skinColor"].toString()),shorts(a["shortsColor"].toString()),eye(a["eyeColor"].toString());
+                const float skinBase[]={.87137f,.55201f,.37626f};float tones[3][3];
+                int k=0;for(const auto& c:{skin,shorts,eye}){tones[k][0]=linear(c.redF());tones[k][1]=linear(c.greenF());tones[k++][2]=linear(c.blueF());}
+                float lut[256];for(int i=0;i<256;++i)lut[i]=linear(i/255.f);
+                for(int y=0;y<face.height();++y){auto* pixels=reinterpret_cast<QRgb*>(face.scanLine(y));const auto* masks=reinterpret_cast<const QRgb*>(mask.constScanLine(y));
+                    for(int x=0;x<face.width();++x){if(draft && !(masks[x]&0xffffff))continue;float c[]={lut[qRed(pixels[x])],lut[qGreen(pixels[x])],lut[qBlue(pixels[x])]};const float weight[]={qRed(masks[x])/255.f,qGreen(masks[x])/255.f,qBlue(masks[x])/255.f};
+                        const float lum=c[0]*.2126f+c[1]*.7152f+c[2]*.0722f;int result[3];
+                        for(int ch=0;ch<3;++ch){float v=c[ch]*(1-weight[0])+c[ch]*tones[0][ch]/skinBase[ch]*weight[0];v=v*(1-weight[1])+tones[1][ch]*std::clamp(lum/.20f,.35f,1.30f)*weight[1];v=v*(1-weight[2])+tones[2][ch]*std::clamp(lum/.10f,.18f,1.65f)*weight[2];result[ch]=srgb(v);}
+                        pixels[x]=qRgb(result[0],result[1],result[2]);
+                    }
+                }
+                QBuffer buffer(&image);buffer.open(QIODevice::WriteOnly);if(!face.save(&buffer,"PNG"))return false;
+                if(draft)draft->textures.insert(key,{colors,image});
             }
-        }
-        QByteArray image;QBuffer buffer(&image);buffer.open(QIODevice::WriteOnly);if(!face.save(&buffer,"PNG"))return false;
-        while(binary.size()%4)binary.append('\0');
-        auto views=g["bufferViews"].toArray();const int view=views.size();views.append(QJsonObject{{"buffer",0},{"byteOffset",binary.size()},{"byteLength",image.size()}});binary+=image;g["bufferViews"]=views;
-        auto images=g["images"].toArray();if(imageIndex<0||imageIndex>=images.size())return false;
-        auto im=images[imageIndex].toObject();im["bufferView"]=view;images[imageIndex]=im;g["images"]=images;
-        return true;
+            while(binary.size()%4)binary.append('\0');
+            auto views=g["bufferViews"].toArray();const int view=views.size();views.append(QJsonObject{{"buffer",0},{"byteOffset",binary.size()},{"byteLength",image.size()}});binary+=image;g["bufferViews"]=views;
+            auto images=g["images"].toArray();if(imageIndex<0||imageIndex>=images.size())return false;
+            auto im=images[imageIndex].toObject();im["bufferView"]=view;images[imageIndex]=im;g["images"]=images;
+            return true;
         };
         if(!paintImage("face-"+textureStyle+".png","mask-"+textureStyle+".png",m["bodyImage"].toInt()))return fail("invalid_avatar_texture");
         if(modularEyes)for(const auto& entry:m["extraPaletteImages"].toArray()){
@@ -287,6 +344,7 @@ QJsonObject AvatarAssets::resolve(const QJsonObject& input,const QString& explic
         }
         g["materials"]=materials;
         auto scenes=g["scenes"].toArray();int scene=g["scene"].toInt();auto sc=scenes[scene].toObject();QJsonArray roots;const auto hairs=m["hairNodes"].toObject();
+        if(!hairs.contains(a["hair"].toString()))return fail("avatar_pack_mismatch");
         auto nodes=g["nodes"].toArray();
         if(!eyeNodes.isEmpty()){
             const auto bodyMeshes=m["eyeBodyMeshes"].toObject();
@@ -307,7 +365,9 @@ QJsonObject AvatarAssets::resolve(const QJsonObject& input,const QString& explic
         for(const auto& n:sc["nodes"].toArray()){bool keep=true;for(auto i=hairs.begin();i!=hairs.end();++i)if(n==i.value()&&i.key()!=a["hair"].toString())keep=false;if(keep)roots.append(n);}sc["nodes"]=roots;scenes[scene]=sc;g["scenes"]=scenes;
         if(!applyAvatarWearables(g,binary,m,a,root))return fail("invalid_avatar_wearable");
         if(!compactAvatar(g,binary))return fail("invalid_avatar_buffer");
-        {
+        if(m["rig"]=="trainer-humanoid-54-v1" && !AvatarSkin::apply(g,binary))
+            return fail("invalid_avatar_skin");
+        if(!draft) {
             const auto model=glb(g,binary);
             if(model.size()>64*1024*1024)return fail("avatar_too_large");
             if(!write(path,model))return fail("avatar_cache_write_failed");
@@ -317,7 +377,9 @@ QJsonObject AvatarAssets::resolve(const QJsonObject& input,const QString& explic
         g.remove("animations");auto meshes=g["meshes"].toArray();for(int i=0;i<meshes.size();++i){auto mesh=meshes[i].toObject();mesh.remove("weights");auto ps=mesh["primitives"].toArray();for(int j=0;j<ps.size();++j){auto p=ps[j].toObject();p.remove("targets");ps[j]=p;}mesh["primitives"]=ps;meshes[i]=mesh;}g["meshes"]=meshes;
         if(!compactAvatar(g,binary))return fail("invalid_avatar_buffer");
         g.remove("animations");
-        if(!write(preview,glb(g,binary)))return fail("avatar_cache_write_failed");
+        const auto neutral=glb(g,binary);
+        if(!write(draft?path:preview,neutral))return fail("avatar_cache_write_failed");
+        if(draft)digest=QCryptographicHash::hash(neutral,QCryptographicHash::Sha256);
     }
     if(explicitCache.isEmpty()) {
         QFile model(path);
@@ -327,6 +389,11 @@ QJsonObject AvatarAssets::resolve(const QJsonObject& input,const QString& explic
         static const QRegularExpression legacy("^[0-9a-f]{64}(-preview)?\\.glb$");
         for(const auto& file:QDir(cache).entryInfoList({"*.glb"},QDir::Files))
             if(!file.isSymLink()&&legacy.match(file.fileName()).hasMatch())QFile::remove(file.absoluteFilePath());
+    }
+    if(draft) {
+        // Preview descriptors are never accepted as live recipes.
+        return {{"schema",1},{"format","tav1"},{"revision",revision},{"rig",m["rig"]},
+                {"glb",path},{"sha256",QString::fromLatin1(digest.toHex())}};
     }
     const QJsonObject recipe{{"schema",1},{"packRevision",QString::fromLatin1(QCryptographicHash::hash(manifestBytes,QCryptographicHash::Sha256).toHex())},{"appearance",a}};
     return {{"schema",1},{"format","tav1"},{"recipe",recipe},{"pack",m["pack"]},{"revision",revision},{"appearance",a},{"glb",path},{"preview",preview},

@@ -11,6 +11,11 @@ var animation_player: AnimationPlayer
 var facial_rig: Dictionary = {}
 var _face_bindings: Dictionary = {}
 var _face_values: Dictionary = {}
+# Keep the requested expression separate from transient eyelid and glyph poses.
+var _face_pose: Dictionary = {}
+var _blink_time := 0.0
+const EYE_GLYPHS := ["eyes_hearts", "eyes_shocked", "eyes_squeezed"]
+const BLINK_SECONDS := 0.19
 var _face_from: Dictionary = {}
 var _face_to: Dictionary = {}
 var _face_elapsed := 0.0
@@ -37,6 +42,93 @@ class AttentionHead extends SkeletonModifier3D:
 		if index < 0 or offset == Quaternion.IDENTITY: return
 		var rig := get_skeleton()
 		rig.set_bone_pose_rotation(index, rig.get_bone_pose_rotation(index) * offset)
+
+# Hair is authored as signed, root-masked deltas on the selected mesh.
+# Only visible characters with free hair need a motion sampler. The host
+# can stop its expression updates while the tips finish settling.
+class HairMotion extends Node:
+	var rig: Skeleton3D
+	var head: AttentionHead
+	var mesh: MeshInstance3D
+	var proxy: Node
+	var side: int
+	var back: int
+	var sampled := false
+	var previous := Vector3.ZERO
+	var offset := Vector2.ZERO
+	var speed := Vector2.ZERO
+	var applied := Vector2.ZERO
+	var remaining := 0.0
+
+	func _process(delta: float) -> void:
+		if not is_instance_valid(mesh) or not is_instance_valid(rig) or not is_instance_valid(head):
+			set_process(false)
+			return
+		if not mesh.is_visible_in_tree():
+			sampled = false
+			return
+		var pose := rig.get_bone_global_pose(head.index)
+		pose.basis *= Basis(head.offset)
+		sample(rig.global_transform * pose, delta)
+
+	func sample(frame: Transform3D, delta: float) -> void:
+		# Sample a point behind the head. Yaw, nods and movement all
+		# contribute without reading controls or changing a skeleton pose.
+		var point := frame * Vector3(0, 0.08, -0.17)
+		var shift := point - previous
+		previous = point
+		if not sampled or delta <= 0 or delta > .15 or shift.length_squared() > .64:
+			offset = Vector2.ZERO
+			speed = Vector2.ZERO
+			remaining = 0.0
+		else:
+			var v := frame.basis.inverse() * shift / delta
+			var goal := Vector2(-v.x * .95, -v.z * .36 + v.y * .27).limit_length()
+			var steps := ceili(delta * 120.0)
+			var h := delta / steps
+			for i in steps:
+				speed += ((goal - offset) * 152.0 - speed * 15.0) * h
+				offset += speed * h
+			if goal.length_squared() < .00001 and offset.length_squared() < .00001 and speed.length_squared() < .001:
+				offset = Vector2.ZERO
+				speed = Vector2.ZERO
+		sampled = true
+		var value := offset.limit_length()
+		if proxy != null:
+			remaining -= delta
+			if remaining > 0.0 and value != Vector2.ZERO: return
+			remaining = .05
+			value = value.snapped(Vector2.ONE * .05)
+		if value == applied or (value != Vector2.ZERO and value.distance_squared_to(applied) < .000004): return
+		applied = value
+		if proxy != null:
+			proxy.values[side] = value.x
+			proxy.values[back] = value.y
+			proxy.dirty = true
+		else:
+			mesh.set_blend_shape_value(side, value.x)
+			mesh.set_blend_shape_value(back, value.y)
+
+func _bind_hair(skeleton: Skeleton3D) -> void:
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var entry: Dictionary = _cpu_correctives.get(mesh.get_instance_id(), {})
+		var names: Array = entry.get("names", [])
+		var side: int = names.find("HairSide") if not entry.is_empty() else mesh.find_blend_shape_by_name("HairSide")
+		if side < 0: continue
+		var back: int = names.find("HairBack") if not entry.is_empty() else mesh.find_blend_shape_by_name("HairBack")
+		if back < 0: continue
+		var motion := HairMotion.new()
+		motion.name = "HairMotion"
+		motion.rig = skeleton
+		motion.head = _head
+		motion.mesh = mesh
+		motion.proxy = entry.get("proxy")
+		motion.side = side
+		motion.back = back
+		motion.process_priority = 80
+		add_child(motion)
+		return
 
 class CorrectiveWeights:
 	extends Node
@@ -135,6 +227,7 @@ static func from_descriptor(descriptor: Dictionary) -> TrainerAvatarPresenter:
 			presenter._head = AttentionHead.new()
 			presenter._head.index = index
 			skeleton.add_child(presenter._head)
+			presenter._bind_hair(skeleton)
 	return presenter
 
 func _prepare_cpu_faces(controls: Array) -> void:
@@ -231,8 +324,12 @@ func react(name: String, strength := 1.0, hold := -1.0, fade := 0.12) -> bool:
 	var reaction: Dictionary = facial_rig.get("reactions", {}).get(name, {})
 	if reaction.is_empty() or not is_finite(strength) or not is_finite(hold) or not is_finite(fade): return false
 	var expression: String = reaction.get("expression", "")
-	if not supports_expression(expression): return false
 	var seconds := float(reaction.get("hold", 1.0)) if hold < 0 else hold
+	return react_expression(expression, strength, seconds, fade)
+
+## Temporary expression over the player's chosen resting face.
+func react_expression(expression: String, strength := 1.0, seconds := 0.8, fade := 0.12) -> bool:
+	if not supports_expression(expression) or not is_finite(strength) or not is_finite(seconds) or not is_finite(fade): return false
 	_reaction_remaining = clampf(seconds, 0.01, 10.0) + clampf(fade, 0, 2)
 	_blend_face(_expression_face(expression, clampf(strength, 0, 1)), fade)
 	return true
@@ -257,7 +354,7 @@ func _base_face() -> Dictionary:
 	return values
 
 func _blend_face(values: Dictionary, fade: float) -> void:
-	_face_from = _face_values.duplicate()
+	_face_from = _face_pose.duplicate()
 	_face_to = values
 	_face_elapsed = 0; _face_duration = clampf(fade, 0, 2) if is_finite(fade) else 0
 	_apply_face(1.0 if _face_duration == 0 else 0.0)
@@ -279,13 +376,42 @@ func _advance_attention(delta: float) -> void:
 	if is_instance_valid(_head):
 		_head.offset = Quaternion.from_euler(Vector3(deg_to_rad(-10 * _turn.y), deg_to_rad(18 * _turn.x), 0))
 
+## One short lid pass, independent of the expression and mouth fade.
+func blink() -> void:
+	if not _face_bindings.has("eyes_closed") or _blink_time > 0: return
+	_blink_time = BLINK_SECONDS
+	set_process(true)
+
 func _apply_face(t: float) -> void:
 	var dirty := {}
-	# The four gaze controls follow the expression controls in the pack.
 	for control in _face_bindings:
-		var weight := lerpf(float(_face_from.get(control, 0)), float(_face_to.get(control, 0)), t)
+		_face_pose[control] = lerpf(float(_face_from.get(control, 0)), float(_face_to.get(control, 0)), t)
+	# Symbolic eyes replace the entire eye drawing. Never cross-fade two
+	# coplanar drawings or shrink the iris down to a dot between them.
+	var glyph := ""
+	var peak := 0.0
+	for key in EYE_GLYPHS:
+		if _face_pose.get(key, 0.0) > peak:
+			peak = _face_pose[key]
+			glyph = key
+	var symbolic := peak >= 0.5
+	var lid := float(_face_pose.get("eyes_closed", 0.0))
+	if symbolic:
+		lid = 0.0
+	else:
+		var elapsed := BLINK_SECONDS - _blink_time
+		var blink_weight := smoothstep(0, 0.065, elapsed) * (1.0 - smoothstep(0.105, BLINK_SECONDS, elapsed))
+		lid = maxf(lid, maxf(blink_weight, smoothstep(0.0, 0.5, peak)))
+	for control in _face_bindings:
+		var weight: float = _face_pose[control]
+		if control in EYE_GLYPHS:
+			weight = 1.0 if symbolic and control == glyph else 0.0
+		elif control == "eyes_closed":
+			weight = lid
+		elif control.begins_with("eyes_"):
+			weight *= 0.0 if symbolic else 1.0 - lid
 		if control.begins_with("gaze_"):
-			var visible_iris := 1.0 - maxf(maxf(_face_values.eyes_closed, _face_values.eyes_squeezed), maxf(_face_values.eyes_hearts, _face_values.eyes_shocked))
+			var visible_iris := 0.0 if symbolic else 1.0 - lid
 			match control:
 				"gaze_left": weight = maxf(0, -_gaze.x)
 				"gaze_right": weight = maxf(0, _gaze.x)
@@ -305,11 +431,12 @@ func _process(delta: float) -> void:
 		_reaction_remaining -= delta
 		if _reaction_remaining <= 0:
 			_blend_face(_base_face(), 0.2)
+	_blink_time = maxf(0.0, _blink_time - delta)
 	_advance_attention(delta)
 	_face_elapsed += delta
 	var t := clampf(_face_elapsed / _face_duration, 0, 1) if _face_duration > 0 else 1.0
 	_apply_face(t*t*(3-2*t))
-	if t == 1 and _reaction_remaining <= 0 and _turn == _attention and _gaze == _attention: set_process(false)
+	if t == 1 and _blink_time <= 0 and _reaction_remaining <= 0 and _turn == _attention and _gaze == _attention: set_process(false)
 
 static func _prepare_vertex_colors(scene: Node3D) -> bool:
 	# glTF COLOR_0 is linear. Compatibility multiplies vertex colors in sRGB
@@ -355,6 +482,7 @@ func clear_identity() -> void:
 	_attention = Vector2.ZERO; _turn = Vector2.ZERO; _gaze = Vector2.ZERO
 	set_process(false)
 	facial_rig.clear(); _face_bindings.clear(); _face_values.clear()
+	_face_pose.clear(); _blink_time = 0.0
 	_face_from.clear(); _face_to.clear(); _mouth_override.clear(); _reaction_remaining = 0
 	_cpu_faces.clear(); _cpu_correctives.clear()
 	if RenderingServer.frame_pre_draw.is_connected(_update_cpu_correctives):RenderingServer.frame_pre_draw.disconnect(_update_cpu_correctives)

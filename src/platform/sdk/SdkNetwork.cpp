@@ -22,7 +22,7 @@ QJsonObject binding(const QJsonObject& state) {
 bool integer(QJsonValue v,int lo,int hi){return v.isDouble()&&v.toDouble()==v.toInt(lo-1)&&v.toInt()>=lo&&v.toInt()<=hi;}
 }
 SdkNetwork::SdkNetwork(LobbyCoordinator& lobby,LobbyRuntime& runtime,QString python,QString helper,QString nearbyAddress,QObject* parent)
-    :LobbyRuntimeService(parent),lobby_(lobby),runtime_(runtime),python_(std::move(python)),helper_(std::move(helper)),nearbyAddress_(std::move(nearbyAddress)) {
+    :SdkNetworkPort(parent),lobby_(lobby),runtime_(runtime),python_(std::move(python)),helper_(std::move(helper)),nearbyAddress_(std::move(nearbyAddress)) {
     runtime_.registerService(Mode,this);
     connect(&lobby_,&LobbyCoordinator::changed,this,&SdkNetwork::reconcile);
     connect(&lobby_,&LobbyCoordinator::runtimeSignal,this,&SdkNetwork::signal);

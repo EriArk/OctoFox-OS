@@ -74,6 +74,9 @@ public:
     qint64 processId() const{return processId_;}
     QString currentName() const;
     QString openingTitle() const;
+    bool preparingContent() const { return content_ != nullptr; }
+    QString contentStage() const { return contentStage_; }
+    void cancelContent();
     bool controlsOpen() const{return controls_;}
     int controlIndex() const{return controlFocus_;}
     void openFile(const QString& url);
@@ -119,6 +122,11 @@ private:
     QVariantMap decorated(const QVariantMap&) const;
     QString selected() const;
     void launchDesktop(const QString& id, bool refreshCatalogue);
+    void prepareContent();
+    bool downloadableShip() const;
+    void stopContent();
+    QProcess* content_ = nullptr;
+    QString contentStage_;
     QString shipLaunchKey_, shipLaunchPlayer_;
     QProcess process_;
     QTimer heartbeat_,webStartTimeout_;

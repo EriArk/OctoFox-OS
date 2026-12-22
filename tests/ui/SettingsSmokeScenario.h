@@ -191,7 +191,7 @@ inline void startSettingsSmoke(QQuickWindow* window, trainer::ShellController& s
         case 88:
             check(window->activeFocusItem()&&window->activeFocusItem()->objectName()=="credits-discord","Controller focuses Discord");
             shell.dispatch(trainer::Action::Confirm);
-            check(*communityUrls==QStringList{"https://abysstail.art/","https://abysstail.art/#contacts"},"Controller opens official destinations");
+            check(*communityUrls==QStringList{"https://abysstail.art/","https://abysstail.art/discord"},"Controller opens official destinations");
             settings->communityLinkFailed("Could not open the browser. Check that a web browser is installed and try again.");break;
         case 89:
             capture("community-links-error-960");

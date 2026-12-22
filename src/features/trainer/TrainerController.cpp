@@ -1,5 +1,6 @@
 #include "TrainerController.h"
 #include "AvatarAssets.h"
+#include "../../../sdk/qt/AvatarResource.h"
 #include <QtConcurrent>
 #include <QTimer>
 #include <QUrl>
@@ -16,14 +17,25 @@ const QStringList emblems{"compass", "leaf", "spark"};
 TrainerController::TrainerController(TrainerRepository& repository, QObject* parent)
     : QObject(parent), repository_(repository), profile_(repository.load()) {
     connect(&avatarJob_, &QFutureWatcher<QJsonObject>::finished, this, [this] {
-        if(avatarJobGeneration_!=avatarGeneration_){startAvatarJob();return;}
+        avatarJobActive_=false;
+        if(avatarJobGeneration_!=avatarGeneration_) {
+            startAvatarJob();
+            if(!avatarJobActive_)emit changed();
+            return;
+        }
         const auto result=avatarJob_.result();avatarError_=result["error"].toString();
         if(avatarError_.isEmpty()){
             if(avatarJobDraft_){
+                // Keep one prior standalone edit, matching the two models
+                // in the title viewport. Other clients retain their old policy.
+                if(neutralDrafts_ && result["glb"]!=previewAvatar_["glb"])
+                    previousDraft_=previewAvatar_.contains("recipe")?QJsonObject{}:previewAvatar_;
                 previewAvatar_=result;
                 const QDir dir(avatarDraftCache_.path());
                 for(const auto& file:dir.entryInfoList({"*.tav","*.glb"},QDir::Files))
-                    if(file.absoluteFilePath()!=result["glb"].toString()&&file.absoluteFilePath()!=result["preview"].toString())QFile::remove(file.absoluteFilePath());
+                    if(file.absoluteFilePath()!=result["glb"].toString() &&
+                       file.absoluteFilePath()!=result["preview"].toString() &&
+                       file.absoluteFilePath()!=previousDraft_["glb"].toString())QFile::remove(file.absoluteFilePath());
             }else liveAvatar_=result;
         }
         emit changed();
@@ -156,7 +168,7 @@ void TrainerController::dispatch(Action action,bool vertical) {
     emit changed();
 }
 bool TrainerController::avatarAvailable() const {return AvatarAssets::available();}
-QJsonObject TrainerController::appearance() const {return profile_ && !profile_->avatar.isEmpty()?AvatarAssets::normalized(profile_->avatar):AvatarAssets::defaults();}
+QJsonObject TrainerController::appearance() const {return profile_ && !profile_->avatar.isEmpty()?AvatarAssets::normalized(profile_->avatar):AvatarAssets::starter();}
 bool TrainerController::avatarRendererAvailable() const {
 #ifdef TRAINER_AVATAR_QUICK3D
     return true;
@@ -169,14 +181,14 @@ QString TrainerController::avatarPreview() const {
     return QUrl::fromLocalFile(descriptor["preview"].toString()).toString();
 }
 QVariantList TrainerController::avatarRows() const {
-    const auto a=draft_.avatar.isEmpty()?AvatarAssets::defaults():draft_.avatar;
+    const auto a=draft_.avatar.isEmpty()?AvatarAssets::starter():draft_.avatar;
     const QStringList labels{"Hairstyle","Eyes","Top","Bottom","Socks","Shoes","Headwear","Hair colour","Eye colour","Skin colour","Top colour","Bottom colour","Socks colour","Shoes colour","Headwear colour"};
     QVariantList rows;int i=0;for(const auto& key:AvatarAssets::keys())rows.append(QVariantMap{{"title",labels[i++]},{"detail",a[key].toString()},{"choices",AvatarAssets::choices(key)},{"colour",key.endsWith("Color")?a[key].toString():QString()}});
     rows.append(QVariantMap{{"title",saving_?"Saving…":"Save appearance"}});rows.append(QVariantMap{{"title","Cancel"}});return rows;
 }
 void TrainerController::beginAvatarEdit() {
     if(!exists()||editing_||saving_||!avatarAvailable())return;
-    draft_=*profile_;draft_.avatar=draft_.avatar.isEmpty()?AvatarAssets::defaults():AvatarAssets::normalized(draft_.avatar);
+    draft_=*profile_;draft_.avatar=draft_.avatar.isEmpty()?AvatarAssets::starter():AvatarAssets::normalized(draft_.avatar);
     avatarEditing_=true;editing_=true;focus_=0;error_.clear();previewAvatar_=liveAvatar_;refreshAvatar();emit changed();
 }
 bool TrainerController::applyAppearance(const QJsonObject& appearance, std::function<void(bool)> done) {
@@ -204,14 +216,50 @@ void TrainerController::finishAvatar(bool saveChanges) {
     if(saveChanges)save();else cancel();emit changed();
 }
 void TrainerController::refreshAvatar() {
-    ++avatarGeneration_;if(!avatarJob_.isRunning())startAvatarJob();
+    if(!avatarEditing_){draftAssets_.reset();previousDraft_={};}
+    ++avatarGeneration_;
+    // isRunning() can turn false before the queued finished() callback.
+    // Keep ownership of the slot until that callback consumes its result.
+    if(!avatarJobActive_)startAvatarJob();
 }
 void TrainerController::startAvatarJob() {
     avatarJobGeneration_=avatarGeneration_;avatarJobDraft_=avatarEditing_;
     if(!profile_||!avatarAvailable()){liveAvatar_={};previewAvatar_={};return;}
-    auto a=avatarEditing_?draft_.avatar:profile_->avatar;if(a.isEmpty())a=AvatarAssets::defaults();
+    auto a=avatarEditing_?draft_.avatar:profile_->avatar;if(a.isEmpty())a=AvatarAssets::starter();
     const auto cache=avatarEditing_?avatarDraftCache_.path():QString();
-    avatarJob_.setFuture(QtConcurrent::run([a,cache]{return AvatarAssets::resolve(a,{},cache);}));
+    if(neutralDrafts_ && avatarEditing_ && !draftAssets_)draftAssets_=std::make_shared<AvatarDraft>();
+    auto draft=draftAssets_;
+    avatarJobActive_=true;
+    // A live avatar already has an authenticated neutral companion. Read it
+    // on the worker for the saved look. Explicit retry rebuilds a fresh draft.
+    const bool savedLook=draft && !previewAvatar_.isEmpty() && liveAvatar_["appearance"].toObject()==a;
+    const auto saved=savedLook?liveAvatar_:QJsonObject{};
+    avatarJob_.setFuture(QtConcurrent::run([a,cache,draft,saved]{
+        if(!saved.isEmpty()) {
+            const auto path=saved["preview"].toString();
+            const auto bytes=AvatarResource::read(path);
+            if(!bytes.isEmpty()) {
+                const auto digest=QCryptographicHash::hash(bytes,QCryptographicHash::Sha256);
+                return QJsonObject{{"schema",1},{"format","tav1"},{"revision",saved["revision"]},
+                                   {"rig",saved["rig"]},{"glb",path},{"sha256",QString::fromLatin1(digest.toHex())}};
+            }
+        }
+        return AvatarAssets::resolve(a,{},cache,draft.get());
+    }));
+}
+void TrainerController::retryPreview() {
+    if(neutralDrafts_ && avatarEditing_ && !saving_ && !avatarBusy()) {
+        if(avatarDraftCache_.isValid()) {
+            const QDir cache(avatarDraftCache_.path());
+            for(const auto& file:cache.entryInfoList({"*.tav"},QDir::Files|QDir::NoSymLinks))
+                QFile::remove(file.absoluteFilePath());
+        }
+        draftAssets_.reset();
+        previousDraft_={};
+        previewAvatar_={};
+        refreshAvatar();
+        emit changed();
+    }
 }
 }
 

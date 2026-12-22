@@ -15,7 +15,7 @@ Item {
             "pleated-skirt": "Pleated skirt", "ankle-socks": "Ankle socks", "crew-socks": "Long socks",
             "golf-shoes-classic": "Classic shoes", "golf-shoes-sport": "Sport shoes", "golf-cap": "Cap", "golf-visor": "Visor"})[value]
         if (clothes) return clothes
-        const legacy = ({swept: "Side swept", ponytail: "Ponytail", crop: "Short crop", bob: "Bob", round: "Round", almond: "Almond"})[value]
+        const legacy = ({swept: "Side swept", ponytail: "Ponytail", crop: "Short crop", bob: "Bob", buns: "Twin buns", waves: "Waves", braid: "Braid", round: "Round", almond: "Almond"})[value]
         if (legacy) return legacy
         const style = ({rogue: "Rogue", innocent: "Innocent", sly: "Sly", calm: "Calm", sleepy: "Sleepy", determined: "Determined"})[value.split("-")[0]]
         return style ? style + (value.endsWith("-feminine") ? " · feminine" : "") : value

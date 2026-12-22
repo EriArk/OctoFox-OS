@@ -17,6 +17,22 @@ using namespace trainer;
 class AvatarTests:public QObject {
     Q_OBJECT
 private slots:
+    void firstPilotHasEverydayClothesWithoutChangingOldLooks() {
+        const auto starter=AvatarAssets::starter();
+        QVERIFY(AvatarAssets::valid(starter));
+        QCOMPARE(starter["top"].toString(),QString("everyday-tee"));
+        QCOMPARE(starter["bottom"].toString(),QString("denim-breeches"));
+        QCOMPARE(starter["socks"].toString(),QString("ankle-socks"));
+        QCOMPARE(starter["shoes"].toString(),QString("canvas-shoes"));
+        QCOMPARE(AvatarAssets::normalized(starter),starter);
+        const auto old=AvatarAssets::normalized(AvatarAssets::defaults());
+        QCOMPARE(old["top"].toString(),QString("tank"));
+        QCOMPARE(old["bottom"].toString(),QString("base-shorts"));
+        if(!AvatarAssets::available())QSKIP("Avatar pack unavailable");
+        QTemporaryDir cache;
+        const auto built=AvatarAssets::resolve(starter,{},cache.path());
+        QVERIFY(!built["glb"].toString().isEmpty());
+    }
     void boundedDefaultCacheKeepsCurrentPair() {
         if(!AvatarAssets::available())QSKIP("Avatar pack unavailable");
         QTemporaryDir temporary;
@@ -132,7 +148,7 @@ private slots:
         auto original=AvatarAssets::defaults();original["hair"]="bob";original["bottom"]="golf-shorts";
         auto dress=AvatarAssets::equipped(original,"top","sundress");
         QCOMPARE(dress["bottom"],original["bottom"]);QCOMPARE(dress["shirtColor"],QJsonValue("#eab2a1"));
-        QCOMPARE(AvatarAssets::equipped(dress,"bottom","denim-breeches")["top"],QJsonValue("tank"));
+        QCOMPARE(AvatarAssets::equipped(dress,"bottom","denim-breeches")["top"],QJsonValue("sundress-top"));
         auto inspect=[&](const QJsonObject& a,const QString& name) {
             const auto r=AvatarAssets::resolve(a,{},cachePath);
             if(r.contains("error"))qWarning()<<r;
@@ -157,6 +173,12 @@ private slots:
             const auto bare=AvatarAssets::equipped(a,"headwear","none");QCOMPARE(bare["hair"],a["hair"]);
             g=inspect(bare,prefix+"bare-"+hair);QVERIFY(!g.isEmpty());QVERIFY(visible(g).contains("hair-"+hair));
         }
+        for(auto id:{"aloha-shorts","sunset-shorts"}){
+            auto look=AvatarAssets::equipped(original,"top",id);
+            const auto shown=visible(inspect(look,id));
+            QVERIFY(shown.contains(id));
+            QVERIFY(!shown.contains("shirt") && !shown.contains("golf-shorts"));
+        }
         // A new offline character has both starter sets without a purchase/level.
         TrainerProfile p;p.id="starter-owner";p.name="New player";p.avatar=AvatarAssets::defaults();
         MockTrainerRepository repo(p);TrainerController trainer(repo);BackendAccount account;
@@ -164,16 +186,42 @@ private slots:
         services.readCommerce=[](QString){return QByteArray();};services.writeCommerce=[](QString,QByteArray){return true;};
         services.request=[](QByteArray,QString,QJsonObject,QByteArray,auto done){done(0,{});};
         account.setServices(services);account.configure(p.id);
-        OutfitController wardrobe(account,trainer);wardrobe.open();wardrobe.selectCategory(8);
-        QCOMPARE(wardrobe.view()["items"].toList().size(),3);wardrobe.selectItem(0);wardrobe.equip();
+        OutfitController wardrobe(account,trainer);wardrobe.open();wardrobe.selectCategory(5);
+        QCOMPARE(wardrobe.view()["items"].toList().size(),7);wardrobe.selectItem(1);wardrobe.equip();
         QCOMPARE(trainer.appearance()["top"],QJsonValue("sundress"));
         wardrobe.selectCategory(2);QVERIFY(wardrobe.view()["colours"].toStringList().isEmpty());
-        wardrobe.selectItem(3);wardrobe.equip();QCOMPARE(trainer.appearance()["top"],QJsonValue("tank"));
+        wardrobe.selectItem(3);wardrobe.equip();QCOMPARE(trainer.appearance()["top"],QJsonValue("sundress-top"));
         QCOMPARE(trainer.appearance()["bottom"],QJsonValue("denim-breeches"));
         wardrobe.selectItem(4);wardrobe.equip();
         QCOMPARE(trainer.appearance()["bottom"],QJsonValue("denim-breeches-womens"));
         QVERIFY(visible(inspect(trainer.appearance(),"women-denim")).contains("denim-breeches-womens"));
         wardrobe.close();
+    }
+    void interchangeablePieces() {
+        const auto beach=AvatarAssets::equipped(AvatarAssets::defaults(),"top","reef-set");
+        QCOMPARE(beach["top"],QJsonValue("reef-top"));
+        QCOMPARE(beach["bottom"],QJsonValue("reef-shorts"));
+        for(auto shorts:{"aloha-shorts","sunset-shorts"}){
+            const auto next=AvatarAssets::equipped(beach,"top",shorts);
+            QVERIFY(AvatarAssets::valid(next));
+            QVERIFY(AvatarAssets::onePiece(next["top"].toString()));
+            QCOMPARE(next["bottom"],beach["bottom"]);
+            QCOMPARE(next["top"],QJsonValue(shorts));
+            QCOMPARE(AvatarAssets::equipped(next,"bottom","denim-breeches")["top"],QJsonValue("tank"));
+        }
+        const auto suit=AvatarAssets::equipped(beach,"top","reef-suit");
+        QVERIFY(AvatarAssets::onePiece(suit["top"].toString()));
+        QCOMPARE(AvatarAssets::equipped(suit,"bottom","golf-shorts")["top"],beach["top"]);
+        const auto pilot=AvatarAssets::equipped(beach,"top","racing-suit");
+        QCOMPARE(AvatarAssets::gloves(pilot),QString("racing-gloves"));
+        auto split=AvatarAssets::equipped(pilot,"bottom","sundress-skirt");
+        QCOMPARE(split["top"],QJsonValue("racing-jacket"));
+        QCOMPARE(split["gloves"],QJsonValue("racing-gloves"));
+        split=AvatarAssets::equipped(split,"gloves","none");
+        QVERIFY(AvatarAssets::valid(split));
+        QCOMPARE(AvatarAssets::gloves(split),QString("none"));
+        split["gloves"]="reef-suit";
+        QVERIFY(!AvatarAssets::valid(split));
     }
     void shoePalettePreservesLegacyAndAppliesIvory() {
         auto legacy=AvatarAssets::defaults();legacy["schema"]=2;
@@ -254,7 +302,7 @@ private slots:
     void shipGarmentsResolveWithTheCurrentCharacter() {
         QTemporaryDir cache;
         auto person=AvatarAssets::defaults();person["hair"]="bob";
-        for(const auto style:{"traveller","mage","merchant"}){
+        for(const auto style:{"traveller","mage","merchant","captain","botanist","polar"}){
             auto outfit=AvatarAssets::defaults();
             for(const auto part:{"top","bottom","boots","hat"}){
                 QJsonObject piece{{"sku",QString(style)+"."+part},{"id",QUuid::createUuid().toString(QUuid::WithoutBraces)},
@@ -319,7 +367,7 @@ private slots:
             if(!destination.isEmpty()){QFile descriptor(QFileInfo(destination).absolutePath()+"/wear-"+hair+"-"+hat+".json");QVERIFY(descriptor.open(QIODevice::WriteOnly));descriptor.write(QJsonDocument(r).toJson());}
             ++variant;
         }
-        QCOMPARE(variant,8);
+        QCOMPARE(variant,14);
         // Unequip regenerates from the original source, never from fitted hair.
         QCOMPARE(AvatarAssets::resolve(legacy,{},cache)["sha256"],original["sha256"]);
         auto bad=AvatarAssets::defaults();bad["headwear"]="../../hat";QVERIFY(!AvatarAssets::valid(bad));
@@ -339,14 +387,14 @@ private slots:
         if(!AvatarAssets::available())QSKIP("External avatar pack not installed");
         QTemporaryDir cache;QSet<QString> hashes;int index=0;
         QFile manifest(AvatarAssets::packRoot()+"/manifest.json");QVERIFY(manifest.open(QIODevice::ReadOnly));
-        const auto pack=QJsonDocument::fromJson(manifest.readAll()).object();QCOMPARE(pack["revision"].toInt(),16);
+        const auto pack=QJsonDocument::fromJson(manifest.readAll()).object();QCOMPARE(pack["revision"].toInt(),22);
         const auto templateBytes=AvatarResource::read(AvatarAssets::packRoot()+"/template.glb");QVERIFY(!templateBytes.isEmpty());
         const auto templateJson=QJsonDocument::fromJson(templateBytes.mid(20,qFromLittleEndian<quint32>(templateBytes.constData()+12))).object();
         const auto face=templateJson["extras"].toObject()["trainerFace"].toObject();
         QCOMPARE(face["schema"].toInt(),1);
         QCOMPARE(face["mouths"].toArray().size(),9);
-        QCOMPARE(face["expressions"].toObject().size(),14);
-        for(const auto& name:{"cat_smug","content","squeezed","love","shocked"})
+        QCOMPARE(face["expressions"].toObject().size(),20);
+        for(const auto& name:{"cat_smug","content","squeezed","love","shocked","curious","focused","proud","relieved","delighted","skeptical"})
             QVERIFY(face["expressions"].toObject().contains(name));
         QCOMPARE(pack["eyeBodyMeshes"].toObject()["round"],pack["preparedBodyMesh"]);
         QCOMPARE(pack["eyeBodyMeshes"].toObject()["almond"],pack["preparedBodyMesh"]);
@@ -371,7 +419,7 @@ private slots:
         const auto destination=qEnvironmentVariable("TRAINER_AVATAR_TEST_OUTPUT");
         const auto cachePath=destination.isEmpty()?cache.path():QFileInfo(destination).absolutePath()+"/variants";
         for(const auto& eyes:AvatarAssets::choices("eyes")){
-            auto a=AvatarAssets::defaults();a["eyes"]=eyes;a["hair"]=AvatarAssets::choices("hair")[index%4];
+            auto a=AvatarAssets::defaults();a["eyes"]=eyes;a["hair"]=AvatarAssets::choices("hair")[index%AvatarAssets::choices("hair").size()];
             a["skinColor"]=index%2?"#614132":"#f7d8bf";a["eyeColor"]="#547d9a";
             const auto r=AvatarAssets::resolve(a,AvatarAssets::packRoot(),cachePath);
             QVERIFY2(!r.contains("error"),qPrintable(eyes+": "+r["error"].toString()));
@@ -414,6 +462,48 @@ private slots:
             ++index;
         }
         QCOMPARE(index,14);
+    }
+    void standalonePilotPreview(){
+        if(!AvatarAssets::available())QSKIP("External avatar pack not installed");
+        TrainerProfile p;p.id="sample";p.name="Pilot";p.createdAt=QDateTime::currentDateTimeUtc();p.avatar=AvatarAssets::starter();
+        MockTrainerRepository repo(p);TrainerController c(repo);c.useNeutralDrafts();
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarDescriptor().isEmpty(),30000);
+        const auto original=c.avatarDescriptor();
+        c.beginAvatarEdit();
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarBusy(),30000);
+        const auto saved=c.previewDescriptor();
+        QCOMPARE(saved["glb"],original["preview"]);
+        QVERIFY(!saved.contains("recipe"));
+        const auto neutral=AvatarResource::read(saved["glb"].toString());
+        QVERIFY(!neutral.isEmpty());
+        QCOMPARE(saved["sha256"].toString(),QString::fromLatin1(QCryptographicHash::hash(neutral,QCryptographicHash::Sha256).toHex()));
+        c.chooseAvatar(0,"braid");c.chooseAvatar(1,"rogue-base");c.chooseAvatar(0,"ponytail");
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarBusy(),30000);
+        const auto view=c.previewDescriptor();
+        QVERIFY(!view.contains("recipe"));
+        const auto file=view["glb"].toString();
+        const auto bytes=AvatarResource::read(file);
+        QVERIFY(bytes.size()>28);
+        const auto header=QJsonDocument::fromJson(bytes.mid(20,qFromLittleEndian<quint32>(bytes.constData()+12))).object();
+        QVERIFY(!header.contains("animations"));
+        QVERIFY(!header["skins"].toArray().isEmpty());
+        QCOMPARE(c.avatarDescriptor(),original);
+        c.chooseAvatar(0,"braid");
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarBusy(),30000);
+        QVERIFY(c.previewDescriptor()["glb"]!=file);
+        QVERIFY(QFile::exists(file));
+        c.chooseAvatar(0,"ponytail");
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarBusy(),30000);
+        QCOMPARE(c.previewDescriptor(),view);
+        QCOMPARE(c.avatarDescriptor(),original);
+        QVERIFY(QFile::remove(file));c.retryPreview();
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarBusy(),30000);
+        QCOMPARE(AvatarResource::read(file),bytes);
+        c.finishAvatar(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!c.avatarEditing() && !c.avatarBusy(),30000);
+        QCOMPARE(c.avatarDescriptor()["appearance"].toObject()["hair"].toString(),"ponytail");
+        QCOMPARE(c.avatarDescriptor()["appearance"].toObject()["eyes"].toString(),"rogue-base");
+        QVERIFY(!c.avatarDescriptor()["actions"].toObject().isEmpty());
     }
     void editingIsolation(){
         if(!AvatarAssets::available())QSKIP("External avatar pack not installed");

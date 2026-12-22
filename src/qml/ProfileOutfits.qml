@@ -145,7 +145,7 @@ Item {
                 objectName:"wardrobe-category-"+record.id
                 width:52;height:Math.min(46,(root.height-50)/root.view.categories.length-2);radius:12;color:root.view.category===index?Theme.selection:"transparent"
                 border.width:root.focused&&root.view.focus===1&&root.view.category===index?2:0;border.color:Theme.focus
-                Image {anchors.horizontalCenter:parent.horizontalCenter;y:1;width:28;height:Math.max(18,parent.height-15);source:"qrc:/wardrobe/"+(["golf-cap","polo-short-sleeve","golf-shorts","crew-socks","golf-shoes-classic","sundress"])[parent.index]+".png";fillMode:Image.PreserveAspectFit}
+                Image {anchors.horizontalCenter:parent.horizontalCenter;y:1;width:28;height:Math.max(18,parent.height-15);source:"qrc:/wardrobe/"+(["golf-cap","polo-short-sleeve","golf-shorts","crew-socks","golf-shoes-classic","sundress","racing-gloves"])[parent.index]+".png";fillMode:Image.PreserveAspectFit}
                 Text {anchors.bottom:parent.bottom;anchors.bottomMargin:2;anchors.horizontalCenter:parent.horizontalCenter;text:parent.record.name;font.pixelSize:8;color:Theme.ink}
                 MouseArea {anchors.fill:parent;onClicked:root.controller.selectCategory(index)}
                 Accessible.role:Accessible.PageTab;Accessible.name:record.name;Accessible.selected:root.view.category===index

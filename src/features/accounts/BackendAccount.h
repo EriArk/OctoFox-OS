@@ -54,6 +54,9 @@ public:
     Q_INVOKABLE void editNickname();
     void saveNickname(const QString& name);
     void publishSelectedAvatar(const QJsonObject& recipe);
+    bool avatarRetryWaiting() const { return avatarIntent_ && avatarRetry_.isActive(); }
+    void retrySelectedAvatar();
+    bool avatarPending() const { return avatarIntent_ && (avatarBusy_ || avatarRetry_.isActive() || needsAvatar_ || publicAvatar_!=publishedAvatar_); }
     QJsonObject snapshot() const;
     QVariantMap profileIdentity(const QVariantMap& social, const QString& localName) const;
     QString loginState() const { return state_; }
@@ -94,6 +97,7 @@ public:
     void workshopRequest(const QString& method,QJsonObject args,Reply done);
     void workshopPulse(const QString& session);
     QVariantMap marketReview() const;
+    bool marketReviewOn(const QString &channel) const { return !channel.isEmpty() && marketChannel_==channel; }
     void marketCheckout(QString channel, QJsonObject args, Reply done);
     void closeMarketReview(const QString& channel);
     Q_INVOKABLE void chooseMarketItem(int index);

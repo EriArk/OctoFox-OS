@@ -33,6 +33,7 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
         emit shell.settings()->changed();
     };
     const auto savedLayout=shell.dashboard()->desktopLayout();
+    auto browserWaits = std::make_shared<int>(0);
     auto timer=new QTimer(window);timer->setInterval(350);
     QObject::connect(timer,&QTimer::timeout,window,[=,&shell,&input,&completed,&warnings,&diagnostics]{
         auto* flow=shell.apps();
@@ -114,6 +115,12 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
             const bool files = shell.appsFace()=="files";
             auto* tools = item(files ? "files-tools-tab" : "browser-tools-tab");
             auto* footer = item("chassis-footer");
+            const bool meetsFooter = tools && tools->isVisible() && footer && qAbs(tools->y()+tools->height()-footer->y())<1;
+            // Browser tools animate to the new footer position after a profile switch.
+            if (!files && !meetsFooter && (*browserWaits)++ < 2) {
+                --*step;
+                return;
+            }
             auto* brand = item("brand-extension");
             auto* home = item("primary-tab-0");
             auto* apps = item("primary-tab-4");
@@ -138,8 +145,7 @@ void startAppsSmoke(QQuickWindow* window,ShellController& shell,ControllerInput&
             }
             check(desktop || (faces && !faces->property("inHeader").toBool()
                 && grid && grid->property("columns").toInt()==5), profile+" console navigation and grid");
-            check(tools && tools->isVisible() && footer && qAbs(tools->y()+tools->height()-footer->y())<1,
-                profile+" tools meet the footer");
+            check(meetsFooter, profile+" tools meet the footer");
             capture(profile+(files ? "-files" : "-browser"));
             if (profile=="handheld") { setProfile("tv"); shell.openAppsFace("browser"); }
             else if (profile=="tv") { setProfile("desktop"); shell.openAppsFace("files"); }

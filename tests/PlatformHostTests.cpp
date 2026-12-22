@@ -84,15 +84,20 @@ private slots:
         other.send("workshop.service");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("workshop.flight");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("workshop.manifest");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
+        other.send("workshop.voyage");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("ship.photo");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("permission_denied"));
         other.send("workshop.print");QCOMPARE(other.receive()["error"].toObject()["code"].toString(),QString("workshop_unavailable"));
         other.send("ship.looks",{{"profile","alice"},{"offset",0}});QVERIFY(other.receive().contains("error"));
         Client ship(f.endpoint);
         ship.send("hello",{{"protocol",1},{"token",ship.discovery["token"]},{"app",app},{"ship_key","fixture-launch"}});
         const auto granted=ship.receive()["result"].toObject()["capabilities"].toObject();
+        QCOMPARE(granted["world.visit"].toInt(),1);
+        ship.send("world.visit",{{"protocol",1},{"visibility","friends"},{"visit","20000000-0000-4000-8000-000000000001"}});
+        QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),QString("sign_in_required"));
         QCOMPARE(granted["ship.workshop"].toInt(),1);QCOMPARE(granted["ship.photo"].toInt(),1);
         QCOMPARE(granted["ship.dispatch"].toInt(),1);QCOMPARE(granted["ship.flight"].toInt(),1);QCOMPARE(granted["ship.service"].toInt(),1);
         ship.send("workshop.manifest");QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),QString("sign_in_required"));
+        ship.send("workshop.voyage");QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),QString("sign_in_required"));
         QJsonObject photo{{"profile","other"},{"capture",QString(32,'a')},{"jpeg","/9j/"}};
         ship.send("ship.photo",photo);QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),QString("profile_changed"));
         photo["profile"]="alice";ship.send("ship.photo",photo);QVERIFY(ship.receive()["result"].toObject()["saved"].toBool());
@@ -202,11 +207,50 @@ private slots:
         f.host.setContext(context("bob"));QCOMPARE(c.receive()["event"].toString(),"context.revoked");
         QCOMPARE(bodies.last()["action"].toString(),"revoke");
     }
+    void shipCounterReadsDoNotBlockEachOther() {
+        QStandardPaths::setTestModeEnabled(true);
+        const QString player="11111111-1111-4111-8111-111111111111";
+        BackendAccount backend;
+        QHash<QString,BackendAccount::Reply> waiting;
+        backend.setServices({[&](QByteArray method,QString path,QJsonObject body,QByteArray auth,BackendAccount::Reply done){
+            if(path=="/v1/auth/refresh")done(200,{{"player_id",player},{"session_id","22222222-2222-4222-8222-222222222222"},
+                {"fluxer_subject","12345"},{"access_token",QString(43,'a')},{"refresh_token",QString(43,'r')},
+                {"expires_at",QDateTime::currentDateTimeUtc().addSecs(900).toString(Qt::ISODateWithMs)}});
+            else if(path=="/v1/me/workshop" || path=="/v1/bazaar-worlds/festival/store" || path=="/v1/me/dispatch"){
+                QCOMPARE(method,QByteArray("GET"));QVERIFY(body.isEmpty());QVERIFY(!waiting.contains(path));
+                QCOMPARE(auth,QByteArray(43,'a'));waiting.insert(path,std::move(done));
+            }
+            else done(503,{});
+        },[](QString,auto done){done(true,QJsonDocument(QJsonObject{{"refresh_token",QString(43,'r')}}).toJson());},
+        [](QString,QByteArray,auto done){done(true);},{}});
+        backend.configure("bazaar-sdk-"+QUuid::createUuid().toString());
+        Fixture f;f.host.setBackend(&backend);auto ctx=context();ctx["account"]=backend.snapshot();f.host.setContext(ctx);QVERIFY(f.start());
+        f.host.takeShipLaunchKey=[](const QString& key){return key=="fixture-launch";};
+        Client ship(f.endpoint);
+        ship.send("hello",{{"protocol",1},{"token",ship.discovery["token"]},{"app","art.abysstail.octofox.ship-home"},{"ship_key","fixture-launch"}});
+        QCOMPARE(ship.receive()["result"].toObject()["capabilities"].toObject()["ship.workshop"].toInt(),1);
+        for(bool storeFirst:{true,false}){
+            ship.send(storeFirst?"bazaar.store":"workshop.get");
+            ship.send(storeFirst?"workshop.get":"bazaar.store");
+            ship.send("workshop.manifest",{{"expected_player_id",player}});
+            QTRY_COMPARE(waiting.size(),3);
+            ship.send("bazaar.store");
+            QCOMPARE(ship.receive()["error"].toObject()["code"].toString(),"service_busy");
+            for(const auto &path:waiting.keys()){
+                waiting.take(path)(200,{{"player_id",player}});
+                QCOMPARE(ship.receive()["result"].toObject()["player_id"].toString(),player);
+            }
+        }
+    }
     void bazaarReadsNeverAuthorizeWritesOrExposeCredentials() {
         QStandardPaths::setTestModeEnabled(true);
         const QString player="11111111-1111-4111-8111-111111111111";
-        QStringList paths;BackendAccount backend;
-        backend.setServices({[&](QByteArray method,QString path,QJsonObject,QByteArray auth,BackendAccount::Reply done){
+        QStringList paths;BackendAccount backend;QJsonObject visitBody;
+        backend.setServices({[&](QByteArray method,QString path,QJsonObject body,QByteArray auth,BackendAccount::Reply done){
+            if(path=="/v1/world-sessions/visit") {
+                QCOMPARE(method,QByteArray("POST"));QCOMPARE(auth,QByteArray(43,'a'));
+                visitBody=body;done(200,{{"player_id",player},{"members",QJsonArray{}}});return;
+            }
             if(path=="/v1/auth/refresh")done(200,{{"player_id",player},{"session_id","22222222-2222-4222-8222-222222222222"},
                 {"fluxer_subject","12345"},{"access_token",QString(43,'a')},{"refresh_token",QString(43,'r')},
                 {"expires_at",QDateTime::currentDateTimeUtc().addSecs(900).toString(Qt::ISODateWithMs)}});
@@ -217,6 +261,14 @@ private slots:
         backend.configure("bazaar-sdk-"+QUuid::createUuid().toString());
         Fixture f;f.host.setBackend(&backend);auto ctx=context();ctx["account"]=backend.snapshot();f.host.setContext(ctx);QVERIFY(f.start());
         Client c(f.endpoint);QCOMPARE(c.hello("org.traineros.bazaar.services")["result"].toObject()["capabilities"].toObject()["bazaar.read"].toInt(),1);
+        f.host.worldFriends=[] {return QJsonArray{"1234567"};};
+        QJsonObject visit{{"protocol",1},{"world","bazaar.festival"},{"visit",player},{"friends",QJsonArray{"7654321"}}};
+        visit["visibility"]="friends";
+        c.send("world.visit",visit);auto response=c.receive();
+        QVERIFY(response.contains("result"));QCOMPARE(visitBody["friends"].toArray(),QJsonArray{"1234567"});
+        QVERIFY(!QJsonDocument(response).toJson().contains("1234567"));
+        visit["visibility"]="public";
+        c.send("world.visit",visit);QVERIFY(c.receive().contains("result"));QVERIFY(!visitBody.contains("friends"));
         c.send("bazaar.world");auto result=c.receive();QCOMPARE(result["result"].toObject()["player_id"].toString(),player);
         QVERIFY(!QJsonDocument(result).toJson().contains("token"));QCOMPARE(paths.last(),"/v1/bazaar-worlds/festival");
         QVERIFY(!result["result"].toObject()["checkout_pending"].toBool());

@@ -1,4 +1,5 @@
 #include "BackendAccount.h"
+#include <QJsonDocument>
 #include <QUrlQuery>
 #include <QUuid>
 #include <QDateTime>
@@ -74,7 +75,11 @@ void BackendAccount::workshopRequest(const QString& method,QJsonObject args,Repl
     }
     QString path="/v1/me/workshop";
     QByteArray verb="GET";
-    if(method=="workshop.service" || method=="workshop.hail" || method=="workshop.flight" || method=="workshop.manifest" || method=="workshop.berth" || method=="workshop.freight"){
+    if(method=="workshop.voyage"){
+        if(args.take("expected_player_id").toString()!=player_){done(409,{{"code","identity_changed"}});return;}
+        path+="/voyage";
+        if(!args.isEmpty())verb="POST";
+    }else if(method=="workshop.corridor" || method=="workshop.spend" || method=="workshop.exchange" || method=="workshop.service" || method=="workshop.hail" || method=="workshop.flight" || method=="workshop.manifest" || method=="workshop.berth" || method=="workshop.freight"){
         if(args.take("expected_player_id").toString()!=player_){done(409,{{"code","identity_changed"}});return;}
         path="/v1/me/dispatch";
         if(method!="workshop.manifest"){verb="POST";path+="/"+method.section('.',1);}
@@ -99,7 +104,7 @@ void BackendAccount::workshopRequest(const QString& method,QJsonObject args,Repl
         if(status==200&&(value["player_id"]!=player||QJsonDocument(value).toJson(QJsonDocument::Compact).size()>60000)){
             done(502,{{"code","invalid_workshop_reply"}});return;
         }
-        if(status==200 && method=="workshop.buy")refreshProgression(false);
+        if(status==200 && (method=="workshop.buy" || method=="workshop.exchange"))refreshProgression(false);
         done(status,std::move(value));
     },access_);
 }
@@ -111,7 +116,13 @@ void BackendAccount::bazaarRead(const QString& method,QJsonObject args,Reply don
     QString path;
     QByteArray verb="GET";
     QJsonObject body;
-    if(method=="bazaar.festival" || method=="bazaar.festival.attempt") {
+    if(method=="bazaar.clan") {
+        if(!QStringList{"status","create","invite","join","leave","promote","demote","kick","transfer","save"}.contains(args["action"].toString())
+           || QJsonDocument(args).toJson(QJsonDocument::Compact).size()>12288) {
+            done(422,{{"code","invalid_clan_request"}});return;
+        }
+        path="/v1/me/clan";verb="POST";body=args;
+    }else if(method=="bazaar.festival" || method=="bazaar.festival.attempt") {
         const auto game=args.take("game").toString();
         if(!QStringList{"gallery","rings","golf_local","golf_online"}.contains(game)){
             done(422,{{"code","invalid_game"}});return;
@@ -122,6 +133,8 @@ void BackendAccount::bazaarRead(const QString& method,QJsonObject args,Reply don
             if(!id(ticket) || args.keys()!=QStringList{"index","x","y"}){done(422,{{"code","invalid_attempt"}});return;}
             path+="/"+ticket.toString()+"/attempt";verb="POST";body=args;
         }else if(!args.isEmpty()){done(422,{{"code","invalid_game"}});return;}
+    }else if(method=="world.visit" && id(args["visit"]) && args["protocol"].toInt()==1 && args.size()<=10){
+        path="/v1/world-sessions/visit";verb="POST";body=args;
     }else if(method=="bazaar.visit" && id(args["visit"]) && args.size()<=3){
         path="/v1/bazaar-worlds/mika-island/visit";verb="POST";body=args;
     }else if(method=="bazaar.world" && (args.isEmpty() || (args.size()==1 && args["world"]=="mika-island"))){
@@ -148,7 +161,7 @@ void BackendAccount::bazaarRead(const QString& method,QJsonObject args,Reply don
         if(status==200&&(result["player_id"]!=player||QJsonDocument(result).toJson(QJsonDocument::Compact).size()>60000)) {
             done(502,{{"code","invalid_bazaar_snapshot"}});return;
         }
-        if(status==200 && (method=="bazaar.world" || method=="bazaar.festival"))result["checkout_pending"]=marketPending_.value("player_id")==player;
+        if(status==200 && (method=="bazaar.world" || method=="bazaar.festival" || method=="bazaar.store"))result["checkout_pending"]=marketPending_.value("player_id")==player;
         done(status,std::move(result));
     },access_);
 }

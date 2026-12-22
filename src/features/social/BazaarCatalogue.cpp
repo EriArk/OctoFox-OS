@@ -4,9 +4,9 @@
 #include <cmath>
 
 namespace trainer {
-void BazaarCatalogue::setPersonalWalkthroughs(bool island,bool station) {
-    if(islandAvailable_==island&&stationAvailable_==station)return;
-    islandAvailable_=island;stationAvailable_=station;rebuild();
+void BazaarCatalogue::setPersonalWalkthroughs(bool island,bool station,bool clan) {
+    if(islandAvailable_==island&&stationAvailable_==station&&clanAvailable_==clan)return;
+    islandAvailable_=island;stationAvailable_=station;clanAvailable_=clan;rebuild();
 }
 void BazaarCatalogue::setScroll(qreal value) {
     if(!std::isfinite(value))return;
@@ -90,7 +90,11 @@ void BazaarCatalogue::rebuild() {
             {"description","An empty orbital square beneath a glass dome."},
             {"cover","qrc:/bazaar/station.png"},{"badge","community"},{"preview",true},{"walkthrough",stationAvailable_}}
     };
-    const auto& source=all_.isEmpty()&&!fixture_?previews:all_;
+    auto source=all_.isEmpty()&&!fixture_?previews:all_;
+    if(clanAvailable_&&!fixture_)source.prepend(QVariantMap{
+        {"id","clan-space"},{"title","Clan Bazaar"},{"ownerName","My clan"},
+        {"description","Create a private space, join by code or build with your clan."},
+        {"cover","qrc:/bazaar/station.png"},{"badge","community"},{"walkthrough",true}});
     for(const auto& value:source) {
         auto row=value.toMap();const auto id=row.value("id").toString();
         const bool favorite=favorites_.contains(id);
@@ -118,7 +122,10 @@ void BazaarCatalogue::activate(QString id) {
     if(!dialog_.isEmpty())return;
     focus(id);if(selection_!=id)return;
     if(id=="official"&&walkthroughAvailable_){emit walkthroughRequested();return;}
-    // Only the two local samples can launch these fixed installed applications.
+    if(!fixture_&&clanAvailable_&&(id=="room:clan-space"||id=="create")){
+        emit personalWalkthroughRequested("clan");return;
+    }
+    // Local samples launch only fixed installed applications.
     // Remote directory data never supplies commands, desktop IDs or arguments.
     if(!fixture_&&all_.isEmpty()) {
         if(id=="room:preview-mika"&&islandAvailable_){emit personalWalkthroughRequested("island");return;}

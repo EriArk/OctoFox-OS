@@ -167,6 +167,13 @@ private slots:
         QSignalSpy models(&scene,&AvatarScene::modelChanged);
         auto vertices=[&]{QByteArray bytes;for(const auto& part:scene.parts())bytes+=part.toMap()["geometry"].value<QQuick3DGeometry*>()->vertexData();return bytes;};
         const auto neutral=vertices();
+        scene.setFace({{"eyes_shocked",1.}});
+        const auto shocked=vertices();
+        QVERIFY(shocked!=neutral);
+        scene.setFace({{"eyes_shocked",.55},{"eyes_hearts",.45}});
+        QVERIFY(vertices()==shocked); // One full drawing even mid-transition.
+        scene.setFace({});
+        QVERIFY(vertices()==neutral);
         scene.setExpression("laughing");scene.setRunning(true);QTest::qWait(450);scene.setRunning(false);QVERIFY(vertices()!=neutral);
         const auto face=vertices();scene.setClip("Sit");scene.setClipPosition(.5);QVERIFY(vertices()!=face);
         QSignalSpy frames(&scene,&AvatarScene::frameChanged);QTest::qWait(130);QCOMPARE(frames.size(),0);
@@ -193,6 +200,27 @@ private slots:
         QSignalSpy frames(&scene,&AvatarScene::frameChanged);
         QTest::qWait(180);
         QCOMPARE(frames.count(),0);
+    }
+    void braidReactsToRotationThenSleeps(){
+        QTemporaryDir cache;
+        auto look=AvatarAssets::defaults();look["hair"]="braid";
+        const auto avatar=AvatarAssets::resolve(look,{},cache.path());
+        QVERIFY(!avatar.contains("error"));
+        AvatarScene scene;scene.setGpuSkinning(true);
+        scene.setSource(QUrl::fromLocalFile(avatar["glb"].toString()));
+        QTRY_VERIFY_WITH_TIMEOUT(scene.ready(),10000);
+        QVERIFY(scene.supportsExpression("curious"));
+        const auto uploads=scene.geometryUploads();
+        const auto rest=scene.nodePoses();
+        scene.setDisplayYaw(36);
+        QTRY_VERIFY(scene.geometryUploads()>uploads);
+        QCOMPARE(scene.nodePoses(),rest);
+        QTest::qWait(1450);
+        const auto settled=scene.geometryUploads();
+        QTest::qWait(175);
+        QCOMPARE(scene.geometryUploads(),settled);
+        scene.setDisplayYaw(-28);
+        QTRY_VERIFY(scene.geometryUploads()>settled);
     }
     void rejectInvalidSource(){AvatarScene scene;scene.setSource(QUrl("https://example.com/avatar.glb"));QVERIFY(!scene.ready());QTRY_VERIFY(!scene.error().isEmpty());}
     void revokeWhileLoading(){

@@ -1,3 +1,9 @@
+# OctoFox OS — active agent / developer contract
+
+**Owner decision, 22 December 2026.** Keep OctoFox OS free. Keep the existing Home entry, player identity, SDK and save locations for Ship Home. The OS obtains verified game files on demand through the [component launcher](docs/DEVELOPMENT.md#optional-ship-home-integration). Keep the game implementation, private server, game art sources, packages and Daily channel out of this repository. Do not copy them back from old branches or a release archive. Older records describe the historical combined distribution.
+
+Before work, read [the current plan](docs/ROADMAP.md), [tracker review](docs/ISSUES_RU.md) and [branch audit](docs/BRANCHES_RU.md). Check tracker changes with `python3 tools/check-roadmap.py`. Preserve a rollback before changes. Confirm changes to approved behavior including indirect effects on shared components and Start with the owner. Never force-push shared history.
+
 **Alpha 8 delivery, 15 November 2026:** public `v0.1.0-alpha.8`, Software
 **49**, source `2da283bd`, is installed through public OTA on Odin and Flip.
 Reserve **50+** next. All source branches are merged into `main`; `updates`
@@ -25,8 +31,6 @@ the public OTA **after publication**, including update notification, installatio
 and retained personal state. This supersedes separate-branch/no-merge and
 separate-manual-Backend-login directions for this task. No release or device
 acceptance is claimed by source implementation alone.
-
-# OctoFox OS — active agent / developer contract
 
 **Header entry delivery, 15 November 2026:** private Software **48** is installed
 on both Odin and Flip, retaining the current Software 47 Bazaar behaviour. The

@@ -5,7 +5,7 @@
 #include <QTimer>
 #include <QImage>
 #include <QFile>
-#include <QMouseEvent>
+#include <QtTest/QTest>
 inline void startExperienceSmoke(QQuickWindow* window,trainer::ShellController& shell,trainer::ControllerInput& input,
         SDL_Joystick* joystick,const QString& directory,bool& completed,int& warnings,QStringList& diagnostics) {
     auto timer=new QTimer(window);timer->setInterval(400);
@@ -25,9 +25,8 @@ inline void startExperienceSmoke(QQuickWindow* window,trainer::ShellController& 
         };
         const auto click=[&](QString name){
             auto* item=find(name);check(item,"Pointer target: "+name);if(!item)return;
-            const auto point=item->mapToScene({item->width()/2,item->height()/2});const auto global=QPointF(window->mapToGlobal(point.toPoint()));
-            QMouseEvent down(QEvent::MouseButtonPress,point,global,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier),up(QEvent::MouseButtonRelease,point,global,Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
-            QCoreApplication::sendEvent(window,&down);QCoreApplication::sendEvent(window,&up);
+            const auto point=item->mapToScene(item->boundingRect().center()).toPoint();
+            QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,point);
         };
         switch((*stage)++) {
         case 0:select(rpg->matchGame);break;

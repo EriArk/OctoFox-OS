@@ -28,7 +28,7 @@ add_library(trainer_core STATIC
     src/features/trainer/AvatarAssets.cpp src/features/trainer/AvatarWearables.cpp src/features/trainer/OutfitController.cpp src/features/trainer/VisitorProfile.cpp src/features/trainer/ProfileInventory.cpp
     src/platform/sdk/PlatformHost.cpp
     src/platform/sdk/FestivalCup.cpp
-    src/platform/sdk/SdkNetwork.cpp
+    src/platform/sdk/SdkNetwork.cpp src/platform/sdk/SdkNetworkPort.h
     src/features/browser/BrowserController.cpp
     src/features/adventure/LaunchPresentation.cpp
     src/features/adventure/RuntimeIdentity.cpp
@@ -456,7 +456,7 @@ qt_add_resources(traineros crates_art PREFIX "/crates" BASE assets/crates
 qt_add_resources(traineros crates_projects PREFIX "/crates" BASE assets/crates
     FILES assets/crates/projects/bazaar.png assets/crates/projects/micro-rally-3ff1f7d3ef02.png
           assets/crates/projects/session-timer.png assets/crates/projects/pocket-artillery.png assets/crates/projects/pocket-golf.png
-          assets/crates/projects/pong.png assets/crates/projects/snake-arena.png
+          assets/crates/projects/pong.png assets/crates/projects/button-wars.png assets/crates/projects/snake-arena.png
           assets/crates/projects/light-cycles.png
           assets/crates/projects/falling-blocks.png
           assets/crates/projects/minesweeper-race.png
@@ -720,6 +720,7 @@ if(BUILD_TESTING)
     add_test(NAME release_source_materials COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/SourceMaterialsTests.py)
     add_test(NAME release_core_sources COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/CoreSourceTests.py)
     add_test(NAME release_delivery COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/ReleaseDeliveryTests.py)
+    add_test(NAME optional_content COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/OptionalContentTests.py)
     add_test(NAME runtime_installation COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/RuntimeInstallationTests.py)
     add_test(NAME runtime_environment_recovery COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/RuntimeEnvironmentRecoveryTests.py)
     add_test(NAME plasma_compatibility COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/PlasmaCompatibilityTests.py)
@@ -1135,6 +1136,8 @@ if(BUILD_TESTING)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
         TIMEOUT 30
     )
+    # This scenario exercises console Home and its controller hints. Apps covers Desktop Home.
+    set_property(TEST experience_qml_smoke APPEND PROPERTY ENVIRONMENT "OCTOFOX_DISPLAY_HINT=handheld")
     # Linked-save coverage spans 2/3/4 machines and five on-disk battery sizes;
     # Windows process probes make this aggregate longer than a single scenario.
     set_tests_properties(retroarch PROPERTIES TIMEOUT 120)
@@ -1146,6 +1149,21 @@ if(BUILD_TESTING)
     set_tests_properties(worlds_qml_smoke PROPERTIES TIMEOUT 60)
     set_tests_properties(artwork_qml_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 60)
 endif()
+
+# Optional offline SDK tool for authoring and validating the skin table.
+add_executable(trainer_avatar_resolve EXCLUDE_FROM_ALL tools/avatar/Resolve.cpp
+    src/features/trainer/AvatarAssets.cpp src/features/trainer/AvatarWearables.cpp)
+target_include_directories(trainer_avatar_resolve PRIVATE src)
+target_link_libraries(trainer_avatar_resolve PRIVATE Qt6::Core Qt6::Gui OpenSSL::Crypto)
+
+# Share a small skin-weight table across native avatar producers, including
+# the stand-alone account and preview tests which do not link trainer_core.
+foreach(avatar_target trainer_core trainer_avatar_resolve trainer_account_tests trainer_backend_login_probe trainer_avatar_scene_tests)
+    if(TARGET ${avatar_target})
+        qt_add_resources(${avatar_target} ${avatar_target}_skin PREFIX "/avatar-sdk"
+            BASE sdk/qt FILES sdk/qt/humanoid-v1.bin sdk/qt/shoulders-v1.bin)
+    endif()
+endforeach()
 
 set_source_files_properties(src/features/trainer/AvatarAssets.cpp PROPERTIES COMPILE_DEFINITIONS TRAINER_AVATAR_SOURCE_PACK="${CMAKE_SOURCE_DIR}/assets/avatar/packs/trainer-avatar-1")
 # No editable/standalone geometry in an installed avatar pack.
@@ -1167,13 +1185,12 @@ endif()
 install(FILES assets/avatar/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/avatar)
 install(FILES packaging/crates/catalogue.py packaging/crates/catalogue-key.pem packaging/crates/installer.py
     packaging/crates/launch.py packaging/crates/packages.json DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/crates)
-set(OCTOFOX_SHIP_HOME_PACKAGE "" CACHE PATH "Ship Home ARM64 release directory from build-software.py")
+# Application downloads are installed per-user. Never embed a game in OS updates.
 if(OCTOFOX_SHIP_HOME_PACKAGE)
-    install(PROGRAMS "${OCTOFOX_SHIP_HOME_PACKAGE}/ship-home" DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/ship-home)
-    install(FILES "${OCTOFOX_SHIP_HOME_PACKAGE}/ship-home.pck" "${OCTOFOX_SHIP_HOME_PACKAGE}/launch.py"
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/ship-home)
-    install(DIRECTORY "${OCTOFOX_SHIP_HOME_PACKAGE}/licenses" DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/ship-home)
+    message(FATAL_ERROR "Remove OCTOFOX_SHIP_HOME_PACKAGE from the cache. Ship Home downloads its own content.")
 endif()
+install(FILES packaging/integrations/optional_app.py packaging/integrations/optional-content.pem
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/integrations)
 install(FILES packaging/integrations/apps-service.py packaging/integrations/sway_workspace.py packaging/integrations/desktop_devices.py packaging/integrations/linux_settings.py packaging/integrations/desktop_bus.py packaging/integrations/desktop_system.py packaging/integrations/overlay_support.py
     packaging/integrations/keyboard_input.py packaging/integrations/game_input.py
     packaging/integrations/steam_session.py packaging/integrations/steam_library.py

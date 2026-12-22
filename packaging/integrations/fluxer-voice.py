@@ -5,14 +5,22 @@ Requires livekit==1.1.19 and PulseAudio-compatible parec/pacat (PipeWire on Arma
 The parent owns Fluxer placement/consent; this child owns only its audio streams.
 """
 import asyncio
-from array import array
 import ctypes
+import gc
 import json
 import os
 import signal
 import sys
+
+# Native RTC drivers may print to fd 1. Keep the line protocol separate.
+events = sys.stdout
+if __name__ == '__main__':
+    events = os.fdopen(os.dup(sys.stdout.fileno()), 'w', encoding='utf-8')
+    os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+
 from livekit import rtc
 from voice_presence import presence, account
+from voice_audio import VoiceMix
 from fluxer_streams import ScreenStreams
 
 
@@ -21,10 +29,10 @@ def die_with_parent():
 
 
 def emit(event, **fields):
-    print(json.dumps(dict(event=event, **fields)), flush=True)
+    print(json.dumps(dict(event=event, **fields)), file=events, flush=True)
 
 
-async def main():
+async def call():
     die_with_parent()
     reader = asyncio.StreamReader(limit=65536)
     await asyncio.get_running_loop().connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
@@ -34,6 +42,8 @@ async def main():
     output_name = str(audio.get('output', ''))
     volume = max(0, min(100, int(audio.get('volume', 100))))
     output_revision = 0
+    mix = VoiceMix()
+    mix.configure(grant.pop("mix", {}))
     room = rtc.Room()
     source = rtc.AudioSource(48000, 1, queue_size_ms=200)
     track = rtc.LocalAudioTrack.create_audio_track('microphone', source)
@@ -61,14 +71,17 @@ async def main():
     screens = ScreenStreams(room, emit, stop_process, die_with_parent)
 
     async def input_device():
-        if input_name:
-            return input_name if not input_name.endswith('.monitor') else None
-        query = await asyncio.create_subprocess_exec('/usr/bin/pactl', 'get-default-source',
+        if input_name.endswith('.monitor') or input_name.startswith('@'):
+            return None
+        args = ('list', 'short', 'sources') if input_name else ('get-default-source',)
+        query = await asyncio.create_subprocess_exec('/usr/bin/pactl', *args,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, preexec_fn=die_with_parent)
         try:
             output, _ = await asyncio.wait_for(query.communicate(), 3)
         except asyncio.TimeoutError:
             query.kill(); await query.wait(); return None
+        if input_name:
+            return input_name if any(row.split()[1:2] == [input_name.encode()] for row in output.splitlines()) else None
         name = output.decode().strip()
         # Never substitute the speaker monitor for a missing microphone.
         return name if query.returncode == 0 and name and not name.endswith('.monitor') else None
@@ -93,10 +106,7 @@ async def main():
                             stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, preexec_fn=die_with_parent)
                         outputs.add(process)
                     pcm = bytes(event.frame.data)
-                    if volume != 100:
-                        samples = array('h', pcm)
-                        pcm = array('h', (int(value * volume / 100) for value in samples)).tobytes()
-                    process.stdin.write(pcm)
+                    process.stdin.write(mix.playback(pcm, account(identity), volume))
                     await process.stdin.drain()
                     if recovering: emit('output-restored'); recovering = False
                 except (OSError, ConnectionError):
@@ -173,7 +183,8 @@ async def main():
         try:
             while True:
                 pcm = await capture.stdout.readexactly(960*2)
-                await source.capture_frame(rtc.AudioFrame(pcm,48000,1,960))
+                for frame in mix.capture(pcm):
+                    await source.capture_frame(frame)
         except asyncio.IncompleteReadError:
             track.mute()
             source.clear_queue()
@@ -221,6 +232,7 @@ async def main():
                 screens.watch(str(command.get('identity', '')), str(command.get('socket', '')))
             if command['op'] == 'blocked':
                 screens.blocked = set(command.get('accounts', [])); screens.catalogue()
+            if command['op'] == 'voice-mix': mix.configure(command)
             if command['op'] == 'mute':
                 await set_muted(bool(command['value']))
             if command['op'] == 'local-mute':
@@ -243,14 +255,25 @@ async def main():
                 if await input_device() != capture_device:
                     track.mute()
                     await stop_capture()
-                    await set_muted(False)
+                    if input_name:
+                        muted = True
+                        emit('input-error')
+                    else:
+                        await set_muted(False)
     finally:
-        await screens.close()
+        track.mute()
         await stop_capture()
+        await screens.close()
         for task in list(streams): task.cancel()
         await asyncio.gather(*streams, return_exceptions=True)
         await room.disconnect(); await source.aclose()
-        emit('ended')
+
+
+async def main():
+    await call()
+    # Release the room's event-handler cycles before LiveKit tears down its FFI.
+    gc.collect()
+    emit('ended')
 
 
 if __name__ == '__main__':

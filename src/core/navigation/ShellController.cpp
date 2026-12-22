@@ -112,7 +112,8 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
         bazaar_.setWalkthroughAvailable(managed || (apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-preview.desktop")));
         bazaar_.setPersonalWalkthroughs(
             apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-island.desktop"),
-            apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-station.desktop"));
+            apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-station.desktop"),
+            apps_.ready()&&apps_.hasDesktopId("org.traineros.bazaar-clan.desktop"));
     };
     connect(&apps_,&AppsController::changed,this,refreshBazaarEntries);
     connect(crates_.installer(),&CratesInstaller::inventoryChanged,this,refreshBazaarEntries);
@@ -124,7 +125,8 @@ ShellController::ShellController(LibraryRepository& repo, TrainerRepository& pro
             launchPreparation_.launch("crates:bazaar");
     });
     connect(&bazaar_,&BazaarCatalogue::personalWalkthroughRequested,this,[this](const QString& world){
-        if(world=="island")apps_.openDesktopId("org.traineros.bazaar-island.desktop");
+        if(world=="clan")apps_.openDesktopId("org.traineros.bazaar-clan.desktop");
+        else if(world=="island")apps_.openDesktopId("org.traineros.bazaar-island.desktop");
         else if(world=="station")apps_.openDesktopId("org.traineros.bazaar-station.desktop");
     });
     connect(&bazaar_,&BazaarCatalogue::changed,this,&ShellController::changed);
@@ -2093,9 +2095,10 @@ void ShellController::activateProfile(int index) {
         emit changed();return;
     }
     if(profileRoute_!="summary")return;
-    if(index<0 || index>13)return;
+    if(index<0 || index>14)return;
     profileFocus_=index;
-    if(index==12){profileRoute_="inventory";inventory_.open();}
+    if(index==14)trainer_.beginAvatarEdit();
+    else if(index==12){profileRoute_="inventory";inventory_.open();}
     else if(index==13){profileRoute_="privacy";profileFocus_=0;visitorProfile_.loadSharing();}
     else if(index==11){profileRoute_="prizes";profileFocus_=0;backendAccount_.refreshPrizes();}
     else if(index==10){profileRoute_="support";profileFocus_=0;backendAccount_.refreshProgression(false);backendAccount_.refreshSupport();}
@@ -2220,7 +2223,7 @@ void ShellController::dispatchProfile(Action action) {
     } else if(action==Action::Back)closeProfile();
     else if(action==Action::Confirm)activateProfile(profileFocus_);
     else if(action==Action::Up || action==Action::Left || action==Action::Down || action==Action::Right) {
-        QList<int> order{0,13,1,12,9,4,11,3};
+        QList<int> order{0,13,1,12,14,9,4,11,3};
         for(int i=0;i<profileSnapshot_["badges"].toList().size();++i)order.append(7+i);
         order.append(2);if(!profileSnapshot_["latestSession"].toMap().isEmpty())order.append(6);order.append(5);order.append(10);
         const int delta=action==Action::Up || action==Action::Left?-1:1;

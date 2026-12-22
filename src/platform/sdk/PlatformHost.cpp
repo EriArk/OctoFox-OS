@@ -1,6 +1,6 @@
 #include "PlatformHost.h"
 #include "AvatarLegacy.h"
-#include "SdkNetwork.h"
+#include "SdkNetworkPort.h"
 #include "features/accounts/BackendAccount.h"
 #include "features/trainer/AvatarAssets.h"
 #include <QFutureWatcher>
@@ -52,10 +52,10 @@ void PlatformHost::setAvatar(const QJsonObject& descriptor,bool available) {
             send(socket,{{"event","avatar.changed"},{"avatar",value.contains("error")?QJsonObject():value},{"error",value["error"]}});
         }
 }
-void PlatformHost::setNetwork(SdkNetwork* service) {
+void PlatformHost::setNetwork(SdkNetworkPort* service) {
     if(network_)disconnect(network_,nullptr,this,nullptr);
     network_=service;
-    if(service)connect(service,&SdkNetwork::event,this,[this](const QString& app,const QJsonObject& packet){
+    if(service)connect(service,&SdkNetworkPort::event,this,[this](const QString& app,const QJsonObject& packet){
         for(auto* socket:peers_.keys())if(peers_.value(socket).authenticated&&peers_.value(socket).app==app)send(socket,packet);
     });
 }
@@ -214,16 +214,24 @@ void PlatformHost::request(QTcpSocket* socket, const QJsonObject& packet) {
         peer.avatarResource=args["avatarFormats"].toArray().contains("tav1");
         peer.authenticated = true; peer.app = app;peer.playChannel=QUuid::createUuid().toString(QUuid::WithoutBraces);
         auto caps=capabilities();
-        peer.shipWorkshop=backend_ && app=="art.abysstail.octofox.ship-home" && takeShipLaunchKey
-            && takeShipLaunchKey(args["ship_key"].toString());
-        if(peer.shipWorkshop){caps["ship.workshop"]=1;caps["ship.dispatch"]=1;caps["ship.flight"]=1;caps["ship.radio"]=1;caps["ship.service"]=1;caps["ship.timed_prints"]=1;caps["ship.fishing"]=1;caps["ship.fishing.owner"]=1;caps["ship.specimen.shelf"]=1;caps["ship.supplies"]=1;}
+        // The standalone title can bind a verified local save without binding
+        // either online service. The same one-use launch key is still required.
+        const auto account=context_["account"].toObject();
+        const bool local=!backend_ && !network_ && account["state"]=="offline" &&
+            account["player_id"].toString().isEmpty() && !QUuid(context_["profile"].toString()).isNull() &&
+            avatarAvailable_ && avatar_["profile"]==context_["profile"];
+        const bool boarding=(backend_ || local) && app=="art.abysstail.octofox.ship-home" &&
+            takeShipLaunchKey && takeShipLaunchKey(args["ship_key"].toString());
+        peer.shipWorkshop=backend_ && boarding;
+        if(local && boarding)caps["ship.local"]=1;
+        if(peer.shipWorkshop){caps["ship.workshop"]=1;caps["ship.dispatch"]=1;caps["ship.voyage"]=2;caps["ship.flight"]=1;caps["ship.radio"]=1;caps["ship.service"]=1;caps["ship.timed_prints"]=1;caps["ship.fishing"]=1;caps["ship.fishing.owner"]=1;caps["ship.specimen.shelf"]=1;caps["ship.supplies"]=1;}
         if(peer.shipWorkshop&&shipLooks&&wearShipLook){caps["ship.looks"]=1;caps["ship.parts.paged"]=1;}
         if(permitsStartWidgets&&!permitsStartWidgets(app))caps.remove("ui.start.widget");
         if(avatarAvailable_){caps["avatar.local"]=1;caps["avatar.recipe"]=1;caps["avatar.resource"]=1;}
         if(network_&&network_->available()){caps["lobby.activity"]=1;caps["network.records"]=1;caps["network.group"]=1;caps["bazaar.cup"]=1;}
         if(peer.shipWorkshop && saveShipPhoto)caps["ship.photo"]=1;
         if(peer.shipWorkshop)caps["trophies.collection"]=1;
-        if(backend_){caps["trophies.game"]=1;caps["play.scorecards"]=1;caps["bazaar.read"]=1;caps["bazaar.checkout"]=1;caps["bazaar.festival"]=1;caps["bazaar.counter"]=1;}
+        if(backend_){caps["world.visit"]=1;caps["trophies.game"]=1;caps["play.scorecards"]=1;caps["bazaar.read"]=1;caps["bazaar.clan"]=1;caps["bazaar.checkout"]=1;caps["bazaar.festival"]=1;caps["bazaar.counter"]=1;}
         if(selectHomeWidget)caps["ui.home.widget"]=1;
         ok({{"protocol", 1}, {"capabilities", caps}, {"context", snapshot()}});
         return;
@@ -290,12 +298,16 @@ void PlatformHost::request(QTcpSocket* socket, const QJsonObject& packet) {
         });
         return;
     }
-    if((method.startsWith("bazaar.")||method.startsWith("workshop."))&&backend_) {
+    if((method=="world.visit"||method.startsWith("bazaar.")||method.startsWith("workshop."))&&backend_) {
         const bool workshop=method.startsWith("workshop.");
         if(workshop&&!peer.shipWorkshop){fail("workshop_unavailable");return;}
         if(method=="bazaar.festival.attempt" && args["game"]=="golf_online"){fail("unsupported_method");return;}
-        const bool dispatch = method=="workshop.service" || method=="workshop.hail" || method=="workshop.flight" || method=="workshop.manifest" || method=="workshop.berth" || method=="workshop.freight";
-        auto busy = dispatch ? &Peer::dispatchBusy : &Peer::playBusy;
+        const bool dispatch = method=="workshop.corridor" || method=="workshop.spend" || method=="workshop.exchange" || method=="workshop.service" || method=="workshop.hail" || method=="workshop.flight" || method=="workshop.manifest" || method=="workshop.berth" || method=="workshop.freight";
+        auto busy = method=="workshop.voyage" ? &Peer::voyageBusy : (dispatch ? &Peer::dispatchBusy : &Peer::playBusy);
+        // A tailor opens the catalogue and the captain's wardrobe in the same frame.
+        // Keep reads bounded independently of each other and of the write lock.
+        if(peer.shipWorkshop && method=="bazaar.store")busy=&Peer::storeBusy;
+        if(peer.shipWorkshop && (method=="workshop.get" || method=="workshop.garments"))busy=&Peer::inventoryBusy;
         if(peer.*busy){fail("service_busy");return;}
         peer.*busy=true;
         const QPointer<QTcpSocket> target(socket);const auto channel=peer.playChannel;const QPointer<PlatformHost> guard(this);
@@ -305,7 +317,14 @@ void PlatformHost::request(QTcpSocket* socket, const QJsonObject& packet) {
             if(status>=200&&status<300)send(target,{{"id",id},{"result",result}});
             else send(target,{{"id",id},{"error",QJsonObject{{"code",result["code"].toString("backend_unavailable")}}}});
         };
-        if(workshop)backend_->workshopRequest(method,args,std::move(reply));
+        if(method=="world.visit") {
+            // Only the shell supplies the friend list. No graph or token goes to a game.
+            auto visit=args;
+            visit.remove("friends");
+            if(args["visibility"]=="friends" && worldFriends)visit["friends"]=worldFriends();
+            backend_->bazaarRead(method,visit,std::move(reply));
+        }
+        else if(workshop)backend_->workshopRequest(method,args,std::move(reply));
         else if(method=="bazaar.checkout")backend_->marketCheckout(channel,args,std::move(reply));
         else backend_->bazaarRead(method,args,std::move(reply));
         return;
