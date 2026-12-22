@@ -717,6 +717,7 @@ if(BUILD_TESTING)
     add_test(NAME release_source_materials COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/SourceMaterialsTests.py)
     add_test(NAME release_core_sources COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/CoreSourceTests.py)
     add_test(NAME release_delivery COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/ReleaseDeliveryTests.py)
+    add_test(NAME optional_content COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/OptionalContentTests.py)
     add_test(NAME runtime_installation COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/RuntimeInstallationTests.py)
     add_test(NAME runtime_environment_recovery COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/RuntimeEnvironmentRecoveryTests.py)
     add_test(NAME plasma_compatibility COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/PlasmaCompatibilityTests.py)
@@ -1179,13 +1180,12 @@ endif()
 install(FILES assets/avatar/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/avatar)
 install(FILES packaging/crates/catalogue.py packaging/crates/catalogue-key.pem packaging/crates/installer.py
     packaging/crates/launch.py packaging/crates/packages.json DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/crates)
-set(OCTOFOX_SHIP_HOME_PACKAGE "" CACHE PATH "Ship Home ARM64 release directory from build-software.py")
+# Application downloads are installed per-user. Never embed a game in OS updates.
 if(OCTOFOX_SHIP_HOME_PACKAGE)
-    install(PROGRAMS "${OCTOFOX_SHIP_HOME_PACKAGE}/ship-home" DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/ship-home)
-    install(FILES "${OCTOFOX_SHIP_HOME_PACKAGE}/ship-home.pck" "${OCTOFOX_SHIP_HOME_PACKAGE}/launch.py"
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/ship-home)
-    install(DIRECTORY "${OCTOFOX_SHIP_HOME_PACKAGE}/licenses" DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/ship-home)
+    message(FATAL_ERROR "Remove OCTOFOX_SHIP_HOME_PACKAGE from the cache. Ship Home downloads its own content.")
 endif()
+install(FILES packaging/integrations/optional_app.py packaging/integrations/optional-content.pem
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/traineros/integrations)
 install(FILES packaging/integrations/apps-service.py packaging/integrations/sway_workspace.py packaging/integrations/desktop_devices.py packaging/integrations/linux_settings.py packaging/integrations/desktop_bus.py packaging/integrations/desktop_system.py packaging/integrations/overlay_support.py
     packaging/integrations/keyboard_input.py packaging/integrations/game_input.py
     packaging/integrations/steam_session.py packaging/integrations/steam_library.py

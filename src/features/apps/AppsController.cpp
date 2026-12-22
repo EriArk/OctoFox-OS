@@ -41,6 +41,7 @@ AppsController::AppsController(QObject* parent):QObject(parent) {
     });
     const auto lost=[this,recovery]{
         const bool foreground=!current_.isEmpty(), launching=!launching_.isEmpty(), web=webPending_, reconnectable=ready_||recovery->attempts>0;
+        stopContent();
         windowChoiceMenu_.clear(); desktopStatus_.clear(); linuxSettings_.clear(); desktopDevices_.clear(); workspace_.clear(); heartbeat_.stop();ready_=false;controls_=false;current_.clear();processId_=0;launching_.clear();
         status_="Application connection stopped. Open Apps again to reconnect.";
         if(reconnectable && !helper_.isEmpty() && recovery->attempts++<3) {
@@ -55,11 +56,13 @@ AppsController::AppsController(QObject* parent):QObject(parent) {
     connect(&process_,&QProcess::errorOccurred,this,[lost](QProcess::ProcessError error){if(error==QProcess::FailedToStart)lost();});
 }
 AppsController::~AppsController(){
+    stopContent();
     disconnect(&process_,nullptr,this,nullptr);
     heartbeat_.stop();webStartTimeout_.stop();process_.closeWriteChannel();
     if(process_.state()!=QProcess::NotRunning&&!process_.waitForFinished(500)){process_.kill();process_.waitForFinished(500);}
 }
 void AppsController::configure(const QString& directory,const QString& owner) {
+    if(content_)cancelContent();
     shipLaunchKey_.clear();preferences_.clear();favorites_.clear();hiddenIds_.clear();leave();
     if(!owner.isEmpty()&&!directory.isEmpty()) {
         const auto key=QString::fromLatin1(QCryptographicHash::hash(owner.toUtf8(),QCryptographicHash::Sha256).toHex());
@@ -144,9 +147,9 @@ void AppsController::accept(const QJsonObject& packet) {
     }
     else if(event=="state") {
         running_.clear();for(const auto& value:packet["running"].toArray())running_.insert(value.toString());
-        current_=packet["current"].toString();launching_=packet["launching"].toString();
+        current_=packet["current"].toString();if(!content_)launching_=packet["launching"].toString();
         if(current_.isEmpty())controls_=false;
-    } else if(event=="foreground") {webPending_=false;launching_.clear();status_.clear();current_=packet["id"].toString();processId_=packet["pid"].toVariant().toLongLong();controls_=false;emit foregroundRequested();}
+    } else if(event=="foreground") {stopContent();webPending_=false;launching_.clear();status_.clear();current_=packet["id"].toString();processId_=packet["pid"].toVariant().toLongLong();controls_=false;emit foregroundRequested();}
     else if(event=="shell") {current_.clear();processId_=0;controls_=false;emit shellRequested();}
     else if(event=="controls") {controls_=true;controlFocus_=0;emit keyboardEvent({{"event","keyboard-closed"}});}
     else if(event=="action") {
@@ -156,6 +159,7 @@ void AppsController::accept(const QJsonObject& packet) {
         else if(name=="left"||name=="up")controlFocus_=std::max(0,controlFocus_-1);
         else if(name=="right"||name=="down")controlFocus_=std::min(2,controlFocus_+1);
     } else if(event=="error"){
+        stopContent();
         launching_.clear();status_=packet["message"].toString();
         if(webPending_){webPending_=false;queuedWebUrl_=QUrl{};webStartTimeout_.stop();emit webOpenFailed(status_);}
         else if(!current_.isEmpty())emit commandRequested({{"command","controls"}});
@@ -269,6 +273,85 @@ void AppsController::openDesktopId(const QString& id) {
     }
     launchDesktop(id,true);
 }
+bool AppsController::downloadableShip() const {
+    for(const auto& value:catalogue_) {
+        const auto row=value.toMap();
+        if(row["id"]==shipDesktopId)return row.value("downloadable").toBool();
+    }
+    return false;
+}
+void AppsController::stopContent() {
+    if(!content_)return;
+    auto *job=content_;
+    content_=nullptr;
+    contentStage_.clear();
+    disconnect(job,nullptr,this,nullptr);
+    if(job->state()!=QProcess::NotRunning)job->kill();
+    job->deleteLater();
+}
+void AppsController::cancelContent() {
+    if(!content_)return;
+    stopContent();
+    launching_.clear();shipLaunchKey_.clear();shipLaunchPlayer_.clear();
+    status_="Download stopped. Open Ship Home to resume.";
+    emit changed();
+}
+void AppsController::prepareContent() {
+    // Verification and network I/O precede the window manager timeout. Only
+    // the final launch receives the single-use pilot ticket.
+    if(content_ || python_.isEmpty() || helper_.isEmpty()){
+        failLaunch("Ship Home is not ready. Open Apps again to reconnect.");
+        return;
+    }
+    const auto helper=QFileInfo(helper_).dir().filePath("optional_app.py");
+    const auto player=shipLaunchPlayer_;
+    shipLaunchKey_.clear();
+    launching_=shipDesktopId;
+    status_.clear();
+    contentStage_="Checking game files…";
+    auto *job=new QProcess(this);
+    content_=job;
+    connect(job,&QProcess::readyReadStandardOutput,this,[this,job]{
+        while(job==content_ && job->canReadLine()){
+            const auto line=QString::fromUtf8(job->readLine()).trimmed().left(120);
+            if(!line.isEmpty() && line!=contentStage_){contentStage_=line;emit changed();}
+        }
+    });
+    connect(job,&QProcess::errorOccurred,this,[this,job](QProcess::ProcessError error){
+        if(job!=content_ || error!=QProcess::FailedToStart)return;
+        stopContent();launching_.clear();
+        failLaunch("Could not start the download. Check the OctoFox installation.");
+    });
+    connect(job,&QProcess::finished,this,[this,job,player](int code,QProcess::ExitStatus state){
+        if(job!=content_)return;
+        const auto reason=QString::fromUtf8(job->readAllStandardError()).trimmed().left(180);
+        stopContent();launching_.clear();
+        if(state!=QProcess::NormalExit || code!=0){
+            failLaunch(state==QProcess::NormalExit && !reason.isEmpty() ? reason :
+                       QStringLiteral("Download interrupted. Open Ship Home to resume."));
+            return;
+        }
+        if(!ready_ || !downloadableShip() || !shipPlayer || player.isEmpty() || shipPlayer()!=player){
+            failLaunch("Your profile or installation changed. Open Ship Home again.");
+            return;
+        }
+        if(launchGuard) {
+            const auto error=launchGuard();
+            if(!error.isEmpty()){failLaunch(error);return;}
+        }
+        launching_=shipDesktopId;
+        emit commandRequested({{"command","launch"},{"id",shipDesktopId},{"prepared",true}});
+        emit changed();
+    });
+    QProcessEnvironment env;
+    const auto source=QProcessEnvironment::systemEnvironment();
+    for(const auto& name:{"HOME","XDG_DATA_HOME","TMPDIR","LANG","LC_ALL"})
+        if(source.contains(name))env.insert(name,source.value(name));
+    env.insert("PATH","/usr/bin:/bin");
+    job->setProcessEnvironment(env);
+    job->start(python_,{QStringLiteral("-I"),QStringLiteral("-B"),helper,QStringLiteral("prepare")});
+    emit changed();
+}
 void AppsController::launchDesktop(const QString& id,bool refreshCatalogue) {
     if(launchGuard){const auto error=launchGuard();if(!error.isEmpty()){failLaunch(error);return;}}
     if(id==shipDesktopId){
@@ -276,6 +359,10 @@ void AppsController::launchDesktop(const QString& id,bool refreshCatalogue) {
         if(shipLaunchPlayer_.isEmpty()){emit shipSignInRequired();return;}
     }
     if(!ready_){failLaunch("Application controls are unavailable. Open Apps to reconnect.");return;}
+    if(id==shipDesktopId && !running_.contains(id) && downloadableShip()) {
+        prepareContent();
+        return;
+    }
     launching_=id;status_.clear();emit changed();
     if(refreshCatalogue)emit commandRequested({{"command","refresh"}});
     emit commandRequested({{"command","launch"},{"id",id}});

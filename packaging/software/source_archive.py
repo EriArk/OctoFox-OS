@@ -18,14 +18,36 @@ import tempfile
 RECORD = 'TRAINEROS-SOURCE-CONTENTS.json'
 MODEL_SUFFIXES = {'.blend', '.blend1', '.fbx', '.glb', '.gltf', '.obj', '.bin'}
 
+# Stop a mixed checkout from becoming a public source archive. Never silently
+# remove source files from an otherwise publishable software release.
+SEPARATE_SOURCES = (
+    'experiences/ship-home', 'experiences/egregore-linux', 'services/egregore-sim',
+    'services/backend/trainer_backend', 'services/backend/deploy', 'services/backend/tests',
+    'sdk/fauna.md', 'sdk/godot/comms', 'sdk/godot/fauna', 'sdk/godot/lumi', 'sdk/tools/fauna',
+    'sdk/godot/character_combat.gd', 'sdk/godot/air_seal.gd', 'sdk/godot/tests/fauna.gd',
+    'sdk/godot/tests/lumi.gd', 'sdk/godot/items/pressure_outfit.gd', 'sdk/godot/items/pressure_suit.gd',
+    'sdk/godot/items/prism.tres', 'sdk/godot/items/prism.tscn', 'sdk/godot/items/repair_wand.tres',
+    'sdk/godot/items/repair_wand.tscn', 'sdk/godot/items/spell_elements.gd', 'sdk/godot/items/spell_motion.gd',
+    'sdk/godot/items/tide_fx', 'sdk/godot/items/tide_wand.gd', 'sdk/godot/items/tide_wand.tres',
+    'sdk/godot/items/tide_wand.tscn', 'tools/art/build-ship-exterior.py', 'tools/avatar/build_collection18.py',
+    'tools/avatar/expedition_outfits.py', 'tools/avatar/finish_ship_cloth.py', 'tools/avatar/make_separates.py',
+    'tools/avatar/package_ship_garments.py', 'tools/avatar/tailor_wardrobe.py', 'ship-home.pck', 'egregore.pck',
+)
+
 
 def excluded(name):
     return name.startswith('assets/avatar/') and PurePosixPath(name).suffix.lower() in MODEL_SUFFIXES
 
 
-def safe_name(name):
+def safe_name(name, directory=False):
     if not name or name.startswith('/') or '\\' in name or any(p in ('', '.', '..') for p in name.split('/')):
         raise ValueError('Unsafe source archive path')
+    path = '/' + name.casefold() + '/'
+    filename = path.rstrip('/').split('/')[-1]
+    if (any('/' + root + '/' in path for root in SEPARATE_SOURCES) or
+            (filename.startswith('egregore-') and filename.endswith(('.exe', '.tar.gz', '.zip'))) or
+            path.endswith(('/ship-home/launch.py/', '/ship-home/ship-home/'))):
+        raise ValueError('Separate project in OS source archive: ' + name)
     return name
 
 
@@ -36,7 +58,7 @@ def check(archive, revision):
         if source.pax_headers.get('comment') != revision: raise ValueError('Source archive revision differs from Software')
         seen = set()
         for member in source:
-            name = safe_name(member.name.rstrip('/') if member.isdir() else member.name)
+            name = safe_name(member.name.rstrip('/') if member.isdir() else member.name, member.isdir())
             if name in seen or excluded(name): raise ValueError('Duplicate source or separate avatar geometry in source archive: ' + name)
             if not (member.isfile() or member.isdir() or member.issym()): raise ValueError('Unsafe source archive type')
             if member.issym():
@@ -68,7 +90,7 @@ def build(original, output):
                 with tarfile.open(fileobj=gz, mode='w|', format=tarfile.PAX_FORMAT, pax_headers={'comment': revision}) as target:
                     seen = set()
                     for member in source:
-                        name = safe_name(member.name.rstrip('/') if member.isdir() else member.name)
+                        name = safe_name(member.name.rstrip('/') if member.isdir() else member.name, member.isdir())
                         if name in seen or name == RECORD: raise ValueError('Duplicate source archive entry')
                         if not (member.isfile() or member.isdir() or member.issym()): raise ValueError('Unsupported source archive entry')
                         seen.add(name)

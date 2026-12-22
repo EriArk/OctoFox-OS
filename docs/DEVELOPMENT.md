@@ -66,16 +66,27 @@ the development fixture instead of persistent personal data; it is not evidence
 of a live account, supported save or working multiplayer connection.
 
 On Linux with X11 or Xwayland, install the build with `cmake --install` and add
-`--desktop-apps` to run Ship Home and desktop applications from the shell.
+`--desktop-apps` to run installed desktop applications from the shell.
 The desktop compositor handles window switching and the controller stays
-available to the game. Install the Ship Home desktop entry with
-`experiences/ship-home/install-dev.py --godot /absolute/path/to/godot`.
+available to the game.
 Crates uses native packages for the host architecture and the current Trainer.
 
 Omit `--windowed` to request fullscreen in the existing graphical session.
 Supply `-DCMAKE_PREFIX_PATH=/path/to/qt` if Qt is outside the system prefix.
 Build natively on ARM64 or use a proper toolchain/sysroot; a Windows executable
 cannot run on ArmadaOS.
+
+### Optional Ship Home integration
+
+OctoFox OS remains free and includes the existing Home action. Building the shell requires no game checkout. Leave the retired CMake cache entry `OCTOFOX_SHIP_HOME_PACKAGE` unset. Existing desktop installs, legacy Software bundles and developer overrides retain their launch paths.
+
+On a clean installation the application service registers the same desktop ID with [a local downloader](../packaging/integrations/optional_app.py). Only opening the game after sign-in initiates the download. The shell keeps its normal launch panel and supports cancellation with Back. A fresh player check precedes the single-use SDK ticket. The window timeout starts after preparation.
+
+The signed index binds the application, OS architecture, build and hashes. The downloader reuses verified 4 MiB blocks, keeps interrupted transfers for retry and switches versions only after checking every file. A verified install works when the service is unavailable. Game files live in the per-user XDG data directory, separate from saves and from the OS installation.
+
+The initial repository split was tested locally for Linux x86-64 and AArch64. The new public download channel is pending. A fresh online installation still requires that channel to be provisioned and validated before the next OS release. The Alpha releases retain their original behavior.
+
+Run `python3 -B tests/OptionalContentTests.py` for isolated download checks. Run the `apps` and `release_delivery` tests to check launch authorization and archive boundaries. Never place the application package or signing material in the OS tree.
 
 ## Verification
 

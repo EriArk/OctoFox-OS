@@ -1,96 +1,8 @@
-**Owner decision, 20 December 2026 — Egregore development team.**
-Use a team of agents for Egregore development. Adapt roles to the task.
-Assign independent areas in parallel and have one lead integrate and
-verify the playable path. Build the visuals alongside each feature.
-Include polished UI, ship art or combat effects as applicable in the
-same milestone. Judge the combined result in game from the first
-playable version. Only additional refinements can wait.
-Plan Egregore work in order of first use. Walk through a new player's
-choices and prioritize basic game feel and the working backend paths
-needed for each step before later activities.
+# OctoFox OS — active agent / developer contract
 
-**Owner decision, 19 December 2026 — playable features.** Deliver each
-gameplay change as a complete path from discovery through a real result
-and a safe return. Before enabling a new dependency, check a new profile
-and an existing save, missing equipment, no fuel or money, interrupted
-sessions, save failure, cancellation and retry where applicable. Keep
-previously earned progress and never duplicate a payment. Provide a
-reachable alternative without the missing prerequisite.
+**Owner decision, 22 December 2026.** Keep OctoFox OS free. Keep the existing Home entry, player identity, SDK and save locations for Ship Home. The OS obtains verified game files on demand through the [component launcher](docs/DEVELOPMENT.md#optional-ship-home-integration). Keep the game implementation, private server, game art sources, packages and Daily channel out of this repository. Do not copy them back from old branches or a release archive. Older records describe the historical combined distribution.
 
-Ship the whole path for all eligible players in the same delivery,
-including required API support, migrations and runtime configuration. Check
-the deployed path. Do not leave a feature waiting for a separate activation
-request. Preserve authentication, ownership, payment and gameplay checks.
-When a dependency fails, explain the next action and allow a safe retry.
-Keep the existing working route until its replacement is usable.
-
-Record every temporary solution, its location, linked issue,
-replacement condition and removal test in the
-[temporary solutions register](docs/EGREGORE_ROADMAP_RU.md#временные-решения).
-Update it when replacing or removing the workaround.
-
-**Owner decision, 19 December 2026 — living roadmap.** Before each batch,
-check [the project queue](docs/ROADMAP.md), [issue decisions](docs/ISSUES_RU.md)
-and [branch audit](docs/BRANCHES_RU.md). For Egregore start with
-[the game roadmap](docs/EGREGORE_ROADMAP_RU.md). Keep it at milestone
-level. Derive the tasks for the selected milestone from current issue
-bodies, comments, [decisions](docs/EGREGORE_DECISIONS_RU.md) and code
-when starting that milestone. Use
-`python3 tools/check-roadmap.py` when checking for tracker changes. Read
-changed issues and comments before resolving overlaps. Keep the relevant
-task current as work progresses. Record the date, decision, evidence,
-remaining work and next acceptance step in the same batch. Distinguish code
-in main, delivery, live service and device verification. Keep hands-on
-checks in [the separate queue](docs/EGREGORE_DEFERRED_CHECKS_RU.md).
-Preserve a rollback point before edits. Get explicit owner agreement before
-changing approved work, including indirectly through shared components and
-any part of Start. Keep existing UI and navigation outside that agreement.
-
-**Owner decision, 20 December 2026 — Egregore.** A change to approved
-gameplay or UI explicitly specified by the owner in a new issue already
-has that agreement, including for Start. Do not ask again for that change.
-For additional effects on approved work, isolate them or explain them and
-wait for explicit agreement. Follow the [Persistent guide](docs/EGREGORE_PERSISTENT_RU.md)
-when planning long tasks, before changing shared components, at each major
-milestone and after context compaction. Keep checks focused on the changes
-and the paths they can affect. Stop once the question is answered. Resume
-from recorded results after compaction and continue useful work.
-
-For time-limited Egregore sessions, [plan backwards from the deadline](docs/EGREGORE_PERSISTENT_RU.md#как-закончить-к-сроку).
-Allow time to integrate, build, verify the affected paths and report.
-Finish early at a release-ready point if the next useful change cannot
-fit. Release readiness alone does not authorize publishing.
-
-For [Egregore development reports](docs/EGREGORE_PERSISTENT_RU.md#что-показать-владельцу),
-provide a short change list and selected in-game screenshots. Even if an
-issue asks for video, use clips only for animations or effects that are
-better judged in motion. Keep technical notes in the roadmap.
-
-Use creative judgment for small additions that serve the assigned task
-and preserve approved decisions. Report discretionary gameplay choices.
-The lead should experience the changed sequence as a player would. Keep
-controls, terminology, visuals, audio and game state consistent across
-transitions. Make the next action, its outcome and the way back clear.
-When blocked, explain the next feasible step at the point of interaction.
-See [initiative and scope](docs/EGREGORE_PERSISTENT_RU.md#инициатива-и-целостность-игры).
-
-**Owner decision, 18 December 2026, standalone Egregore.** After each
-tested batch of Egregore changes on main, install the updated standalone
-Armada build on the owner's Odin 2 for hands-on testing. Use the existing
-Egregore shortcut and launcher, preserve sign-in and saves, keep a rollback
-copy and verify the installed files. Leave the player in control of launch.
-If the device is unreachable or a session is active, stage what you can
-and report the pending switch. This ongoing request applies to Odin 2 only.
-
-Only publish a Daily when the owner explicitly requests a release. Keep
-the shared build number and signed feed unchanged for local Odin tests.
-Do not enqueue public packages during routine development. On release,
-include a current gameplay screenshot and short player notes covering the
-batch, push the tested source and use the explicit --publish option of
-`experiences/egregore-linux/updates/package-daily.sh`. Verify the public
-signed index and fast-forward to its commit. See
-[Daily delivery](experiences/egregore-linux/windows/README.md#signed-daily-channel).
-Keep legacy launcher identifiers. OS releases, OS OTA and Crates are separate.
+Before work, read [the current plan](docs/ROADMAP.md), [tracker review](docs/ISSUES_RU.md) and [branch audit](docs/BRANCHES_RU.md). Check tracker changes with `python3 tools/check-roadmap.py`. Preserve a rollback before changes. Confirm changes to approved behavior including indirect effects on shared components and Start with the owner. Never force-push shared history.
 
 **Alpha 8 delivery, 15 November 2026:** public `v0.1.0-alpha.8`, Software
 **49**, source `2da283bd`, is installed through public OTA on Odin and Flip.
@@ -120,8 +32,6 @@ and retained personal state. This supersedes separate-branch/no-merge and
 separate-manual-Backend-login directions for this task. No release or device
 acceptance is claimed by source implementation alone.
 
-# OctoFox OS — active agent / developer contract
-
 **Header entry delivery, 15 November 2026:** private Software **48** is installed
 on both Odin and Flip, retaining the current Software 47 Bazaar behaviour. The
 upper saucer launches Ship Home; footer notifications remain. Actual entry,
@@ -131,89 +41,6 @@ Odin microSD staging cleanup (`OctoFox/ship-header-20261115`) was still blocked
 on writeback at final check; a scoped cleanup process remains. Do not reboot or
 interrupt the owner’s running Bazaar to clean it. Flip cleanup completed.
 [Evidence](docs/evidence/2026-11-15-ship-header/README.md).
-
-**Header entry correction, 15 November 2026:** the owner requires the saucer
-entry in the upper header on both handhelds, replacing the upper bell. Integrate
-the Ship Home shell entry with the currently installed Software 47 Bazaar shell;
-preserve the footer inbox, Bazaar worlds and each device’s state. Earlier Apps-only
-delivery is incomplete for this requirement. Validate the actual header launch.
-
-**Warm ship handheld delivery, 14 November 2026 (latest):** the owner resumed
-handheld deployment, superseding the pause below. Standalone preview
-`34aa5da8b7518ad3` is installed on Odin and Flip. Use Vulkan Mobile for this
-experience: the current Compatibility path produced camera-dependent black
-patches on Odin; Mobile rendered the tested views correctly on both devices.
-Apps launch, own avatar, walk, pilot seat/look/stand and Save and exit were checked
-with remote keyboard/pointer. Shell/Bazaar builds and profiles are preserved.
-[Device evidence and remaining limits](docs/evidence/2026-11-14-ship-warm-devices/README.md).
-
-**Owner warm interior / device pause, 14 November 2026 (latest):** smooth the
-still angular/grey ship, make it warmer and cozier, and include futuristic lamps.
-**Do not access either handheld**; this supersedes the earlier availability below.
-The new warm interior/fixture pass is host-only. Preserve the compact saucer,
-first-person pilot, common SDK motion and the other conversation's Bazaar work.
-[Current evidence](docs/evidence/2026-11-14-ship-warm/README.md).
-
-**Pilot / SDK checkpoint, 14 November 2026:** Ship Home preview
-`c941fe3279ae760e` is installed on Odin and Flip. Panoramic cockpit, first-person
-seat and common SDK idle/walk/run (`c45675a5`) passed host/ARM checks and real
-Apps launch / save-exit with remote input. Existing Bazaar shells are retained;
-use Apps for entry. Home/minimize/return and physical-pad acceptance remain open.
-No kernel changes, release or OTA. [Evidence](docs/evidence/2026-11-14-ship-pilot/README.md).
-
-**Owner cockpit/pilot correction, 14 November 2026 (latest):** remove the
-partitions and rails beside the cockpit; technical equipment belongs below the
-deck. Restore a panoramic bow canopy. Replace pillowy panel forms with sharper
-metal structure and an Elite Dangerous-inspired pilot station. Sitting must
-switch to first-person view; standing restores third person. The owner has now
-made **both handhelds available again**, superseding the no-device boundary below.
-Verify the standalone ship preview without replacing the current Bazaar build.
-
-**Owner compact saucer correction, 14 November 2026 (latest):** the Orbit
-restyle is still too spacious and rectangular. Build the rooms inside one curved
-saucer hull, reduce wasted floor area and window size, use shaped glazing, and
-replace the wide control desk with an enclosing single-seat cockpit. Keep the
-cozy Orbit palette, third-person play and all room purposes. No handheld access
-or Bazaar changes. This supersedes the earlier floor-to-ceiling panorama target.
-
-**Compact saucer checkpoint, 14 November 2026:** curved hull and clipped room
-footprints replace the rectangular plan; a single-seat cockpit replaces the wide
-helm. All starter placements, four physical hatch routes, hull/seat collisions,
-camera and persistence checks pass. Previous preview layouts remain in `homes/`;
-new arrangements use `homes/saucer-v2/`. No device access. See
-[current evidence](docs/evidence/2026-11-14-ship-compact/README.md).
-
-**Owner Ship Home redesign, 14 November 2026 (latest):** the first layout was
-rejected as a low-poly house in space. Redesign the actual interior as a cozy
-spacecraft; add a pilot console at the panoramic window. Partly derive the visual
-language from `assets/profile-scenes/orbit.png`: light curved hull, brass bands,
-blue inset lighting, amber instruments and a ringed planet. Keep this a separate
-third-person application. No handheld access or Bazaar changes.
-
-**Ship redesign checkpoint, 14 November 2026:** Orbit-inspired pressure hull,
-panoramic helm, ringed planet and fitted rooms are implemented in the development
-branch. Godot geometry/physics/storage checks and seven engine captures passed.
-Flight and functional room integrations remain unfinished. No device access.
-[Current design evidence](docs/evidence/2026-11-14-ship-redesign/README.md).
-
-**Owner ship-home, 14 November 2026 (latest):** build a separate third-person
-cozy retrofuturist ship game, entered via a ship icon replacing the upper bell.
-Keep the footer inbox. Large windows overlook space. Reuse the shared avatar and
-existing external-app lifecycle; save decoration layouts per profile. Work in
-this isolated branch; Bazaar/economy belongs to the other conversation.
-**Do not access, install or test on either handheld: the owner is testing Bazaar.**
-Validate on the development host only. First playable slice: rooms, movement,
-camera, shared avatar, furniture placement/save/reload, header entry. Crafting
-and real reward/wardrobe integration must not fabricate ownership or success.
-
-
-**Ship Home development checkpoint, 14 November 2026:** separate first playable
-project at `experiences/ship-home`, isolated branch `codex/ship-home-20261114`.
-Shared avatar, walking/camera, furniture persistence and the upper ship entry are
-implemented; crafting, wardrobe actions and owned reward displays remain targets.
-No device access, release, OTA or Bazaar merge. See
-[development evidence](docs/evidence/2026-11-14-ship-home/README.md) before making
-installation or performance claims.
 
 **Owner personal starting grounds, 14 November (latest):** a personal Bazaar is
 one empty square, expanded later with paid shops, stalls, training arenas and

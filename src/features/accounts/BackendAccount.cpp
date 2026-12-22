@@ -35,9 +35,6 @@ QString randomSecret() {
 }
 bool token(const QString& value) {return QRegularExpression("^[A-Za-z0-9_-]{43}$").match(value).hasMatch();}
 bool uuid(const QString& value) {return !QUuid(value).isNull()&&value.size()==36;}
-QString pilotSubject(const QString& subject) {
-    return QString::fromLatin1(QCryptographicHash::hash(subject.toUtf8(),QCryptographicHash::Sha256).toHex());
-}
 bool vaultRunning() {
 #ifdef Q_OS_LINUX
     auto* bus=QDBusConnection::sessionBus().interface();
@@ -321,43 +318,6 @@ void BackendAccount::restoreCachedProfile() {
     if(!name.isEmpty()&&name.size()<=256)profileName_=name;
     adoptProgression(profileSnapshot_["progression"].toObject(),true);
 }
-void BackendAccount::markLocalPilot(bool ready) {
-    if(restoreLocalPilot && owner_=="egregore-linux-v1")
-        profileSnapshot_["pilotSubject"]=ready ? pilotSubject(subject_) : QString();
-}
-void BackendAccount::blockLocalPilot() {
-    if(!restoreLocalPilot || owner_!="egregore-linux-v1" || profileSnapshot_.isEmpty())return;
-    markLocalPilot(false);
-    saveCommerce();
-}
-bool BackendAccount::offerLocalPilot() {
-    // Only a temporary failure while restoring a securely stored session can
-    // reach here. A profile file alone, a failed login or a signed-out account
-    // cannot select a save. Never replace a pilot that has already boarded.
-    if(!restoreLocalPilot || owner_!="egregore-linux-v1" || profileReady_ || logoutPending_ ||
-       refresh_.isEmpty() || avatarIntent_)return false;
-    const auto id=cachedIdentity_["player_id"].toString();
-    const auto subject=cachedIdentity_["fluxer_subject"].toString();
-    if(!uuid(id) || subject.isEmpty() || profileSnapshot_["player_id"]!=id ||
-       (!player_.isEmpty() && (player_!=id || subject_!=subject)))return false;
-    const auto name=profileSnapshot_["display_name"].toString().trimmed();
-    const auto avatar=profileSnapshot_.value("avatar");
-    if(name.isEmpty() || name.size()>256 || (!avatar.isObject() && !avatar.isNull()))return false;
-    if(avatar.isObject() && avatar.toObject()["appearance"].toObject().isEmpty())return false;
-    if(profileSnapshot_.contains("pilotSubject")) {
-        if(profileSnapshot_["pilotSubject"]!=pilotSubject(subject))return false;
-    } else {
-        // Older builds cached the verified UUID, name and avatar, but no setup
-        // flags. Do not board a partially created legacy pilot.
-        if(avatar.isNull() || name=="Fox-"+QString(id).remove('-').left(12))return false;
-    }
-    if(!restoreLocalPilot({{"player_id",id},{"display_name",name},{"avatar",avatar}}))return false;
-    // Cancel retry timers and invalidate outstanding replies. Keep the vault
-    // intact, including the exact recovery proof for a lost refresh response.
-    reset();
-    state("offline",{});
-    return true;
-}
 void BackendAccount::cancel(){reset();restoreCachedProfile();state("signed_out","Sign-in cancelled. You can continue offline.");}
 void BackendAccount::fail(const QString& message){reset();restoreCachedProfile();state("error",message);}
 void BackendAccount::begin() {
@@ -513,7 +473,6 @@ void BackendAccount::tokens(const QJsonObject& result) {
     if(!uuid(result["player_id"].toString())||!uuid(result["session_id"].toString())||!token(result["access_token"].toString())||!token(result["refresh_token"].toString())
         ||!QRegularExpression("^[0-9]{1,32}$").match(subject).hasMatch()||!expires.isValid()||expires<=QDateTime::currentDateTimeUtc()
         ||(!socialSubject_.isEmpty()&&subject!=socialSubject_)){
-        if(!refreshProof_.isEmpty())blockLocalPilot();
         autoPaused_=true;fail("Account verification failed. Sign in again with your Social account.");return;
     }
     const auto player=result["player_id"].toString();const auto epoch=epoch_;
@@ -562,11 +521,9 @@ void BackendAccount::refresh() {
         if(!ok){retryRefresh("Could not update secure storage. Retrying automatically…");return;}
         request("POST","/v1/auth/refresh",{{"refresh_token",QString::fromLatin1(credential)},{"recovery_proof",QString::fromLatin1(proof)}},[this](int status,QJsonObject result){
             if(status==0||status==408||status==429||status>=500){
-                if(player_.isEmpty() && offerLocalPilot())return;
                 retryRefresh("Connection interrupted. Reconnecting automatically…");return;
             }
             if(status!=200){
-                blockLocalPilot();
                 fail(socialCredential&&!socialSubject_.isEmpty()?"Reconnect to Fluxer to restore your OctoFox OS profile.":"Session could not be restored. Sign in again.");
                 return;
             }
@@ -582,7 +539,6 @@ void BackendAccount::retryRefresh(const QString& message) {
     state("reconnecting",message);refreshTimer_.start(delay);
 }
 void BackendAccount::logout() {
-    blockLocalPilot();
     autoPaused_=true;socialRetry_.stop();
     refreshTimer_.stop();state("signing_out","Signing out…");
     request("DELETE","/v1/auth/sessions/"+session_,{},[this](int status,QJsonObject){
@@ -635,7 +591,7 @@ void BackendAccount::syncPublicAvatar() {
     const auto recipe=publicAvatar_;avatarBusy_=true;
     request("PUT","/v1/me/profile/avatar",{{"avatar",recipe}},[this,recipe](int status,QJsonObject profile){
         avatarBusy_=false;
-        if(status==200){publishedAvatar_=recipe;needsAvatar_=false;profileRevision_=profile["revision"].toString();profileSnapshot_["avatar"]=recipe;markLocalPilot(!needsName_);saveCommerce();emit changed();syncPublicAvatar();}
+        if(status==200){publishedAvatar_=recipe;needsAvatar_=false;profileRevision_=profile["revision"].toString();profileSnapshot_["avatar"]=recipe;saveCommerce();emit changed();syncPublicAvatar();}
         else {avatarRetry_.start(60000);emit changed();}
     },access_);
     if(avatarBusy_)emit changed();

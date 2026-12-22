@@ -7,12 +7,12 @@ remain in force. Distribution/image obligations need a separate review before re
 
 | Material | Existing record / terms |
 | --- | --- |
-| Egregore desktop voice | [Pinned distributions and hashes](experiences/egregore-linux/voice.lock.json) for LiveKit RTC, miniaudio, NumPy, protobuf, types-protobuf and aiofiles. The desktop bundles retain their wheel metadata and licence files alongside the libraries. |
-| Ship Home fishing fight | Adapted from DRG Software Solutions LLC’s [Tidewater CatchMinigame](https://github.com/dgreenheck/tidewater/blob/4811ba48d795197de5621985f404e765c0b7c0ef/src/game/CatchMinigame.js). The game includes the [MIT notice](experiences/ship-home/licenses/Tidewater.txt). |
+| Egregore desktop voice | The separate Egregore desktop package pins LiveKit RTC, miniaudio, NumPy, protobuf, types-protobuf and aiofiles. The desktop bundles retain their wheel metadata and licence files alongside the libraries. |
+| Ship Home fishing fight | Adapted from DRG Software Solutions LLC’s [Tidewater CatchMinigame](https://github.com/dgreenheck/tidewater/blob/4811ba48d795197de5621985f404e765c0b7c0ef/src/game/CatchMinigame.js). The game package includes the MIT notice in `licenses/Tidewater.txt`. |
 | Shared Trainer avatar pack | [Per-part sources, CC BY attribution and owner-supplied inputs](assets/avatar/README.md); art is separate from the code licence; remaining public redistribution records are explicit |
 | Avatar crop / bob hairstyles | Anime hair style 20 and 14 by only3dstock, CGTrader Royalty Free License (no AI); [exact sources and packaging boundary](assets/avatar/README.md) |
 | Crates example project screenshots | [Attribution, upstream sources and included notices](assets/crates/examples/README.md); MIT, GPL-3.0 and GPL-2.0-or-later as recorded per project; no project binaries included |
-| Nunito for Egregore shop counters | [SIL OFL 1.1](experiences/ship-home/licenses/Nunito-OFL.txt) · Latin and Cyrillic variable fonts from `@fontsource-variable/nunito` 5.3.1, unpacked from WOFF2 to TTF for Godot. |
+| Nunito for Egregore shop counters | SIL OFL 1.1 (game package, `licenses/Nunito-OFL.txt`) · Latin and Cyrillic variable fonts from `@fontsource-variable/nunito` 5.3.1, unpacked from WOFF2 to TTF for Godot. |
 | Fredoka, Chakra Petch, Bungee fonts | [Font provenance](assets/fonts/README.md); included SIL OFL 1.1 texts |
 | PokeAPI reference data | [BSD notice](data/licenses/PokeAPI.txt); names/design rights are separate |
 | Community gym-badge recreations | [Author, CC BY 3.0 and provenance](assets/badges/README.md); underlying designs are not cleared by attribution |

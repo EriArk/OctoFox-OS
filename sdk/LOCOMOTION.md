@@ -69,7 +69,7 @@ motion.advance(delta, motor.actual_speed, enabled, motor.crouched,
 ```
 
 Omitting the direction preserves forward playback. Set `motion.compact_stride`
-to true for the [Ship Home gait](../docs/evidence/2026-12-16-running/README.md).
+to true for the Ship Home gait.
 The local player and crew share the same timing. Forward running fits the
 foot path to leg length, with heel recovery, toe-off and a brief airborne
 phase. The arms and legs use the same clip clock. Forward speed and facing
@@ -110,12 +110,11 @@ and pass the result and `ledge_jump` request to the regular motor. This
 uses the existing bullet jump and its start signal. If the player cannot
 pay the cost, send `hold_grip` to parkour instead. On touchdown, resolve
 damage first, then try `motor.slide_landing(intent)` before the automatic
-roll when crouch is held. See [combination tests](../experiences/ship-home/tests/parkour_chains.gd).
+roll when crouch is held.
 
 For an SDK avatar, sample the running cycle for `wall_run` and the airborne
 cycle for `vault`, `hang` and `mantle`. Apply `Parkour.pose` after behavior
-and before garment correctives. See the [walker](../experiences/ship-home/scripts/walker.gd)
-and [field tests](../experiences/ship-home/tests/parkour_field.gd).
+and before garment correctives.
 
 ## Floor contact, jumps and gestures
 
@@ -219,7 +218,7 @@ stance/flight phases for jogging and sprinting.
 
 For compact forward runs, the pelvis pitches back relative to the donor pose.
 Counter-rotation at each thigh preserves foot placement. The neck compensates
-part of the change to keep the gaze forward. See the [side views](../docs/evidence/2026-12-16-posture/README.md).
+part of the change to keep the gaze forward.
 
 The compact runner also steers the elbow and wrist along separate narrow
 lanes relative to the rig's leg length. The opposite foot sets the swing phase.
@@ -227,9 +226,8 @@ For seat transitions, call `avatar_transition.gd`'s `capture(model, motion)`
 before moving the anchor, fit the destination pose, then call `begin(entering, lying)`.
 The transition affects presentation only. The motor's optional `bullet_exit_speed`
 enables deceleration during a leap. Leaving it at zero preserves constant speed.
-[Motion samples](../docs/evidence/2026-12-16-movement/README.md).
 
-For [ground transitions](../docs/evidence/2026-12-16-transitions/README.md),
+For ground transitions,
 pass measured speed as the optional third argument to `behavior.advance`.
 The added braking and turn poses never steer the capsule. A ground sample
 uses `behavior.interact(motion, target, prop, true)` after foot contact.

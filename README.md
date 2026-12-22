@@ -139,7 +139,7 @@ A separate Rust simulation service is also being developed for a shared universe
 
 The wider plan includes shared exploration, discovery and settlement, professions, regional laws, multiplayer crews, ship upgrades, dynamic events and dangerous frontier worlds. The aim is to combine space adventure with the quieter pleasures of having a home, collecting things and meeting people.
 
-[Ship Home](experiences/ship-home/README.md) · [Egregore simulation](services/egregore-sim/README.md) · [World design](docs/SHIP_HOME_EGREGORE_DISCUSSION_RU.md) · [Exploration and settlement](docs/EGREGORE_FORMATIONS_EXPLORATION_RU.md)
+OctoFox OS remains free. Ship Home stays in the Home menu. New OS builds [download the game on demand](docs/DEVELOPMENT.md#optional-ship-home-integration) and can reuse previously downloaded files. The new download channel is being prepared. Existing Alpha installations keep their bundled version.
 
 ## Bazaar, Sparks and a shared economy
 
@@ -234,7 +234,7 @@ For the current implementation and acceptance boundaries, use the dated records 
 
 ## For developers and testers
 
-OctoFox is built around a C++20 / Qt Quick shell, Linux runtime and session integration, Godot experiences, a Python/FastAPI backend with PostgreSQL, and a Rust Egregore simulation service.
+OctoFox OS includes a C++20 / Qt Quick shell, Linux runtime and session integration, and an SDK for applications and games.
 
 - [Build and run from source](docs/DEVELOPMENT.md)
 - [Product architecture (RU)](docs/PRODUCT_ARCHITECTURE_RU.md) and [product specification](docs/PRODUCT_SPEC.md)

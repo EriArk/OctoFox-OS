@@ -30,6 +30,8 @@ bool LaunchPresentation::visible() const {
 QVariantMap LaunchPresentation::state() const {
     QString id,stage,title,art;
     const QString application = apps_.openingTitle();
+    if (apps_.preparingContent())
+        return {{"visible",visible()},{"title",application},{"stage",apps_.contentStage()},{"cancellable",true}};
     if (!application.isEmpty())
         return {{"visible",visible()},{"title",application},{"stage","Opening application…"},{"cancellable",false}};
     if (waitingForWindow_ && lifecycle_.state()=="running") {
@@ -50,6 +52,7 @@ QVariantMap LaunchPresentation::state() const {
         {"stage",stage},{"cancellable",!preparation_.cancelling()&&lifecycle_.state()!="stopping"}};
 }
 void LaunchPresentation::cancel() {
+    if(apps_.preparingContent()){apps_.cancelContent();return;}
     if(!visible()||!apps_.openingTitle().isEmpty())return;
     if(waitingForWindow_){lifecycle_.cancel();return;}
     preparation_.cancel();lifecycle_.cancelOpening();

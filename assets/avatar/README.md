@@ -21,8 +21,7 @@ SciPy and Pillow. Run the face, eye and collection checks documented in
 [the SDK](../../sdk/AVATAR.md). For each cut run the Godot
 `tests/garment_motion.gd` check with its resolved descriptor and
 `--valance`, then repeat with `--cpu`. Regenerate the two icons with
-`tools/avatar/render_clothing.gd` and the ship atlas with
-`package_ship_garments.wardrobe_icons()`.
+`tools/avatar/render_clothing.gd`. The game builds its own ship atlas separately.
 
 ## Wardrobe revision 16
 

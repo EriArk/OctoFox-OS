@@ -13,7 +13,6 @@ want to compare changes to the baked resources before replacing them.
 ```sh
 godot --headless --path sdk/godot --script ../tools/chubriki/build.gd
 godot --headless --path sdk/godot --script tests/chubriki.gd
-godot --headless --path sdk/godot --script tests/lumi.gd
 ```
 
 - Give each person a permanent, namespaced key. Use a work post or an actual
@@ -30,13 +29,4 @@ godot --headless --path sdk/godot --script tests/lumi.gd
   tray with the two carry clips. Visibility is driven by the delivery route.
   Use `speak` at the beginning of a conversation.
 - Sync the runtime folder to standalone Bazaar along with checksums and the
-  source commit in its SDK manifest. Ship Home imports the SDK with
-  `sync_sdk.py` and packs the plaza from its pinned Crates revision.
-
-## Lumi
-
-Lumi use a separate rig. `lumi/citizen.gd` takes a lineage, trade, permanent
-seed and optional component indices in `configure`. The legal ranges live in
-`lumi/pattern.gd`. Use `dress` for changing jobs. It keeps the face, updates
-the outfit and changes the tool and hand targets together. The harbour keeps
-its existing names, jobs and access conditions.
+  source commit in its SDK manifest.

@@ -60,22 +60,29 @@ def catalogue(Gio):
             description=app.get_description() or '', icon=icon_name or '',
             newWindow='new-window' in (app.list_actions() or []),
             startupClass=app.get_startup_wm_class() or '',gameId=steam_game_id(app)))
-    # The Home button always resolves against the active, rollback-safe Software tree.
-    ship = Path(__file__).resolve().parents[1] / 'ship-home'
+    # Keep an existing install usable. A fresh OS registers the same Home
+    # destination with a small local launcher and no bundled game payload.
     ship_id = 'art.abysstail.octofox.ship-home.desktop'
+    legacy = Path(__file__).resolve().parents[1]/'ship-home'
     installed = result.get(ship_id)
-    if (ship/'ship-home').is_file() and not (installed and installed[0].get_boolean('X-OctoFox-Ship-Development')):
+    bundled = (legacy/'ship-home').is_file() and (legacy/'launch.py').is_file()
+    developer = installed and installed[0].get_boolean('X-OctoFox-Ship-Development')
+    helper = Path(__file__).resolve().with_name('optional_app.py')
+    managed = not installed and not bundled and helper.is_file()
+    if (bundled and not developer) or managed:
         from gi.repository import GLib
         entry = GLib.KeyFile()
         entry.set_string('Desktop Entry', 'Type', 'Application')
         entry.set_string('Desktop Entry', 'Name', 'OctoFox Ship Home')
-        launcher = str(ship/'launch.py')
+        launcher = str(helper if managed else legacy/'launch.py')
         quoted = ''.join(chr(92) + ch if ch in ('"', chr(92), '$', chr(96)) else ch for ch in launcher)
-        entry.set_string('Desktop Entry', 'Exec', '/usr/bin/python3 "' + quoted.replace('%', '%%') + '"')
+        prefix = '/usr/bin/python3 -I -B ' if managed else '/usr/bin/python3 '
+        command = prefix + '"' + quoted.replace('%', '%%') + '"' + (' launch' if managed else '')
+        entry.set_string('Desktop Entry', 'Exec', command)
         app = Gio.DesktopAppInfo.new_from_keyfile(entry)
         if app:
             result[ship_id] = (app, dict(id=ship_id, name=app.get_name(), description='Your personal ship',
-                icon='applications-games', newWindow=False, startupClass='', gameId=''))
+                icon='applications-games', newWindow=False, startupClass='', gameId='', downloadable=managed))
     return result
 
 
@@ -484,6 +491,9 @@ class Service:
                 uris = [uri]
             elif op=='launch' and app_id in self.sessions: self.activate(app_id); return
             if app_id not in self.apps: raise ValueError('This application is no longer installed.')
+            if (op == 'launch' and app_id == 'art.abysstail.octofox.ship-home.desktop' and
+                    bool(self.apps[app_id][1].get('downloadable')) != (message.get('prepared') is True)):
+                raise ValueError('The Ship Home installation changed. Open it again to continue.')
             if self.apps[app_id][1].get('gameId'):
                 raise ValueError('Open this game through OctoFox OS game controls.')
             self.acquire()
