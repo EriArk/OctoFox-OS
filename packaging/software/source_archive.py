@@ -23,6 +23,10 @@ MODEL_SUFFIXES = {'.blend', '.blend1', '.fbx', '.glb', '.gltf', '.obj', '.bin'}
 SEPARATE_SOURCES = (
     'experiences/ship-home', 'experiences/egregore-linux', 'services/egregore-sim',
     'services/backend/trainer_backend', 'services/backend/deploy', 'services/backend/tests',
+    'services/backend/.dockerignore', 'services/backend/.gitattributes', 'services/backend/.gitignore',
+    'services/backend/dockerfile', 'services/backend/pyproject.toml',
+    'services/backend/runtime-lock.txt', 'services/backend/test-lock.txt',
+    'docs/ship_flight_controls_and_docking_ru.md', 'docs/elite_dangerous_research_ru.md',
     'sdk/fauna.md', 'sdk/godot/comms', 'sdk/godot/fauna', 'sdk/godot/lumi', 'sdk/tools/fauna',
     'sdk/godot/character_combat.gd', 'sdk/godot/air_seal.gd', 'sdk/godot/tests/fauna.gd',
     'sdk/godot/tests/lumi.gd', 'sdk/godot/items/pressure_outfit.gd', 'sdk/godot/items/pressure_suit.gd',
@@ -45,6 +49,8 @@ def safe_name(name, directory=False):
     path = '/' + name.casefold() + '/'
     filename = path.rstrip('/').split('/')[-1]
     if (any('/' + root + '/' in path for root in SEPARATE_SOURCES) or
+            re.search(r'/docs/(?:egregore_|ship_home_egregore_|evidence/(?:egregore-|[^/]*-daily[0-9]))', path) or
+            ('/docs/evidence/2026-12-13-park-flight/' in path and filename.endswith(('.gd','.gd.uid'))) or
             (filename.startswith('egregore-') and filename.endswith(('.exe', '.tar.gz', '.zip'))) or
             path.endswith(('/ship-home/launch.py/', '/ship-home/ship-home/'))):
         raise ValueError('Separate project in OS source archive: ' + name)

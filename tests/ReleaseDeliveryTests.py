@@ -178,7 +178,9 @@ class ReleaseDeliveryTests(unittest.TestCase):
         tar(source, entries, revision)
         sources.check(source, revision)
         for name in ('experiences/egregore-linux/updates/testing.json', 'bundle/Egregore-Linux-x86_64.tar.gz',
-                     'private/ship-home/launch.py', 'private/ship-home/ship-home', 'experiences/ship-home/game.gd', 'experiences/egregore-linux/updates/launcher.cpp',
+                     'private/ship-home/launch.py', 'private/ship-home/ship-home', 'experiences/ship-home/game.gd',
+                     'docs/evidence/2026-12-13-park-flight/flight.gd', 'docs/evidence/2026-12-19-daily55/read55.gd',
+                     'docs/EGREGORE_ROADMAP_RU.md', 'services/backend/Dockerfile', 'experiences/egregore-linux/updates/launcher.cpp',
                      'extra/services/Egregore-Sim/src/main.rs', 'services/backend/trainer_backend/app.py',
                      'sdk/godot/character_combat.gd', 'sdk/godot/fauna/animal.gd', 'bundle/ship-home.pck'):
             with self.subTest(name=name):

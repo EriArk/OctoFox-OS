@@ -148,3 +148,17 @@ Egregore-*.tar.gz
 Egregore-*.zip
 **/ship-home/ship-home
 **/ship-home/launch.py
+/docs/EGREGORE_*.md
+/docs/SHIP_HOME_EGREGORE_*.md
+/docs/SHIP_FLIGHT_CONTROLS_AND_DOCKING_RU.md
+/docs/ELITE_DANGEROUS_RESEARCH_RU.md
+/docs/evidence/egregore-*/
+/docs/evidence/*-daily[0-9]*/
+/docs/evidence/2026-12-13-park-flight/*.gd*
+/services/backend/.dockerignore
+/services/backend/.gitattributes
+/services/backend/.gitignore
+/services/backend/Dockerfile
+/services/backend/pyproject.toml
+/services/backend/runtime-lock.txt
+/services/backend/test-lock.txt
