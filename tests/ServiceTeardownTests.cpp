@@ -79,18 +79,27 @@ private slots:
         QCOMPARE(events,before);
         QCOMPARE(finished,1);
     }
+    void processDestructionDoesNotRunRuntimeCallbacks_data() {
+        QTest::addColumn<bool>("waitForOutput");
+        QTest::newRow("immediate") << false;
+        QTest::newRow("running") << true;
+    }
     void processDestructionDoesNotRunRuntimeCallbacks() {
+        QFETCH(bool,waitForOutput);
+        QTest::failOnWarning(QRegularExpression("^QProcess: Destroyed while process"));
+        int starts=0,outputs=0,finished=0;
         auto process=std::make_unique<ProcessService>();
-        int outputs=0,finished=0;
+        connect(process.get(),&ProcessService::started,this,[&]{++starts;});
         connect(process.get(),&ProcessService::runtimeOutput,this,[&]{++outputs;});
         connect(process.get(),&ProcessService::finished,this,[&]{++finished;});
         ProcessCommand command{QCoreApplication::applicationFilePath(),{"--helper"}};
         command.runtimeControls={{"achievements",true}};
         QVERIFY(process->start(command));
-        QTRY_VERIFY(outputs>0);
-        const int before=outputs;
+        if(waitForOutput)QTRY_VERIFY(outputs>0);
+        const int startsBefore=starts,outputsBefore=outputs;
         process.reset();
-        QCOMPARE(outputs,before);
+        QCOMPARE(starts,startsBefore);
+        QCOMPARE(outputs,outputsBefore);
         QCOMPARE(finished,0);
     }
 };

@@ -102,6 +102,10 @@ while media/platform tests have their own environment requirements. Host checks
 do not establish handheld GPU, physical input, microphone or internet acceptance.
 Never point automated tests at personal game saves or the normal data directory.
 
+For `ProcessService` changes, run both `service_teardown` and `process`. The first
+checks shutdown during launch and with a running child. The second covers normal
+exit, save finalization and return to the shell.
+
 GitHub Actions is disabled by owner decision. There are no automatic or manual
 Actions workflows to run. Use local/native checks and record their exact scope.
 Documentation-only changes need content/link/diff checks, not emulator tests.
