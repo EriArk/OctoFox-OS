@@ -33,6 +33,10 @@ ProcessService::~ProcessService() {
     if (cancelled_) *cancelled_ = true;
     if (settingsCancelled_) *settingsCancelled_ = true;
     thread_.quit(); thread_.wait();
+    if (process_.state() != QProcess::NotRunning) {
+        process_.kill();
+        process_.waitForFinished(killTimer_.interval());
+    }
 }
 bool ProcessService::start(const ProcessCommand& command) {
     // Runtime bundles choose the exact executable during cancellable validation.

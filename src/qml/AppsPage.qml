@@ -3,7 +3,21 @@ import QtQuick
 Item {
     id: root
     required property var flow
+    required property var dashboard
     property bool active: false
+    Binding {
+        target: root.flow
+        property: "desktopFolders"
+        value: {
+            if (!Theme.desktopProfile || !root.active) return []
+            const items = root.dashboard.desktopLayout
+            return items.filter(item => item.id.startsWith("folder:")).map(folder => ({
+                id: folder.id, name: folder.title, icon: "folder", folder: true,
+                members: items.filter(item => item.folder === folder.id && item.id.startsWith("app:"))
+                              .map(item => item.id.substring(4))
+            })).filter(folder => folder.members.length > 0)
+        }
+    }
     Text {
         id: notice
         x: 12; y: 0; width: parent.width - 24

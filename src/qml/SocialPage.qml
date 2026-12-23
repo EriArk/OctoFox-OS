@@ -64,7 +64,10 @@ FocusScope {
         }
     }
     Item {
-        anchors { top: heading.bottom; bottom: parent.bottom; left: parent.left; right: parent.right }
+        width: Theme.desktopLayout ? Math.min(770,parent.width) : parent.width
+        height: Theme.desktopLayout ? Math.min(360,parent.height-heading.height) : parent.height-heading.height
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: heading.height + (parent.height-heading.height-height)/2
         visible: root.lobbySignIn || (!root.connected && root.faceIndex !== 3 && root.faceIndex !== 4)
         Rectangle { anchors.fill: parent; color: Theme.surfaceColor("#edf2e4") }
         Rectangle { width: parent.width * 0.36; height: parent.height; color: Theme.surfaceColor("#d3e5dd"); border.color: Theme.surfaceColor("#b0c6b9") }

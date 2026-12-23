@@ -31,8 +31,8 @@ Item {
     ListView {
         id: collections
         objectName: "series-grid"
-        x: 30; y: 24; width: parent.width - 60; height: Math.min(width / 6 - 22, root.height * 0.24) + 44
-        readonly property real cell: width / 6
+        x: 30; y: 24; width: parent.width - 60; height: Math.min(cell - 22, root.height * 0.24) + 44
+        readonly property real cell: Theme.desktopLayout ? Math.min(162,width / 6) : width / 6
         orientation: ListView.Horizontal; clip: true; boundsBehavior: Flickable.StopAtBounds
         model: root.collectionRows; currentIndex: shell.gamesCollectionIndex
         keyNavigationEnabled: false
@@ -160,7 +160,7 @@ Item {
     GridView {
         id: platforms
         objectName: "games-platforms"
-        x: 30; y: divider.y + 29; width: parent.width - 60; height: parent.height - y - 18
+        x: 30; y: divider.y + 29; width: parent.width - 60; height: Theme.desktopLayout ? Math.min(252,parent.height-y-18) : parent.height-y-18
         readonly property real coverAspect: 3 / 4
         readonly property real coverGap: 6
         readonly property int columns: Math.max(1, Math.round(width / ((height - 12) * coverAspect + coverGap)))

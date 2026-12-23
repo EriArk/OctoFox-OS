@@ -537,6 +537,7 @@ qt_add_qml_module(traineros
         src/qml/HomeCardBackdrop.qml src/qml/HomeScreensCollage.qml src/qml/HomeMetadataChips.qml src/qml/HomeConnectionMarks.qml
         src/qml/Panel.qml
         src/qml/ChassisFrame.qml
+        src/qml/ChassisHandle.qml
         src/qml/ChassisTopRim.qml
         src/qml/PageHeader.qml
         src/qml/ShellBackgroundPattern.qml
@@ -554,6 +555,8 @@ qt_add_qml_module(traineros
         src/adapters/generic/GenericExperienceViews.qml
         src/qml/ExperienceHost.qml
         src/qml/GenericExperiencePage.qml
+        src/qml/DesktopHome.qml
+        src/qml/DesktopHome.js
         src/qml/HomeDashboard.qml
         src/qml/HomeCompanionWidget.qml
         src/qml/HomeCompanionScene.qml
@@ -1133,6 +1136,8 @@ if(BUILD_TESTING)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
         TIMEOUT 30
     )
+    # This scenario exercises console Home and its controller hints. Apps covers Desktop Home.
+    set_property(TEST experience_qml_smoke APPEND PROPERTY ENVIRONMENT "OCTOFOX_DISPLAY_HINT=handheld")
     # Linked-save coverage spans 2/3/4 machines and five on-disk battery sizes;
     # Windows process probes make this aggregate longer than a single scenario.
     set_tests_properties(retroarch PROPERTIES TIMEOUT 120)

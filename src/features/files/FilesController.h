@@ -6,6 +6,7 @@ namespace trainer {
 class FilesController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantList rows READ rows NOTIFY rowsChanged)
+    Q_PROPERTY(bool desktopPlaces READ desktopPlaces WRITE setDesktopPlaces)
     Q_PROPERTY(QVariantList places READ places NOTIFY changed)
     Q_PROPERTY(QVariantList breadcrumbs READ breadcrumbs NOTIFY changed)
     Q_PROPERTY(QVariantList controls READ controls NOTIFY changed)
@@ -25,6 +26,10 @@ public:
     bool modal() const{return !dialog_.isEmpty();}
     bool menuOpen() const{return menuOpen_;}
     void configure(const QString& directory,const QString& owner);
+    bool desktopPlaces() const { return desktopPlaces_; }
+    void setDesktopPlaces(bool value);
+    Q_INVOKABLE void toggleSelection(int index);
+    Q_INVOKABLE void copyInto(int source, int directory);
     void enter();
     void leave();
     void dispatch(Action);
@@ -50,6 +55,8 @@ private:
     void persist();
     QStringList selectedUrls() const;
     void operation(QString op,QStringList sources,QString destination={});
+    void refreshPlaces();
+    bool desktopPlaces_=false;
     FilesService service_;
     QVariantList entries_,rows_,places_;
     void publishRows();

@@ -8,10 +8,12 @@ Item {
     // Overlap the first key's outer shadow where this lip merges into the title.
     x: Theme.brandWidth - 3; y: 0
     width: Theme.viewportWidth - x; height: Theme.topRimHeight
-    readonly property real rightContact: Theme.viewportWidth - 12 - x
+    property real endOfKeys: Theme.viewportWidth - 12
+    // Beyond the key bank the aperture supplies the continuous curved inner edge.
+    readonly property real rightContact: (Theme.desktopLayout ? endOfKeys : Theme.viewportWidth - 12) - x
     Rectangle {
         x: Theme.brandWidth - root.x; y: root.height
-        width: Theme.viewportWidth - 12 - Theme.brandWidth
+        width: root.rightContact - x
         height: 8
         gradient: Gradient {
             GradientStop { position: 0; color: Theme.surfaceColor("#b8101e1d") }

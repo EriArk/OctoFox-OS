@@ -300,6 +300,7 @@ public:
     QVariantMap passiveNotice() const;
     Q_INVOKABLE void dismissPassiveNotice();
     HomeDashboardController* dashboard(){return &dashboard_;}
+    Q_INVOKABLE void launchDesktopGame(const QString& id);
     Q_INVOKABLE void activateDashboard(const QString& key);
     Q_INVOKABLE void editHomeWidget();
     void setLiveGame(const QVariantMap& game);

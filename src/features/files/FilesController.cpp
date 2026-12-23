@@ -41,7 +41,48 @@ void FilesController::configure(const QString& directory,const QString& owner){
     publishRows();Q_EMIT changed();
 }
 void FilesController::persist(){if(preferences_.isEmpty())return;QSaveFile file(preferences_);if(file.open(QIODevice::WriteOnly)){file.write(QJsonDocument(QJsonObject{{"version",1},{"url",url_},{"grid",grid_},{"hidden",hidden_}}).toJson());file.commit();}}
-void FilesController::enter(){places_=service_.places();if(url_.isEmpty())navigate(QUrl::fromLocalFile(QDir::homePath()).toString());else if(entries_.isEmpty())service_.list(url_);Q_EMIT changed();}
+void FilesController::refreshPlaces() {
+    const auto previous=places_.value(placeIndex_).toMap().value("url");
+    places_=service_.places();
+    if(desktopPlaces_) {
+        QVariantList favorites,drives,system;
+        for(auto value:places_) {
+            auto row=value.toMap();
+            const auto path=QUrl(row["url"].toString()).toLocalFile();
+            const auto icon=row["icon"].toString();
+            if(path.startsWith("/run/") && !path.startsWith("/run/media/"))continue;
+            const bool mount=icon.startsWith("drive-") || icon=="network-server";
+            const bool internal=mount && (path=="/" || path.startsWith("/usr") || path=="/home");
+            row["section"]=internal?"System":mount?"Drives":"Places";
+            (internal?system:mount?drives:favorites).append(row);
+        }
+        places_=favorites+drives+system;
+    }
+    placeIndex_=0;
+    for(int i=0;i<places_.size();++i)if(places_[i].toMap()["url"]==previous)placeIndex_=i;
+}
+void FilesController::setDesktopPlaces(bool value) {
+    if(desktopPlaces_==value)return;
+    desktopPlaces_=value;
+    if(!places_.isEmpty()){refreshPlaces();Q_EMIT changed();}
+}
+void FilesController::toggleSelection(int index) {
+    if(index<0 || index>=rows_.size() || modal())return;
+    const auto url=rows_.at(index).toMap().value("url").toString();
+    if(!selected_.remove(url))selected_.insert(url);
+    select(index);publishRows();Q_EMIT changed();
+}
+void FilesController::copyInto(int source,int directory) {
+    if(modal() || source<0 || source>=rows_.size() || directory<0 || directory>=rows_.size())return;
+    const auto target=rows_.at(directory).toMap();
+    if(!target.value("directory").toBool())return;
+    const auto destination=target.value("url").toString();
+    const auto dragged=rows_.at(source).toMap().value("url").toString();
+    const auto sources=selected_.contains(dragged)?selectedUrls():QStringList{dragged};
+    for(const auto& url:sources)if(url==destination || QUrl(url).isParentOf(QUrl(destination)))return;
+    operation("copy",sources,destination);
+}
+void FilesController::enter(){refreshPlaces();if(url_.isEmpty())navigate(QUrl::fromLocalFile(QDir::homePath()).toString());else if(entries_.isEmpty())service_.list(url_);Q_EMIT changed();}
 void FilesController::leave(){menuOpen_=false;Q_EMIT changed();}
 void FilesController::load(const QString& url){url_=url;busy_=true;error_.clear();query_.clear();selected_.clear();index_=0;entries_.clear();rows_.clear();area_="files";menuOpen_=false;service_.list(url);persist();publishRows();Q_EMIT changed();}
 void FilesController::navigate(QString value){if(modal())return;const auto url=normalize(value);const QUrl parsed(url);if(!QStringList{"file","trash","smb","sftp","ftp","dav","davs","network"}.contains(parsed.scheme())){error_="This location is not supported";Q_EMIT changed();return;}
@@ -83,7 +124,7 @@ void FilesController::command(const QString& action){if(modal())return;menuOpen_
     if(action=="back"){if(historyIndex_>0)load(history_[--historyIndex_]);else command("up");}
     else if(action=="forward"){if(historyIndex_+1<history_.size())load(history_[++historyIndex_]);}
     else if(action=="up"){QUrl url(url_);auto path=url.path();if(path.endsWith('/')&&path.size()>1)path.chop(1);path=path.left(path.lastIndexOf('/')+1);if(path.isEmpty())path="/";url.setPath(path);if(url.toString()!=url_)navigate(url.toString());}
-    else if(action=="refresh") {places_=service_.places();service_.list(url_);}
+    else if(action=="refresh") {refreshPlaces();service_.list(url_);}
     else if(action=="view"){grid_=!grid_;area_="files";persist();}
     else if(action=="more")context();
     else if(action=="hidden"){hidden_=!hidden_;persist();rebuild();}

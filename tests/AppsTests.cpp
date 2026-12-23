@@ -3,6 +3,7 @@
 #include <QTemporaryDir>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QFile>
 #include <QStandardPaths>
@@ -17,6 +18,21 @@ class AppsTests:public QObject {
         apps.accept({{"event","ready"}});
     }
 private slots:
+    void desktopFolderUsesRealApplicationIdentity() {
+        AppsController apps;
+        seed(apps);
+        apps.setDesktopFolders({QVariantMap{{"id","folder:1"},{"name","Office"},{"folder",true},{"members",QStringList{"z.desktop"}}}});
+        apps.open(0);
+        QCOMPARE(apps.rows().size(),2);
+        QCOMPARE(apps.rows().last().toMap().value("id").toString(),QString("z.desktop"));
+        QSignalSpy requests(&apps,&AppsController::commandRequested);
+        apps.open(1);
+        QCOMPARE(requests.last().first().toJsonObject().value("id").toString(),QString("z.desktop"));
+        apps.dispatch(Action::Back);
+        QCOMPARE(apps.rows().first().toMap().value("id").toString(),QString("folder:1"));
+        apps.setDesktopFolders({});
+        QVERIFY(!apps.rows().first().toMap().value("folder").toBool());
+    }
     void quickAppsGroupsWindowsAndFocusesChosenWindowId() {
         AppsController apps;
         const QJsonArray choices{
@@ -72,7 +88,17 @@ private slots:
         apps.openDesktopId(id);
         QCOMPARE(commands.last()[0].toJsonObject()["id"].toString(),id);
     }
+    void optionalContentPrecedesLaunchAndCanBeCancelled_data() {
+        QTest::addColumn<bool>("fromFolder");
+        QTest::addColumn<bool>("closeAfterCancel");
+        QTest::newRow("direct") << false << false;
+        QTest::newRow("desktop-folder") << true << false;
+        QTest::newRow("cancel-and-quit") << false << true;
+    }
     void optionalContentPrecedesLaunchAndCanBeCancelled() {
+        QFETCH(bool, fromFolder);
+        QFETCH(bool, closeAfterCancel);
+        QTest::failOnWarning(QRegularExpression("^QProcess: Destroyed while process"));
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const auto python=QStandardPaths::findExecutable("python3");
@@ -103,40 +129,74 @@ for line in sys.stdin:
         QTRY_VERIFY(apps.ready());
         const auto id=AppsController::shipDesktopId;
         QSignalSpy commands(&apps,&AppsController::commandRequested), errors(&apps,&AppsController::launchFailed);
-        apps.openDesktopId(id);
+        if (fromFolder) {
+            apps.setDesktopFolders({QVariantMap{{"id","folder:games"},{"name","Games"},{"folder",true},
+                                                {"members",QStringList{id}}}});
+            apps.open(0);
+            QCOMPARE(apps.rows().size(),2);
+            QCOMPARE(apps.rows().at(1).toMap()["id"].toString(),id);
+        }
+        const auto openShip = [&] {
+            if (fromFolder) apps.open(1);
+            else apps.openDesktopId(id);
+        };
+        QSignalSpy prompts(&apps,&AppsController::shipSignInRequired);
+        player.clear();
+        openShip();
+        QCOMPARE(prompts.count(),1);
+        QVERIFY(!apps.preparingContent());
+        QVERIFY(commands.isEmpty());
+        player="first";
+        openShip();
         QTRY_COMPARE(apps.contentStage(),QStringLiteral("Testing 30%"));
         QVERIFY(apps.preparingContent());
         apps.accept({{"event","state"},{"launching",""}});
         QCOMPARE(apps.openingTitle(),QStringLiteral("Ship Home"));
-        apps.openDesktopId(id);
+        openShip();
         QVERIFY(commands.isEmpty());
+        QPointer<QProcess> download = apps.findChild<QProcess*>();
+        QVERIFY(download);
+        QSignalSpy finished(download, &QProcess::finished);
         apps.cancelContent();
         QVERIFY(apps.openingTitle().isEmpty());
         QVERIFY(!apps.preparingContent());
+        if (closeAfterCancel) return; // No further event loop turn before controller destruction.
+        // Exercise deferred deletion before Qt delivers the process exit notification.
+        QCoreApplication::sendPostedEvents(download, QEvent::DeferredDelete);
         QVERIFY(script("optional_app.py",progress+"time.sleep(.15)\n"));
-        apps.openDesktopId(id);
+        openShip();
         player="second";
+        QTRY_COMPARE(finished.count(),1);
+        QTRY_VERIFY(download.isNull());
         QTRY_COMPARE(errors.count(),1);
         QVERIFY(commands.isEmpty());
         QVERIFY(apps.openingTitle().isEmpty());
         QVERIFY(script("optional_app.py",progress+"raise SystemExit('Check storage and retry.')\n"));
-        apps.openDesktopId(id);
+        openShip();
         QTRY_COMPARE(errors.count(),2);
         QCOMPARE(apps.status(),QStringLiteral("Check storage and retry."));
         QVERIFY(commands.isEmpty());
         QVERIFY(script("optional_app.py",progress));
-        apps.openDesktopId(id);
+        openShip();
         QTRY_COMPARE(apps.current(),id);
         QCOMPARE(commands.count(),1);
         QVERIFY(commands.first()[0].toJsonObject()["prepared"].toBool());
         QVERIFY(!apps.preparingContent());
     }
     void bazaarUsesDedicatedEntryButRetainsManagedLifecycle() {
-        for(const QString id: {"org.traineros.bazaar-preview.desktop","org.traineros.bazaar-island.desktop","org.traineros.bazaar-station.desktop"}) {
+        for(const QString id: {"org.traineros.bazaar-preview.desktop","org.traineros.bazaar-island.desktop",
+                               "org.traineros.bazaar-station.desktop","org.traineros.bazaar-clan.desktop"}) {
         AppsController apps;QSignalSpy commands(&apps,&AppsController::commandRequested);
         QVERIFY(!apps.hasDesktopId(id));
         apps.accept({{"event","catalogue"},{"rows",QJsonArray{QJsonObject{{"id",id},{"name","Bazaar"}}}}});
         apps.accept({{"event","ready"}});QVERIFY(apps.hasDesktopId(id));QVERIFY(apps.rows().isEmpty());
+        apps.setDesktopFolders({QVariantMap{{"id","folder:links"},{"name","Links"},{"folder",true},
+                                            {"members",QStringList{id}}}});
+        apps.open(0);
+        QCOMPARE(apps.rows().size(),1);
+        QCOMPARE(apps.rows().first().toMap()["id"].toString(),QStringLiteral("folder:back"));
+        QVERIFY(commands.isEmpty());
+        apps.dispatch(Action::Back);
         apps.openDesktopId(id);QCOMPARE(commands.last()[0].toJsonObject()["id"].toString(),id);
         apps.accept({{"event","foreground"},{"id",id},{"pid","123"}});
         QCOMPARE(apps.current(),id);QCOMPARE(apps.rail().size(),1);

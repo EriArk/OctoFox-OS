@@ -407,7 +407,7 @@ void MultiversePresentation::dispatch(Action action) {
     if (route_ == "games" && action == Action::Secondary) { emit searchRequested(query()); return; }
     if (route_ == "games" && action == Action::ToggleContinue) { filters_[system_] = (filters_.value(system_) + 1) % 3; positions_[system_] = 0; emit gamesChanged(); }
     if (route_ == "systems") {
-        const int delta = action == Action::Left ? -1 : action == Action::Right ? 1 : action == Action::Up ? -3 : action == Action::Down ? 3 : 0;
+        const int delta = action == Action::Left ? -1 : action == Action::Right ? 1 : action == Action::Up ? -systemColumns_ : action == Action::Down ? systemColumns_ : 0;
         systemFocus_ = std::clamp(systemFocus_ + delta, 0, std::max(0, int(systems().size()) - 1));
     } else if (route_ == "games") {
         const int delta = action == Action::Up ? -1 : action == Action::Down ? 1 : 0;

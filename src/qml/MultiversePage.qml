@@ -15,6 +15,16 @@ Item {
     CapButton { anchors.right: parent.right; anchors.rightMargin: 12; y: 0; z: 2; visible: root.pc && root.model.games.length > 0
         width: 134; height: 34; label: "+ Add game"; tint: Theme.green; selected: shell.pcAddFocused
         onActivated: shell.pcGames.begin() }
+    CapButton {
+        id: viewButton
+        objectName: "desktop-library-view"
+        visible: Theme.desktopProfile && root.model.route === "games" && root.model.games.length > 0
+        anchors.right: parent.right
+        anchors.rightMargin: root.pc ? 154 : 12
+        y: 0; width: 144; height: 34
+        label: "View · " + root.model.viewStyle
+        onActivated: root.shell.pressButton("R3")
+    }
     PageHeader {
         id: header; visible: root.model.route !== "games"; height: visible ? implicitHeight : 0; width: parent.width - (root.model.route === "games" ? 240 : 0)
         title: root.model.collection !== "multiverse" ? root.model.collectionName : root.model.route === "systems" ? "All games" : root.model.systemName
@@ -22,7 +32,7 @@ Item {
         subtitle: root.model.route === "systems" ? "" : root.model.sample ? "Development preview · fictional titles · no launch" : root.model.collection !== "multiverse" ? "Across your library" : "Your library across systems"
     }
     Item {
-        y: root.pc ? 42 : header.height; width: parent.width; height: parent.height - y
+        y: root.pc || viewButton.visible ? 42 : header.height; width: parent.width; height: parent.height - y
         Column {
             anchors.centerIn: parent; spacing: 14; visible: root.emptyPc
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Your PC games"; font.family: Theme.displayFamily; font.pixelSize: 29; color: Theme.ink }
@@ -39,8 +49,10 @@ Item {
         GridView {
             id: systemsGrid
             x: 16; y: 12; width: parent.width - 32; height: parent.height - 24
-            cellWidth: width / 3; cellHeight: height/2; clip: true
-            interactive: false; keyNavigationEnabled: false
+            readonly property int columns: Theme.desktopLayout ? Math.max(3,Math.floor(width/170)) : 3
+            Binding { target: root.model; property:"systemColumns"; value:systemsGrid.columns }
+            cellWidth: width / columns; cellHeight: Theme.desktopLayout ? Math.min(240,height/2) : height/2; clip: true
+            interactive: Theme.desktopLayout; keyNavigationEnabled: false
             visible: root.model.route === "systems"
             model: root.visited && root.model.route === "systems" ? root.model.systems : []; currentIndex: root.model.focusIndex
             function reveal() {

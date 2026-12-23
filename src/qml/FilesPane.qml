@@ -1,4 +1,5 @@
 import QtQuick
+import QtCore as Core
 import QtQuick.Controls
 import QtQuick.Controls.Basic as Basic
 
@@ -7,6 +8,8 @@ Item {
     required property var flow
     property bool takesFocus: false
     property string applicationStatus: ""
+    Binding { target: root.flow; property: "desktopPlaces"; value: Theme.desktopProfile }
+    Core.Settings { id: desktopPrefs; category: "desktop/files"; property int sidebarWidth: 190 }
     readonly property var state: flow.view
     readonly property int columns: Theme.desktopLayout ? Math.max(1, Math.floor(contents.width / (root.width >= 1100 ? 148 : 120))) : Math.max(3, Math.floor(contents.width / 120))
     function point(px,py) {
@@ -53,24 +56,34 @@ Item {
         }
     }
     Item {
-        id: sidebar; x: 0; y: crumbs.height+10; width: Theme.desktopLayout ? Math.min(236, Math.max(150, root.width * .18)) : Math.min(170, root.width * .22); height: root.height-y-60
+        id: sidebar; x: 0; y: crumbs.height+10; width: Theme.desktopProfile ? Math.min(root.width*.38,Math.max(140,desktopPrefs.sidebarWidth)) : Math.min(170, root.width * .22); height: root.height-y-60
         ListView {
             id: places; anchors.fill: parent; clip: true; model: root.flow.places; spacing: 3
             currentIndex: root.state.placeIndex
             onCurrentIndexChanged: positionViewAtIndex(currentIndex,ListView.Contain)
             ScrollBar.vertical: Basic.ScrollBar { policy: ScrollBar.AsNeeded; width: 5; background: null; contentItem: Rectangle { implicitWidth: 5; implicitHeight: 24; radius: 2.5; color: Theme.rim; opacity: .65 } }
-            delegate: Item { required property var modelData; required property int index; width: places.width-10; height: 37
-                Rectangle { x: 4; y: 1; width: parent.width-8; height: 35; radius: 7
+            delegate: Item { required property var modelData; required property int index; width: places.width-10
+                readonly property bool startsSection: Theme.desktopProfile && (index===0 || modelData.section!==root.flow.places[index-1]?.section)
+                readonly property int heading:startsSection?23:0
+                height:37+heading
+                Text {visible:parent.startsSection;x:12;height:23;text:modelData.section || "";color:Theme.muted;font.pixelSize:12;verticalAlignment:Text.AlignBottom}
+                Rectangle { x: 4; y: parent.heading+1; width: parent.width-8; height: 35; radius: 7
                     color: root.state.url === modelData.url ? Qt.rgba(Theme.rim.r,Theme.rim.g,Theme.rim.b,.15) : "transparent"
                     border.width: root.takesFocus && root.state.area === "places" && root.state.placeIndex === index ? 1 : 0; border.color: Theme.chassis
                 }
-                FilesIcon { x: 12; y: 7; width: 24; height: 24; kind: modelData.icon }
-                Text { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width-x-7; text: modelData.name; textFormat: Text.PlainText; font.pixelSize: 13; elide: Text.ElideRight; color: Theme.ink }
+                FilesIcon { x: 12; y: parent.heading+7; width: 24; height: 24; kind: modelData.icon }
+                Text { x: 44; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset:parent.heading/2; width: parent.width-x-7; text: modelData.name; textFormat: Text.PlainText; font.pixelSize: 13; elide: Text.ElideRight; color: Theme.ink }
                 MouseArea { anchors.fill: parent; onClicked: { root.flow.focus("places",index); root.flow.navigate(modelData.url) } }
             }
         }
     }
     Rectangle { x: sidebar.width; y: crumbs.height+13; width: 1; height: root.height-y-59; color: Theme.rim; opacity: .24 }
+    MouseArea {
+        visible: Theme.desktopProfile
+        anchors.left:sidebar.right;anchors.leftMargin:-4;y:sidebar.y;width:9;height:sidebar.height
+        cursorShape:Qt.SplitHCursor
+        onPositionChanged:mouse=>{if(pressed)desktopPrefs.sidebarWidth=Math.round(Math.max(140,Math.min(root.width*.38,mapToItem(root,mouse.x,mouse.y).x)))}
+    }
     Item {
         id: contents; x: sidebar.width+13; y: crumbs.height+9; width: parent.width-x-9; height: parent.height-y-60
         GridView {
@@ -109,7 +122,18 @@ Item {
                 Text { visible: !root.state.grid; x: parent.width - parent.dateColumn; width: Theme.desktopLayout ? parent.dateColumn - 12 : parent.width * .22; anchors.verticalCenter: parent.verticalCenter; text: modelData.modified; color: Theme.muted; font.pixelSize: 11; elide: Text.ElideRight }
                 Rectangle { visible: !root.state.grid; x: 9; y: parent.height-1; width: parent.width-18; height: 1; color: Theme.rim; opacity: .19 }
                 Text { visible: modelData.selected; x: parent.width-21; y: 5; text: "✓"; color: Theme.chassis; font.pixelSize: 15 }
-                TapHandler { acceptedButtons: Qt.LeftButton; onTapped: root.flow.activate(index); onLongPressed: root.flow.context(index) }
+                TapHandler { acceptedButtons: Qt.LeftButton; onTapped: event=>{
+                    if(Theme.desktopProfile && (event.modifiers & Qt.ControlModifier))root.flow.toggleSelection(index)
+                    else root.flow.activate(index)
+                }; onLongPressed: root.flow.context(index) }
+                DragHandler {
+                    id: fileDrag; enabled:Theme.desktopProfile; target:null; property bool canceled:false
+                    onCanceled:canceled=true
+                    onActiveChanged: if(active)canceled=false;else if(!canceled && Math.hypot(translation.x,translation.y)>8){
+                        const p=parent.mapToItem(files.contentItem,centroid.position.x,centroid.position.y)
+                        root.flow.copyInto(index,files.indexAt(p.x,p.y))
+                    }
+                }
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.flow.context(index) }
             }
         }

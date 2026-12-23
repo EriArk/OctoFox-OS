@@ -3,13 +3,14 @@ import QtQuick
 Item {
     id: root
     required property var shell
+    property bool showcaseOnly: false
     readonly property var flow: shell.dashboard
     readonly property bool generic: flow.genericLayout
     readonly property bool active: visible && shell.primaryId === "home" && Qt.application.state === Qt.ApplicationActive
         && shell.unobstructed && !shell.quickAppsOpen && !shell.drawerOpen && !shell.keyboard.open
     readonly property real unit: 1
     readonly property real gap: 16 * unit
-    readonly property real split: width * .33
+    readonly property real split: showcaseOnly ? -8 : width * .33
     readonly property real gameCardLeft: showcase.x
     readonly property real usableHeight: height - (shell.chooseAdventureAvailable ? Theme.adventureCutoutHeight : 0) - 10
     function hints(h) {
@@ -23,6 +24,7 @@ Item {
 
     // One quiet social area, with individual controls rather than a wall of tiles.
     Item {
+        visible: !root.showcaseOnly
         id: activity
         x: root.gap; y: 12 * root.unit
         width: root.split - 2 * root.gap
@@ -193,7 +195,7 @@ Item {
         readonly property real footerHeight: 92
         readonly property real footerTop: height-footerHeight-16
         x: root.split + 8; y: 11 * root.unit
-        width: parent.width-x-19*root.unit; height: parent.height-y-19*root.unit
+        width: parent.width-x-(root.showcaseOnly ? 0 : 19*root.unit); height: parent.height-y-(root.showcaseOnly ? 5 : 19*root.unit)
         radius: 18 * root.unit; border.color: Theme.edgeLight; border.width: 1
         gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.rim,1.16) } GradientStop { position: .14; color: Theme.chassisTop } GradientStop { position: 1; color: Theme.chassisDark } }
         HomeCardBackdrop {
